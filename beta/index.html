@@ -10903,8 +10903,8 @@ const STORY = {
   queue(k) { const d = this.load(); d.q = d.q || []; if (!d.q.includes(k)) d.q.push(k); this.save(); },
   L: {
     home1: [['あの人の最後の動画、校舎の奥で途切れてた。', '奥へ行く方法を探さなきゃ。'], ['Her last video cut off deep inside the school.', 'I need to find a way further in.']],
-    mann1: [['この人体模型、さくこの動画にも映ってた…？', 'もう少し、撮ってみよう。'], ['This anatomy model... was it in Sakuko\'s videos too?', 'Let me film it a little longer.']],
-    mann2: [['あの人の動画にも映ってた人体模型だ。', '姿を追ってみよう。'], ['That\'s the anatomy model from her videos.', 'Let\'s follow it.']],
+    mann1: [['この人体模型、あの人の動画にも映ってた…？', 'もう少し、撮ってみよう。'], ['This anatomy model... was it in her videos too?', 'Let me film it a little longer.']],
+    mann2: [['人体模型が、走っていった…', '姿を追ってみよう。'], ['The anatomy model ran off...', 'Let\'s follow it.']],   /* 本人の指示：1つ目と同じ内容にならないように */
     naka: [['今、ありがとうって言った？', '気のせい…だよね…'], ['Did it just say "thank you"?', '...It must be my imagination.']],
     uf: [['お札が効かなかった…？', '先に召喚した方をなんとかしないと…'], ['The charms didn\'t work...?', 'I have to deal with the one it summoned first...']],
     art: [['扉の向こうに、何か積まれている。', 'こちらからは開けられそうにない。'], ['Something is piled up behind this door.', 'I can\'t open it from this side.']],
@@ -15844,7 +15844,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.26';
+const VERSION = '1.0.27';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -19240,7 +19240,7 @@ const URINT = {
    ・CINE：遊んでいる最中の場面（時間は流れたまま・操作はできない・上下に黒い帯）。録画中ならそのまま録画に入る
      bar＝バリケード②を初めて壊した時（封鎖の奥からオフタリサマ → 隣の教室の戸口に隠れる → 人体模型を食べる → 能面がこちらを見る → 追いかけられる）
      watch＝その場で決まった物の方を見続ける（ナカヨシが沈む・ナカヨシを呼び出す）
-   ・FOOT：録画テープ風の映像（撮影の合間：さくこの最後の動画の断片／エンディングの前：割れた赤いスマホに残っていた最後の録画） */
+   ・FOOT：録画テープ風の映像（撮影の合間：あの人の最後の動画の断片） */
 const CINE = {
   on: false, t: 0, k: '', o: {},
   bars(on, cut) { let el = $('#cineBars'); if (!el) { el = document.createElement('div'); el.id = 'cineBars'; el.innerHTML = '<i></i><i></i><b></b>'; document.body.appendChild(el); } el.classList.toggle('on', !!on); if (cut) { el.classList.add('cut'); setTimeout(() => el.classList.remove('cut'), 380); } },
@@ -19257,7 +19257,7 @@ const CINE = {
   },
   look(p, k) { const a = this.aim(p, this.cur.p); this.cur.yaw = this.turn(this.cur.yaw, a.yaw, k); this.cur.pitch += (a.pitch - this.cur.pitch) * k; },
   /* その場で、目標の方を見続ける */
-  watch(dt) { const o = this.o, p = o.tgt && o.tgt(); if (p) this.look(p, Math.min(1, dt * (this.t < 0.8 ? 3 : 6))); this.S.shake = o.shake || 0; if (this.t > (o.dur || 5)) this.end(); },
+  watch(dt) { const o = this.o, p = o.tgt && o.tgt(); if (p) this.look(p, Math.min(1, dt * (this.t < 0.8 ? 3 : 6))); this.S.shake = o.shake || 0; if (this.t > (o.dur || 5) || (o.until && this.t > 1 && o.until())) this.end(); },
   /* バリケード②を初めて壊した時 */
   bar(dt) {
     const S = this.S, U = URAH, P1 = V(9.4, LH + 1.5, -31.5), P2 = V(10.3, LH + 1.32, -29.55);
@@ -19291,10 +19291,8 @@ const CINE = {
 const FOOT = {
   on: false,
   KIND: {
-    /* さくこの最後の動画の断片：暗い廊下、椅子の積まれたバリケードに近づいていく（手持ち） */
+    /* あの人の最後の動画の断片：暗い廊下、椅子の積まれたバリケードに近づいていく（手持ち） */
     home: { len: 9, ts: '2025/10/31 23:47', from: [2.6, LH + 1.48, -31.55], to: [10.1, LH + 1.42, -31.45], yaw: [-1.5708, -1.5508], pitch: -0.05, shake: 1 },
-    /* 割れた赤いスマホに残っていた最後の録画：床に落ちたスマホ。暗い廊下の奥から、オフタリサマが近づいてくる */
-    end: { len: 9, ts: '2025/10/31 23:58', from: [23.0, LH + 0.16, -30.6], to: [23.0, LH + 0.16, -30.6], yaw: [1.5708, 1.5708], pitch: 0.18, roll: 0.32, shake: 0.25, urah: true },
   },
   play(kind, done) {
     const K = this.KIND[kind]; if (!K) { if (done) done(); return; } this.on = true; this.kind = kind; this.K = K; this.t0 = performance.now() / 1000; this.done = done || null; this.fin = false;
@@ -22329,6 +22327,7 @@ Object.assign(URFUDA, {
   revStart() {
     const p = this.st.naka.p; this.st = null; URAH.st = 'revenge'; URAH.frozen = true; world.invUntil = world.t + 999;
     sgSetOpacity(1); sgPlay('Walk', 0); this.rv = { t: 0, ph: 'turn', n: 0, k: 0, seenT: 0, p: p.clone(), hitAt: 0, y0: SG.root.rotation.y };
+    { const me = this; if (CINE.on) CINE.end(); try { CINE.start('watch', { tgt: () => URAH.pos.clone().lerp(SG.root.position, 0.5).setY(URAH.pos.y + 1.3), dur: 16, shake: 0.3, until: () => { if (!me.rv) return true; if (me.rv.ph !== 'after') return false; me.rv.cE = me.rv.cE || world.t; return world.t - me.rv.cE > 1.5; } }); } catch (e) { } }   /* 210番：ナカヨシがオフタリサマを倒す瞬間をムービーに */
     PHAN.tintSlow = true; PHAN.tintK = 0.6; SHOT.watch('urRev', () => V(URAH.pos.x, URAH.pos.y + 1.6, URAH.pos.z), { maxD: 18, margin: 0.85, win: 5, hold: 0.3 });
     if (TEST || DEV) console.log('URFUDA revenge');
   },
@@ -23181,15 +23180,14 @@ const ENDING = {
     const sun = () => { if (sunset) return; sunset = { t0: performance.now() / 1000 }; const L1 = new THREE.DirectionalLight(0xffa25a, 3.2); L1.position.set(26, 5, -22); L1.target.position.set(6, 0, -10); scene.add(L1, L1.target); const L2 = new THREE.AmbientLight(0xffd0a0, 0.38); scene.add(L2); const L3 = new THREE.HemisphereLight(0xffd6a8, 0x2a2440, 0.42); scene.add(L3); try { if (scene.fog) { scene.fog.color = new THREE.Color(0x3a1e10); } } catch (e) { } if (TOUR.amb) TOUR.amb.intensity = 0; };
     const frame = now => { if (!alive) return; requestAnimationFrame(frame); if (cv.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1))) W();
       try {
-        if (phase === 'foot') { FOOT.update(now); render(); }   /* 210番：割れた赤いスマホに残っていた最後の録画 */
-        else if (phase === 'school') { TOUR.figAt = -1; TOUR.update(now); this.figShow(); this.lookApply(); render(); }   /* 怪異は「見回す前の向き」の真後ろ */
+        if (phase === 'school') { TOUR.figAt = -1; TOUR.update(now); this.figShow(); this.lookApply(); render(); }   /* 怪異は「見回す前の向き」の真後ろ */
         else if (phase === 'sunset') { sun(); const u = Math.min(1, (now / 1000 - sunset.t0) / 40), k = u * u * (3 - 2 * u); camera.position.set(lerp(12.6, 10.6, k), 1.5, lerp(-9.3, -9.9, k)); camera.rotation.set(-0.05, lerp(0.75, 1.15, k), 0, 'YXZ'); camera.fov = CONFIG.fovScene; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); const U = postMat.uniforms; U.black.value = 0; U.exposure.value = 1.3; U.sat.value = 1.12; U.focus.value = 8; U.vig.value = 0; U.redK.value = 0; for (const o of [SG.root, avatar.root, MANN.root, SP.wrap]) if (o) o.visible = false; this.figHide(); this.lookApply(); render(); }
         W(); if (phase !== 'clip') { const s = renderer.domElement, r = Math.max(cv.width / s.width, cv.height / s.height), w = s.width * r, h = s.height * r; cx.drawImage(s, (cv.width - w) / 2, (cv.height - h) / 2, w, h); if ($('#endTx').classList.contains('on')) { cx.fillStyle = 'rgba(0,0,0,.26)'; cx.fillRect(0, 0, cv.width, cv.height); } } } catch (e) { } };
     requestAnimationFrame(frame);
     const wait = s => new Promise(r => setTimeout(r, s * 1000)); const en = LANG === 'en';
     const SUN = (TEST || BETA) && /[?&]endsun\b/.test(location.search);   /* 確認用：夕方の教室から */
-    /* 210番：0. 割れた赤いスマホに残っていた最後の録画 → 心の声（初めての時だけ。確認用 ?endfoot） */
-    if (!SUN && (this.real || ((TEST || BETA) && /[?&]endfoot\b/.test(location.search)))) { phase = 'foot'; this.figHide(); document.body.classList.add('endOn'); await new Promise(r => FOOT.play('end', r)); document.body.classList.remove('endOn'); if (!alive) return; this.figHide(); phase = 'school'; TOUR.i = 0; TOUR.t0 = performance.now() / 1000; this.page(`<div class="enH" style="font-size:17px;letter-spacing:.06em">${en ? 'I filmed what she saw, too.' : 'あの人が見たものを、私も撮った。'}</div>`); await wait(4.5); this.page(null); await wait(0.8); if (!alive) return; }
+    /* 210番：0. はじめに心の声（初めての時だけ。確認用 ?endfoot）。本人の指示で、赤いスマホの最後の録画はやめた */
+    if (!SUN && (this.real || ((TEST || BETA) && /[?&]endfoot\b/.test(location.search)))) { await wait(1.2); if (!alive) return; this.page(`<div class="enH" style="font-size:17px;letter-spacing:.06em">${en ? 'I filmed what she saw, too.' : 'あの人が見たものを、私も撮った。'}</div>`); await wait(4.5); this.page(null); await wait(0.8); if (!alive) return; }
     /* 1. 学校の映像 → クレジット */
     if (!SUN) await wait(5); if (!alive) return;
     for (const p of SUN ? [] : this.credits()) { if (!alive) return; this.page(p); await wait(3.8); }
