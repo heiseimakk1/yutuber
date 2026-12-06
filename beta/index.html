@@ -10885,6 +10885,50 @@ function mannGlassAhead(x, z, fx, fz, dist, lv) {
   return best;
 }
 /* 2026-11-15 人体模型の追い方（難易度はここで調整）：通常ダッシュ＝構え ready 秒 → 走る（speed m/秒・run 秒）→ 立ち止まって胴体を回す rest 秒。猛ダッシュ＝chargeMin m 以上離れて開けている時（cool 秒あける） */
+/* 2026-12-06 210番：物語の導線。初めてエンディングを見るまでは、くじを「物語の段階で必ず起きる」に変える（エンディング後は今までの確率）。心の声の「1回だけ」の記録もここ。確認用 ?nostory（試し版）で今までどおり */
+const STORY = {
+  KEY: 'yt_storyflow', d: null,
+  load() { if (this.d) return this.d; let d = null; try { d = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { } return this.d = d && typeof d === 'object' ? d : {}; },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d || {})); } catch (e) { } },
+  ls(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } },
+  fix() { return !this.ls('yt_ending_v1') && !((TEST || BETA || DEV) && /[?&]nostory\b/.test(location.search)); },
+  final() { return this.ls('yt_mann_unlock'); },
+  wing() { return this.ls('yt_bar1_open') || this.ls('yt_bar2_open') || this.ls('yt_wing_open'); },
+  nakaWon() { try { return !!PHAN.load().won; } catch (e) { return false; } },
+  urahDue() { return this.fix() && this.nakaWon() && this.wing(); },   /* ナカヨシを倒したあとは、オフタリサマが必ず来る */
+  /* FINALの次の周は必ず内田くんの周。バリケードを壊すまでは2周に1回（交互） */
+  enemy(e, unlocked) { const d = this.load(); if (this.fix() && unlocked && !this.wing()) { if (!d.fin1) { d.fin1 = 1; e = 'mann'; } else e = d.lastE === 'mann' ? pick(['woman', 'spider']) : 'mann'; } d.lastE = e; this.save(); return e; },
+  seen(k) { const d = this.load(); return !!(d.iv && d.iv[k]); },
+  mark(k) { const d = this.load(); d.iv = d.iv || {}; d.iv[k] = 1; this.save(); },
+  queue(k) { const d = this.load(); d.q = d.q || []; if (!d.q.includes(k)) d.q.push(k); this.save(); },
+  L: {
+    home1: [['あの人の最後の動画、校舎の奥で途切れてた。', '奥へ行く方法を探さなきゃ。'], ['Her last video cut off deep inside the school.', 'I need to find a way further in.']],
+    mann1: [['この人体模型、さくこの動画にも映ってた…？', 'もう少し、撮ってみよう。'], ['This anatomy model... was it in Sakuko\'s videos too?', 'Let me film it a little longer.']],
+    mann2: [['あの人の動画にも映ってた人体模型だ。', '姿を追ってみよう。'], ['That\'s the anatomy model from her videos.', 'Let\'s follow it.']],
+    naka: [['今、ありがとうって言った？', '気のせい…だよね…'], ['Did it just say "thank you"?', '...It must be my imagination.']],
+    uf: [['お札が効かなかった…？', '先に召喚した方をなんとかしないと…'], ['The charms didn\'t work...?', 'I have to deal with the one it summoned first...']],
+    art: [['扉の向こうに、何か積まれている。', 'こちらからは開けられそうにない。'], ['Something is piled up behind this door.', 'I can\'t open it from this side.']],
+  },
+  lines(k) { return this.L[k][LANG === 'en' ? 1 : 0]; },
+  /* 撮影中：見えている時だけ1回。出せたら記録する */
+  say(k) { if (this.seen(k)) return false; if (!INNERV.show(this.lines(k))) return false; this.mark(k); return true; },
+  /* 内田くんを初めて大きく映した時（走り出す回・FINALの前だけ） */
+  mannSeen() { if (this.seen('mann1') || this.final() || INNERV.chasing()) return; this.say('mann1'); },
+  update(dt) {
+    if (world.state !== 'play') return; let st = ''; try { st = MANN.st; } catch (e) { }
+    if (this.mPrev === 'run' && st !== 'run' && !world.mannRun && !this.seen('mann2')) this.m2At = world.t + 1.2; this.mPrev = st;
+    if (this.m2At && world.t > this.m2At && !INNERV.hold && !INNERV.chasing()) { this.m2At = 0; this.say('mann2'); }
+  },
+  /* 撮影の合間の画面（タイトルに戻った時）：たまっている心の声・お知らせを順に */
+  hub() {
+    if (this.busy) return; const d = this.load(); d.q = d.q || [];
+    if (!this.seen('home1') && !this.wing() && (d.runs | 0) >= 1) d.q.unshift('home1');
+    const k = d.q.shift(); this.save(); if (!k) return; this.busy = true; const next = () => { this.busy = false; setTimeout(() => this.hub(), 400); };
+    if (k === 'fuda2') { this.mark(k); const en = LANG === 'en'; try { NOTE.show({ sub: en ? 'Got 2 sealing charms' : '封印のお札を2枚手に入れた', body: [`<img src="${ITEM_IMG.ofuda}" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:4px auto 8px">`, en ? 'They were left where Nakayoshi sank.' : 'ナカヨシが沈んだ場所に残っていた。', en ? 'Both will be carried into your next shoot.' : '次の撮影に2枚とも持ち込まれます。'] }); } catch (e) { } next(); return; }
+    if (!this.L[k] || this.seen(k)) { next(); return; } this.mark(k); INNERV.showFree(this.lines(k), next);
+  },
+  runEnd() { const d = this.load(); d.runs = (d.runs | 0) + 1; this.save(); },
+};
 const MANN_DASH = { ready: 0.8, speed: 2.8, run: 5.5, rest: 2.0, chargeMin: 7, cool: 5 };
 const _mq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _MX = new THREE.Vector3(1, 0, 0), _MY = new THREE.Vector3(0, 1, 0), _MZ = new THREE.Vector3(0, 0, 1);
 /* 2026-11-15 どちらかが階段にいる・高さが違う：突進しない */
@@ -10961,7 +11005,7 @@ const MANN = {
     const H = this.head(), d = camera.position.distanceTo(H), n = ndc(H);
     if (!this.stare) {
       const big = n.z < 1 && Math.abs(n.x) < 0.55 && Math.abs(n.y) < 0.6 && clearLine(H) && (d < 1.6 || (zoom >= 1.9 && d < 7));
-      this.stareT = big ? this.stareT + dt : Math.max(0, this.stareT - dt * 2);
+      this.stareT = big ? this.stareT + dt : Math.max(0, this.stareT - dt * 2); if (big && this.runPlan && !world.mannRun) try { STORY.mannSeen(); } catch (e) { }   /* 210番 */
       if (this.stareT >= 5) {
         this.stare = { t: 0, tick: 0 }; SND.creak(H, 1.6, 0.7); SND.knock(H, 0.5);
         try { localStorage.setItem('yt_mannturn', '1'); } catch (e) { } if (rec.active) award('mannTurn', '首が回る内田くん', 20);
@@ -10993,7 +11037,7 @@ const MANN = {
     this.runPlan = !world.mannRun;   // 2026-11-14 走り出す回の抽選はなし（首が回った後、6秒写せば必ず走る）
     this.st = 'stand'; this.t = 0; this.look = 0; this.jolted = false; this.pos = this.SPOT.clone(); this.heading = Math.atan2(-4.8 - this.SPOT.x, -13.4 - this.SPOT.z);
     /* 2026-11-15 走り出す人体模型の回は、ときどき先生のように教卓の前に立つ（保健室70%・1階の2-2の教卓15%・2階の2-B（奥の教室）の教卓15%） */
-    { const qs = location.search.match(/[?&]mannspot=(\w+)/); let k = qs ? qs[1] : pickW(world.wingOpen ? [['nurse', 0.5], ['ped', 0.2], ['r2', 0.15], ['b2', 0.15]] : [['nurse', 0.7], ['r2', 0.15], ['b2', 0.15]]);   /* 2026-11-16 新しい棟が開いていれば、理科室の台座の上に立つ回も（20%） */ if (k === 'ped' && !world.wingOpen && !qs) k = 'nurse'; if (k === 'b2' && world.maze) k = 'nurse'; if (!this.runPlan || world.mannRun) k = 'nurse';
+    { const qs = location.search.match(/[?&]mannspot=(\w+)/); let k = qs ? qs[1] : pickW(world.wingOpen ? [['nurse', 0.5], ['ped', 0.2], ['r2', 0.15], ['b2', 0.15]] : [['nurse', 0.7], ['r2', 0.15], ['b2', 0.15]]);   /* 2026-11-16 新しい棟が開いていれば、理科室の台座の上に立つ回も（20%） */ if (k === 'ped' && !world.wingOpen && !qs) k = 'nurse'; if (k === 'b2' && world.maze) k = 'nurse'; if (!this.runPlan || world.mannRun) k = 'nurse'; try { if (!qs && STORY.fix() && !STORY.final()) k = 'nurse'; } catch (e) { }   /* 210番：FINALが終わるまでは保健室に固定 */
       this.spotK = k; if (k === 'r2') { this.pos.set(7.5, 0, -17.55); this.heading = 0; } else if (k === 'b2') { this.pos.set(7.5, LH, -19.75); this.heading = Math.PI; } else if (k === 'ped') { this.pos.set(16.1, LH + 0.12, -39.7); this.heading = 0.35; }
       const c = this.col; c.x0 = this.pos.x - 0.22; c.x1 = this.pos.x + 0.22; c.z0 = this.pos.z - 0.2; c.z1 = this.pos.z + 0.2; c.lv = this.pos.y > 1.6 ? 1 : 0; this.jumpY = 0; this.vaultY = 0; this.vault = null; this.glassArmed = false; this.breach = null; }
     this.reattach(); this.left = this.ORG.length; this.finalHunt = false; this.finW = 0; this.finT = 0;
@@ -15795,7 +15839,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.24';
+const VERSION = '1.0.25';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -18416,7 +18460,7 @@ const WING = {
   aim(M) {
     M.lockAim = false; if (M.lv() !== 1) return;
     for (const b of this.B) {
-      if (b.open || Math.hypot(player.x - b.c.x, player.z - b.c.z) > 3.2) continue;
+      if (b.open || b.id === 1 || Math.hypot(player.x - b.c.x, player.z - b.c.z) > 3.2) continue;   /* 210番：美術室の扉①は狙わない */
       const cs = [b.col, b.dcol].filter(Boolean), on = cs.map(c => c.on); cs.forEach(c => c.on = false); const clear = !segBlocked(M.pos.x, M.pos.z, b.c.x, b.c.z, 1, 0.1); cs.forEach((c, i) => c.on = on[i]);
       if (!clear) continue;
       M.heading = Math.atan2(b.c.x - M.pos.x, b.c.z - M.pos.z); M.nearBar = b; M.lockAim = true; M.dashMin = 99; M.dashP0 = M.pos.clone(); if (TEST || DEV) console.log('WING aim', b.id); return;
@@ -18425,7 +18469,7 @@ const WING = {
   /* 2026-11-19 90番：バリケードの向こうで鳴るブザーに気を引かれた内田くんは、ブザーの方へ猛ダッシュしてバリケードを壊す */
   aimBuzz(M, p) {
     if (M.lv() !== 1 || p.y < LH - 0.5) return false;
-    for (const b of this.B) { if (b.open || Math.hypot(p.x - b.c.x, p.z - b.c.z) > 9 || Math.hypot(M.pos.x - b.c.x, M.pos.z - b.c.z) > 16) continue;
+    for (const b of this.B) { if (b.open || b.id === 1 || Math.hypot(p.x - b.c.x, p.z - b.c.z) > 9 || Math.hypot(M.pos.x - b.c.x, M.pos.z - b.c.z) > 16) continue;
       const cs = [b.col, b.dcol].filter(Boolean), on = cs.map(c => c.on), blockedNow = segBlocked(M.pos.x, M.pos.z, p.x, p.z, 1, 0.1); cs.forEach(c => c.on = false); const clearB = !segBlocked(M.pos.x, M.pos.z, b.c.x, b.c.z, 1, 0.1), clearP = !segBlocked(M.pos.x, M.pos.z, p.x, p.z, 1, 0.1); cs.forEach((c, i) => c.on = on[i]);
       if (!clearB || !(blockedNow && (clearP || Math.hypot(p.x - b.c.x, p.z - b.c.z) < 5))) continue;
       M.st = 'dash'; M.t = 0; M.speed = 1.5; M.col && (M.col.on = false); M.play('Run', 2.7); M.heading = Math.atan2(b.c.x - M.pos.x, b.c.z - M.pos.z); M.nearBar = b; M.lockAim = true; M.dashMin = 99; M.dashP0 = M.pos.clone(); M.buzzDash = true;
@@ -18434,7 +18478,7 @@ const WING = {
   },
   hit(M, fx, fz, mv) {
     if (M.lv() !== 1) return false;
-    for (const b of this.B) { if (b.open) continue; for (const c of [b.dcol, b.col]) { if (!c || !c.on) continue; if (segHitsBox(c, M.pos.x, M.pos.z, M.pos.x + fx * (mv + 0.35), M.pos.z + fz * (mv + 0.35), 0.05)) { this.smash(M, b); return true; } } }
+    for (const b of this.B) { if (b.open || b.id === 1) continue;   /* 210番：美術室の扉①はこちらからは壊せない */ for (const c of [b.dcol, b.col]) { if (!c || !c.on) continue; if (segHitsBox(c, M.pos.x, M.pos.z, M.pos.x + fx * (mv + 0.35), M.pos.z + fz * (mv + 0.35), 0.05)) { this.smash(M, b); return true; } } }
     return false;
   },
   smash(M, b) {
@@ -18468,7 +18512,7 @@ const WING = {
     if (world.state !== 'play') return;
     if (player.lv === 1) {
       const fw = camFwd(), B1 = this.B[0], B2 = this.B[1];
-      if (!B1.open && Math.abs(player.x) < 1.3 && player.z < -31.8 && player.z > -33 && fw.z < -0.5) wOffer(TR('調べる'), () => INNERV.bar(), barTouchCm());   /* 200番 */   /* 2026-11-18 美術室の扉① */
+      if (!B1.open && Math.abs(player.x) < 1.3 && player.z < -31.8 && player.z > -33 && fw.z < -0.5) wOffer(TR('調べる'), () => { if (!INNERV.chasing()) INNERV.show(STORY.lines('art')); }, barTouchCm());   /* 210番：壊せないので文を変える */   /* 200番 */   /* 2026-11-18 美術室の扉① */
       if (!B2.open && Math.abs(player.z + 31.5) < 1.5 && ((player.x > 10.2 && player.x < 11.4 && fw.x > 0.5) || (player.x > 12.2 && player.x < 13.4 && fw.x < -0.5))) wOffer(TR('調べる'), () => INNERV.bar(), barTouchCm());   /* 200番 */   /* 2026-11-18 バリケード② */
     }
     const z = playerZone(); if (['2D', 'ART', 'SCI'].includes(z)) { if (!this.inWing) { this.inWing = true; let first = false; try { first = localStorage.getItem('yt_wing_in') !== '1'; localStorage.setItem('yt_wing_in', '1'); } catch (e) { } if (first || !this.inLogged) { this.inLogged = true; if (first) XCHAT.log('wingIn'); } } } else this.inWing = false;
@@ -19162,7 +19206,7 @@ const URGAIT = {
    ・確認用：?urahin=秒（その時に来ると決まる）
    ========================================================= */
 const URINT = {
-  reset() { this.boost = 0; this.nt = {}; this.judged = false; this.judgeAt = rnd(40, 70); this.brokeAt = null; this.om = null; const q = (TEST || BETA || DEV) && location.search.match(/[?&]urahin=([\d.]+)/); this.forceAt = q ? +q[1] : null; },
+  reset() { this.boost = 0; this.nt = {}; this.judged = false; this.judgeAt = rnd(40, 70); this.brokeAt = null; this.om = null; const q = (TEST || BETA || DEV) && location.search.match(/[?&]urahin=([\d.]+)/); this.forceAt = q ? +q[1] : null; try { if (this.forceAt === null && STORY.urahDue()) this.forceAt = rnd(35, 70); } catch (e) { } },   /* 210番 */
   ok() { return URAH.ready && !URAH.on && !world.phanRun && world.state === 'play'; },
   noise(kind) { if (world.t - (this.nt[kind] ?? -99) < 8) return; this.nt[kind] = world.t; this.boost = Math.min(0.2, (this.boost || 0) + 0.05); if (TEST || DEV) console.log('URINT noise', kind, this.boost.toFixed(2)); },
   broke() { if (this.ok() && this.brokeAt === null) { this.brokeAt = world.t + rnd(20, 40); if (TEST || DEV) console.log('URINT broke → in', (this.brokeAt - world.t).toFixed(1)); } },
@@ -20298,7 +20342,7 @@ const NEWWING = {
     const mk = ITEM.get('pmask'); mk.taken = !(WF('maskspot') || chance(world.ouma ? 0.1 : 0.05));   /* 2026-11-19 84番：20%→5%（逢魔が時 35%→10%） */   /* 2026-11-16 美術室で20%（逢魔が時は35%） */ mk.lv = 1; mk.pos.copy(ARTRM.maskP); if (mk.taken) mk.s.visible = false;   /* 2026-11-16 石膏のお面は毎回→35% */ ITEM.have.pmask = false; ITEM.skin(sb); ITEM.skin(mk);
     if (WF('mask') || (SHOP.carried || []).includes('pmask')) ITEM.have.pmask = true; SHOP.placePicks();   /* 2026-11-16 持ち込んだお面／理科室のケミカルライト・ろうそく */
   },
-  update(dt) { WOFF = []; LASTSEC.update(); TALLY.update(dt); BROOMEV.update(dt); ENEMY.update(dt); CHBLOOD.update(dt); NWX.update(dt); WING.update(dt); SCIRM.update(dt); ARTRM.update(dt); PMASK.update(dt); DUCT.update(dt); BCAST.update(dt); },
+  update(dt) { WOFF = []; try { STORY.update(dt); } catch (e) { } LASTSEC.update(); TALLY.update(dt); BROOMEV.update(dt); ENEMY.update(dt); CHBLOOD.update(dt); NWX.update(dt); WING.update(dt); SCIRM.update(dt); ARTRM.update(dt); PMASK.update(dt); DUCT.update(dt); BCAST.update(dt); },
   offer() { for (const [l, f] of WOFF) { offerAction(l, f); return; } },
 };
 /* =========================================================
@@ -20315,7 +20359,7 @@ const ENEMY = {
     let unlocked = false; try { unlocked = localStorage.getItem('yt_mann_unlock') === '1'; } catch (e) { }
     world.sealedWoman = false; world.sealedSpider = false; world.sealedMann = false; world.womanUp = false; world.spiderUp = false; world.enemy2 = null; this.e1On = false;
     if (world.phanRun) { world.enemy1 = null; return; }
-    let e = pick(unlocked ? ['woman', 'spider', 'mann'] : ['woman', 'spider']);
+    let e = pick(unlocked ? ['woman', 'spider', 'mann'] : ['woman', 'spider']); try { e = STORY.enemy(e, unlocked); } catch (er) { }   /* 210番：FINALの次は必ず内田くん、壊すまでは交互 */
     const f = q.get('enemy'), fm = (q.get('mann') || '');
     if (any && ['woman', 'spider', 'mann'].includes(f)) e = f; if (fm === 'enemy') e = 'mann'; if (fm === 'run' && e === 'mann') e = 'woman';
     world.enemy1 = e; world.mannRun = e === 'mann';
@@ -20628,10 +20672,11 @@ const PHAN = {
   onBan() {
     const d = this.load();
     if (d.st === 9) d.won = true;   /* 2026-11-17 一度倒したことがある（再戦は1回きりにするため） */
+    this.banThis = true; d.ign = 0;   /* 210番 */
     if (d.st === 0) { d.rs = false; d.uf = 0; d.ufN = 0; }   /* 194番：1回でもBANしたら、失敗のあとの増え方は使わない */
     if (d.st === 0 || d.st === 9) { d.st = 1; d.bans = 0; }   // 倒した後（済）も、まれに出る荒らしをBANするとまた始まる
     else if (d.st === 1) { d.bans = (d.bans || 0) + 1; if (d.bans >= 3) { d.st = 2; d.bans = 0; } }
-    else if (d.st === 2) { d.bans = (d.bans || 0) + 1; if (d.bans >= 20) { d.st = 3; d.bans = 0; d.tries = 0; } }   // 2026-11-15 段階2：通算20件BANで段階3（周をまたいで数える）
+    else if (d.st === 2) { d.bans = (d.bans || 0) + 1; let need = 20; try { if (STORY.fix()) need = 8; } catch (e) { } if (d.bans >= need) { d.st = 3; d.bans = 0; d.tries = 0; } }   // 2026-11-15 段階2：通算20件BANで段階3（周をまたいで数える）
     this.save(); if (TEST || DEV) console.log('PHAN ban', d.st, d.bans); this.panel();
   },
   // ── 結果画面を開いた（段階2の周 → 次の周から段階3）
@@ -20647,7 +20692,9 @@ const PHAN = {
     world.capBy = null; this.seenAt = 0; this.cmTroll = false; this.cmFuda = false;   /* 193番：この周で初めてナカヨシが映った時刻など（capBy は前の周の物が残っていたので消す） */
     this.hits = 0; this.backN = 0; this.fuN = 0; this.mode = 'idle'; this.nextHunt = 0; this.trackT = 0; this.sndT = 3; this.tintK = this.on ? 1 : 0; this.wasCh = false; this.dead = null; this.tintSlow = false; this.armsOff(); if (this.pool) { scene.remove(this.pool.grp); this.pool = null; } world.camShake = 0;
     { const d = this.load(); this.trollN = 0; if (this.runSt === 0 && d.uf && !this.on) { d.ufN = (d.ufN || 0) + 1; this.save(); this.trollN = Math.min(d.ufN, 3 + Math.floor(Math.random() * 3)); } }   /* 194番：失敗の次の周から、1つ → 2つ → 3つ…（3〜5個で止める）。13回負けで戻った人（10%）より優先 */
-    this.troll0 = this.trollN > 0 || ((this.runSt === 0 && chance(this.load().rs ? 0.1 : 0.25)) || (this.runSt === 9 && chance(0.05)) || ((TEST || BETA) && /[?&]troll\b/.test(location.search)));   // 段階0：数周に1回くらい
+    { const d = this.load(); if (this.trollShown && !this.banThis) d.ign = (d.ign | 0) + 1; this.trollShown = false; this.banThis = false; this.save(); }   /* 210番：荒らしが出たのにBANしなかった動画の数 */
+    let sw = false; try { sw = STORY.fix() && STORY.wing(); } catch (e) { }
+    this.troll0 = this.trollN > 0 || (this.runSt === 0 && sw) || ((this.runSt === 0 && chance(this.load().rs ? 0.1 : 0.25)) || (this.runSt === 9 && chance(0.05)) || ((TEST || BETA) && /[?&]troll\b/.test(location.search)));   // 段階0：数周に1回くらい
     if (this.tag) this.tag.visible = false;
     this.tk = this.on ? 1 : 0; this.tkSet = true; postMat.uniforms.tint.value.set(1, 1, 1);
     if (TEST || DEV) console.log('PHAN run', this.runSt, this.on ? 'monster' : '', this.troll0 ? 'troll' : '');
@@ -20673,6 +20720,7 @@ const PHAN = {
   },
   L: {
     react: [['荒らさないで', 'stop spamming'], ['荒らし消えて', 'go away troll'], ['荒らしに反応する奴も荒らし', "don't feed the troll"], ['通報した', 'reported'], ['なにこのコメント', 'what is this comment']],
+    guide: [['荒らしはBANして！', 'ban the troll!'], ['荒らしのコメント、タップでBANできるよ', 'you can tap a troll comment to ban it']], guideP: [['荒らしはBANして！', 'ban the troll!'], ['荒らしのコメント、クリックでBANできるよ', 'you can click a troll comment to ban it']],   /* 210番 */
     angry: [['荒らし多すぎ', 'too much spam'], ['BANしろ', 'ban them'], ['運営仕事しろ', 'mods do something']],
     scared2: [['なんか怖い', 'this is creepy'], ['これ人間？', 'is this even a person?'], ['撮るのやめた方がいい', 'maybe stop filming']],
     scared3: [['なんか変', "something's off"], ['いつもと違う', "this isn't normal"], ['ライト赤くない？', 'why are the lights red?'], ['やばい回だ', 'this run is cursed']],
@@ -20698,6 +20746,8 @@ const PHAN = {
       if (keepN > 0 && src.length) for (let i = 0; i < keepN; i++) keep.push(src[Math.min(src.length - 1, Math.floor((i + 0.5) * src.length / keepN))]);
       d.items = [...new Set(keep)];
     }
+    { const tr = out.filter(x => x[2] === 'troll'); if (tr.length) this.trollShown = true;   /* 210番：荒らしを無視し続けたら、BANの案内のコメントが流れる */
+      if (tr.length && (this.load().ign | 0) >= 1) { const t0 = tr[Math.min(1, tr.length - 1)][0], G = FRAME.on ? this.L.guideP : this.L.guide; say(t0 + rnd2(1.2, 2.4), [G[0]], 'phanGuide'); say(t0 + rnd2(3, 4.5), [G[1]], 'phanGuide'); } }
     if (this.on) {   /* 化け物の周（段階3・ランダム） */
       const ev = CHATLOG.ev || [], win = ev.find(e => e.k === 'phanWin'), tEnd = win ? win.t : maxR;
       for (let t = rnd2(3, 7); t < tEnd; t += rnd2(9, 16)) say(t, this.L.scared3, 'phanFear');
@@ -20742,7 +20792,7 @@ const PHAN = {
   update(dt) {
     if (this.stp && (!this.on || world.state !== 'play' || this.mode !== 'idle')) this.spStep(0);   /* 歩いていない時は足音を止める */
     if (!this.on || world.state !== 'play') return;
-    if (this.voicePend && this.voiceAt && world.t > this.voiceAt && !INNERV.hold && !INNERV.chasing()) { this.voicePend = false; INNERV.show(LANG === 'en' ? ['The voice it made as it vanished...', '...I think I\'d heard it many times on that channel.'] : ['怪異が消えるときの声が', '…あのチャンネルで何度も聞いた声だった気がした。']); }   /* 202番：ほかの怪異に追われている間は待つ */
+    if (this.voicePend && this.voiceAt && world.t > this.voiceAt && !INNERV.hold && !INNERV.chasing()) { this.voicePend = false; INNERV.show(STORY.lines('naka')); }   /* 210番：本人の文に入れ替え */   /* 202番：ほかの怪異に追われている間は待つ */
     if (!SG.ready) return;
     if (SP.ready && SP.mixer && this.mode !== 'done') { if (!SP.cur || SP.cur !== SP.act.CeilingCrawl) spPlay('CeilingCrawl', 0); SP.mixer.update(dt * 1.3); }
     if (MANN.ready && this.mode !== 'done' && MANN.cur !== 'Run') MANN.play('Run', 1.15);
@@ -20855,6 +20905,7 @@ const PHAN = {
     wdScream(0.05, 0.9, 1.1); SND.glitch && SND.glitch(0.4); this.moan();   // 女の叫び・人体模型のきしみ・クモ女のささやきを混ぜて
     if (A.ctx && KANA.ok && KANA.ok()) { const pn = panAt(V(WD.pos.x, WD.pos.y + 1.4, WD.pos.z), 0.9, 1.6, undefined, 0); const len = SPV.speakFrags(pn, SPV.plan('みつけた').slice(0, 2), A.ctx.currentTime + 0.1); freeLater(len + 2, pn); }
     { const d0 = this.load(); this.voicePend = (!this.rand && !d0.won) || /[?&]phanvoice\b/.test(location.search) && (TEST || BETA || DEV); this.voiceAt = 0; }   /* 2026-11-20 202番：初めて倒した時だけ、沈み切ったあとに心の声（記録は d.won をそのまま使う。?phanvoice で毎回） */
+    { const d0 = this.load(); if (!this.rand && !d0.won) try { if (STORY.fix()) { SHOP.give('ofuda'); SHOP.give('ofuda'); STORY.queue('fuda2'); } } catch (e) { } }   /* 210番：初めて倒したら、お札を2枚 */
     if (!this.rand) { const d = this.load(); d.won = true; d.tries = 0; this.setStage(9); }   /* ランダムで出た周は、段階は変えない */
   },
   // 叫びの終わりに、小さく途切れるように「アアアア……リガト…」
@@ -21061,7 +21112,7 @@ if (TEST && window.__G) Object.assign(window.__G, { PHAN, ITEM, OFUDA, CAP, SG, 
 const RESET = {
   keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', 'yt_start',
     /* 2026-11-20 175番の4：お金・持ち物・エンディングの記録も含めて、プレイの記録は全部消す（設定・言語・キー・難しさ・ハードの解放などの「設定」は残す） */
-    SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
+    SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_storyflow', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
   nb(t) { return t.split('|').map(x => '<span style="display:inline-block">' + x + '</span>').join(''); },   /* 2026-11-20 175番：スマホの縦画面で言葉の途中で折り返さないよう、まとまりごとに区切る */
   ask() { const en = LANG === 'en', b = document.querySelector('#resetAsk .raBox'); this.keepCol = undefined; $('#resetAsk').classList.remove('step2'); b.querySelector('.raT').textContent = en ? 'Nuke your channel?' : 'チャンネルを爆破しますか？'; $('#resetYes').textContent = en ? 'Nuke it' : '爆破する'; $('#resetNo').textContent = en ? 'Never mind' : 'やめておく';   /* 175番の続き：「やめる」で閉じたあとに開き直しても、最初の画面から */
     if (LANG === 'en') document.querySelector('#resetAsk .raD').textContent = 'Your play data will be erased, including total likes, rank, money, items, and your all-time best videos. On the next screen, you can choose whether to keep your capture collection.'; else document.querySelector('#resetAsk .raD').innerHTML = this.nb('累計いいね数・|ランク・|お金・|持ち物・|歴代の神回など、|これまでのプレイデータが|消えます。|撮れ高のコレクションは、|次の画面で|残すかを選べます。'); $('#resetAsk').classList.add('show'); },
@@ -21505,7 +21556,8 @@ const SHOP = {
     const d = this.load(); this.runRank = this.rank(); this.carried = []; TIPS.reset(); world.spray = false; world.salts = []; DRINK.reset(); CANDLE.reset(); CHEM.reset(); BUZZ.reset();
     const q = (TEST || BETA || DEV) && location.search.match(/[?&]carry=([\w,]+)/); const list = q ? q[1].split(',') : this.carryList();
     world.bneko = list.includes('bneko') || WF('bneko');   /* 2026-11-16 黒い招き猫 */
-    for (const id of list) { if (!ITEM.defs[id]) continue; if (this.carried.includes(id)) continue; if (id === 'ofuda') ITEM.have.ofuda = 1; else ITEM.have[id] = true; this.carried.push(id);   /* 2026-11-17 お札の持ち込みは1枚まで */ if (id === 'bell') ITEM.bellT = 1; }
+    this.ofN = 1; let due = false; try { due = STORY.urahDue(); } catch (e) { } if (due && !q && (d.own.ofuda | 0) > 0 && !list.includes('ofuda')) list.push('ofuda');   /* 210番：オフタリサマが必ず来る周は、お札を自動で持ち込む（2枚まで） */
+    for (const id of list) { if (!ITEM.defs[id]) continue; if (this.carried.includes(id)) continue; if (id === 'ofuda') { this.ofN = due ? Math.max(1, Math.min(2, d.own.ofuda | 0)) : 1; ITEM.have.ofuda = this.ofN; } else ITEM.have[id] = true; this.carried.push(id);   /* 2026-11-17 お札の持ち込みは1枚まで */ if (id === 'bell') ITEM.bellT = 1; }
     /* 2026-11-17 見た目の物（金色のスマホ・伝説のサムネイル枠を除く）は、持ち込んだ時だけ（持ち込み枠を1つ使う） */
     document.documentElement.classList.toggle('goldPhone', !!d.look.goldphone);
   },
@@ -21519,13 +21571,13 @@ const SHOP = {
     setTimeout(() => { try { const L = this.last || {}; sessionStorage.setItem('yt_lastrun', JSON.stringify({ cap: !!L.cap, likes: L.likes | 0, yen: L.yen | 0 })); } catch (e) { } }, 0);   /* 2026-12-06 「撮影の合間」に前回の結果を出す */
     const ins = cap && !!ITEM.have.hoken; if (ins) ITEM.have.hoken = false;   /* 2026-11-16 保険証：襲われたら医療費が半分（使ったらなくなる） */
     const wnk = (this.carried || []).includes('wneko');   /* 白い招き猫：持ち込んだ周は収益が少し増える */
-    for (const id of this.carried || []) { const used = YTAG.NOUSE.includes(id) ? !ITEM.have[id] : (id === 'ofuda' ? !(ITEM.have.ofuda > 0) : !ITEM.have[id]) || ['spray'].includes(id);   /* 2026-11-17 鈴・リコーダー・数珠・自撮り棒は使ってもなくならない（捕まった時は失う） */ if (used) this.useOne(id); }
+    for (const id of this.carried || []) { if (id === 'ofuda' && (this.ofN | 0) > 1) { const left = Math.max(0, ITEM.have.ofuda | 0); for (let i = 0; i < Math.max(0, this.ofN - left); i++) this.useOne(id); continue; }   /* 210番：2枚持ち込んだ時 */ const used = YTAG.NOUSE.includes(id) ? !ITEM.have[id] : (id === 'ofuda' ? !(ITEM.have.ofuda > 0) : !ITEM.have[id]) || ['spray'].includes(id);   /* 2026-11-17 鈴・リコーダー・数珠・自撮り棒は使ってもなくならない（捕まった時は失う） */ if (used) this.useOne(id); }
     /* 2026-11-16 校舎で拾ったショップの道具は持ち帰れる：使い切りは使わずに帰れば持ち物に足す（お札は枚数ぶん）、見た目の物は自分の物になる */
-    const got = []; for (const it of ECON.items) { const id = it[0], h = ITEM.have[id]; if (!h) continue; if ((this.carried || []).includes(id)) { if (id === 'ofuda' && h > 1) { d.own.ofuda = (d.own.ofuda | 0) + h - 1; got.push(id); } continue; }   /* 2026-11-16 持ち込んだお札のほかに拾った分も持ち帰る */ if (YTAG.KEEP.includes(id)) { if (!d.own[id]) { d.own[id] = 1; got.push(id); } continue; } if (it[3] === 'look') { if (!d.look[id]) { d.look[id] = true; got.push(id); } } else { const n = typeof h === 'number' ? h : 1; d.own[id] = (d.own[id] | 0) + n; got.push(id); } }
+    const got = []; for (const it of ECON.items) { const id = it[0], h = ITEM.have[id]; if (!h) continue; if ((this.carried || []).includes(id)) { if (id === 'ofuda' && h > (this.ofN || 1)) { d.own.ofuda = (d.own.ofuda | 0) + h - (this.ofN || 1); got.push(id); } continue; }   /* 2026-11-16 持ち込んだお札のほかに拾った分も持ち帰る */ if (YTAG.KEEP.includes(id)) { if (!d.own[id]) { d.own[id] = 1; got.push(id); } continue; } if (it[3] === 'look') { if (!d.look[id]) { d.look[id] = true; got.push(id); } } else { const n = typeof h === 'number' ? h : 1; d.own[id] = (d.own[id] | 0) + n; got.push(id); } }
     this.brought = got;
     const k = cap ? ECON.capture : 1, tipRe = /^¥[\d,]+$/, cur = typeof CHAT !== 'undefined' && CHAT.cur, phI = new Set((cur && cur.phIdx) || []), cm0 = ((cur && cur.items) || []).filter((x, i) => !x.some(v => typeof v === 'string' && tipRe.test(v)) && !phI.has(i) && !(typeof x[2] === 'string' && /^x\.ar\./.test(x[2]))).length, durS = cur && cur.end ? cur.end.R : (rec.time || 0), cm = Math.min(cm0, Math.ceil(durS * ECON.cmtPerSec) + 4);   /* 2026-11-19 105番：コメントの分のお金は、荒らし・荒れて足したコメントを数えず、録画の秒数で上限を付ける */   /* 投げ銭の帯は数えない */
     const likeY = Math.round(Math.max(0, likes) * ECON.like * ECON.mul[r]), cmtY = Math.round(cm * ECON.cmt[r] * ECON.mul[r]), base = likeY + cmtY, tips = typeof TIPS !== 'undefined' ? TIPS.sum() : 0, gross = base + tips, fee0 = cap ? Math.round(base * (1 - k)) : 0, fee = ins ? Math.round(fee0 / 2) : fee0, neko = wnk ? Math.round(base * 0.05) : 0, yen = gross - fee + neko;   /* 2026-11-16 襲われた時は「医療費」として、いいねとコメントの分の半分を引く（投げ銭は対象外） */
-    if (cap) d.capN = (d.capN | 0) + 1;   /* 2026-11-20 本人の希望：2回目に捕まった時の結果画面で、医療費の決まりを知らせる */
+    if (cap) d.capN = (d.capN | 0) + 1; try { STORY.runEnd(); } catch (e) { }   /* 2026-11-20 本人の希望：2回目に捕まった時の結果画面で、医療費の決まりを知らせる */
     d.yen += yen; this.save(); this.last = { yen, likes, mul: ECON.mul[r], cap, tips, base, likeY, cmtY, cm, per: ECON.cmt[r], fee, ins, neko, capNote: !!cap && d.capN === 2 }; if (TEST || DEV) console.log('SHOP run', JSON.stringify(this.last)); return this.last;
   },
   /* 使い切りの道具を使った時（その周の持ち込みなら、なくなる） */
@@ -21987,7 +22039,7 @@ const URFUDA = {
       if (S.t > 3.3 && !N.sc) { N.sc = 1; wdScreamLong(0, 0.7); }
       if (S.t > 2.2 && !N.sc2) { N.sc2 = 1; URAH.scream('hannya', true); jumpSting('jump_b', 0.8, 3); }
       if (rec.active && S.t > 1.0) award('urahSummon', 'ナカヨシ召喚の瞬間', 150);   /* 2026-11-16 召喚の瞬間に録画していればよい（映っているかは問わない） */
-      if (S.t > 4.5) { if (this.revOk()) this.revStart(); else { try { const d = PHAN.load(); if (d.st !== 9 && !d.won) { d.uf = 1; d.ufN = 0; PHAN.save(); } } catch (e) { } this.summonEnd(); } }   /* 2026-11-20 194番：ナカヨシを倒す前にお札2枚目で呼んで失敗した記録（PHAN の uf） */
+      if (S.t > 4.5) { if (this.revOk()) this.revStart(); else { try { const d = PHAN.load(); if (d.st !== 9 && !d.won) { d.uf = 1; d.ufN = 0; PHAN.save(); try { STORY.queue('uf'); } catch (er) { } } } catch (e) { } this.summonEnd(); } }   /* 2026-11-20 194番：ナカヨシを倒す前にお札2枚目で呼んで失敗した記録（PHAN の uf） */
     }
   },
   /* 2026-11-19 ひるんでいる時の動き（1枚目・2枚目・はじかれた時）：体を斜めに傾け、首から上がくるくる回って、般若と能面が入れ替わり続ける。少し後ろへ下がる */
@@ -22892,7 +22944,7 @@ const RADIO = {
 setInterval(() => RADIO.tick(), 300);
 { const H0 = YTAG.how.bind(YTAG); YTAG.how = function (id) { return id === 'radio' ? TR('ONの間ずっと') : H0(id); }; }
 Object.assign(EN, { 'ONの間ずっと': 'While switched on' });
-{ const T0 = SHOP.title.bind(SHOP); SHOP.title = function () { const r = T0(); if (world.state === 'title') setTimeout(() => { RADIO.gift(); FUDAGIFT.gift(); }, 700); return r; }; }
+{ const T0 = SHOP.title.bind(SHOP); SHOP.title = function () { const r = T0(); if (world.state === 'title') setTimeout(() => { RADIO.gift(); FUDAGIFT.gift(); try { STORY.hub(); } catch (e) { } }, 700); return r; }; }   /* 210番：心の声・お札2枚のお知らせ */
 /* 2026-11-19 125番：1本の動画で初めて1000いいねを超えたら、封印のお札を1枚だけ（スタート画面に戻った時・激レアの演出）。記録は yt_fuda1000（リセットで消える・引き継ぎコードに入る）。確認用 ?fudagift */
 const FUDAGIFT = { KEY: 'yt_fuda1000', N: 1000,
   gift() { try { if (localStorage.getItem(this.KEY) === '1') return; const ok = (ACH.load().best || []).some(b => (b.n | 0) >= this.N) || ((TEST || BETA) && /[?&]fudagift\b/.test(location.search)); if (!ok) return;
@@ -23732,9 +23784,10 @@ Object.assign(EN, { 'トモダチ人形': 'Friend Doll', '持ち込むと顔が2
    ・どれも1度拾ったら、もう出ない。拾うと録画にも数秒メモが映り、コメントが反応する
    ・読む画面は、連打でうっかり閉じないよう少し待ってから閉じられる
    ========================================================= */
-const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3'],
+const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3', 'smemo4'],
   TXT: { smemo1: ['この先ヤバそう。\n絶対いい動画撮れる。\nどうやって入ろうか。', 'Looks dangerous up ahead. This will make a great video for sure. How do I get in?'],
     smemo2: ['今日は内田くんと\nかくれんぼして遊んだ\n落ちた内臓を拾うのが\n大変だった', 'Played hide-and-seek with Uchida-kun today.\nPicking up the organs he dropped was hard work.'],   /* 2026-11-20 本人の決定：子どもの日記のような文に入れ替え */
+    smemo4: ['あれがオフタリサマ。\n怪異が生まれる\n諸悪の根源…\n倒したら\nすごい映像になるはず！', 'That was Ofutarisama.\nThe root of all evil,\nwhere the apparitions are born...\nIf I take it down,\nit\'ll make an amazing video!'],   /* 210番：赤いスマホの近く */
     smemo3: ['もういいかい　もういいよ\nもういいよ　もういいよ\nしーっ\nふたりがさがしてる\nまえのかおと　うしろのかお\nふふ　ふふふ\nたのしい　たのしい　たのしい\nたのしい　たのしい　たのしい\nまたあそぼ\nぼそあたま　ぼたま', 'Ready or not? Ready. Ready. Ready.\nShh...\nThe two of them are looking\nthe front face and the back face\nhehe hehehe\nfun fun fun\nfun fun fun\nlet’s play again\nbosoatama  botama'] },
   load() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (e) { return {}; } },
   got(id) { return !!this.load()[id] || false; },
@@ -23746,7 +23799,8 @@ const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3'],
     put('smemo1', world.bar1Open && !world.bar2Open ? V(9.3, LH + 0.1, -31.5) : V(0, LH + 0.1, -31.4), 1);   /* 2026-11-17 閉まっているバリケードの2〜3m手前、廊下の真ん中 */
     if (WF('smemo2') || (this.got('smemo1') && (() => { try { return (ACH.load().best || []).some(b => (b.n | 0) >= 500); } catch (e) { return false; } })())) put('smemo2', V(-2.62, 0.1, -15.83), 0);   /* 保健室の人体模型の前。2026-11-20 本人の決定：バリケード前のメモ（smemo1）を拾ったことがあり、1本の動画で500いいね以上を取ったことがある時 */
     if (world.wingOpen) { const R = lockers.filter(l => l.red && l.hinge), free = R.filter(l => !ITEM.list.some(i => !i.taken && i.lk === l && !this.IDS.includes(i.id))), lk = (free.length ? free : R)[0] && pick(free.length ? free : R);
-      if (lk) put('smemo3', lkP(lk, 0.05, 0.16, -0.2), lk.lv, lk); }
+      if (lk) put('smemo3', lkP(lk, 0.05, 0.16, -0.2), lk.lv, lk);
+      put('smemo4', V(22.55, LH + 0.1, -30.05), 1); }   /* 210番：赤いスマホ（23.02, -30.5）のすぐ横 */
   },
   /* 録画にも映る：目の前にメモが数秒 */
   fx(id) {
@@ -23777,7 +23831,7 @@ const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3'],
     renderer.setRenderTarget(null); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(this.ov, this.ovCam); renderer.autoClear = ac; },
 };
 for (const id of SMEMO.IDS) ITEM.defs[id] = { name: '殴り書きのメモ', desc: SMEMO.TXT[id][0], size: 0.2 }; ITEM.LK_IDS.push(...SMEMO.IDS);   /* 絵は ITEM_ICON2 から（ロッカーの物と同じ扱い） */
-ITEM_IMG.smemo1 = ITEM_IMG.smemo2 = ITEM_IMG.smemo3 = ITEM_ICON2.hmemo;
+ITEM_IMG.smemo1 = ITEM_IMG.smemo2 = ITEM_IMG.smemo3 = ITEM_IMG.smemo4 = ITEM_ICON2.hmemo;
 { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 160, 160); x.globalCompositeOperation = "source-atop"; x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(170,20,16,.2)'; x.fillRect(0, 0, 160, 160); const u = c.toDataURL('image/webp', 0.88); for (const id of SMEMO.IDS) ITEM_IMG[id] = ITEM_ICON2[id] = u; }; im.src = ITEM_ICON2.hmemo; }   /* かすれたメモの絵を少し赤く */
 Object.assign(EN, { '殴り書きのメモ': 'Scrawled note' }); for (const id of SMEMO.IDS) EN[SMEMO.TXT[id][0]] = SMEMO.TXT[id][1];
 { const P0 = SHOP.placePicks.bind(SHOP); SHOP.placePicks = function () { const r = P0(); try { SMEMO.place(); } catch (e) { if (TEST || DEV) console.warn('SMEMO', e); } return r; }; }
@@ -23787,9 +23841,10 @@ Object.assign(EN, { '殴り書きのメモ': 'Scrawled note' }); for (const id o
 { const C0 = ITEM.close.bind(ITEM); ITEM.close = function (force) { const M = this.modal; if (M && M.memo && !force && performance.now() - M.at < 1800) return; const r = C0(force); if (M && M.memo && !this.modal) { const id = M.it.id; this.have[id] = false; SMEMO.mark(id); try { XCHAT.log(id); } catch (e) { } setTimeout(() => SMEMO.fx(id), 150); } return r; }; }
 const V2T = new THREE.Vector2();
 { const A0 = GEAR.after.bind(GEAR); GEAR.after = function () { const r = A0(); try { SMEMO.draw(); } catch (e) { } return r; }; }
-XCHAT.LIST.smemo1 = ['sm1.0', 'sm1.1', 'sm1.2', 'sm1.3']; XCHAT.LIST.smemo2 = ['sm2.0', 'sm2.1', 'sm2.2']; XCHAT.LIST.smemo3 = ['sm3.0', 'sm3.1', 'sm3.2', 'sm3.3', 'sm3.4', 'sm3.5'];
+XCHAT.LIST.smemo1 = ['sm1.0', 'sm1.1', 'sm1.2', 'sm1.3']; XCHAT.LIST.smemo2 = ['sm2.0', 'sm2.1', 'sm2.2']; XCHAT.LIST.smemo4 = ['sm4.0', 'sm4.1', 'sm4.2']; XCHAT.LIST.smemo3 = ['sm3.0', 'sm3.1', 'sm3.2', 'sm3.3', 'sm3.4', 'sm3.5'];
 XCHAT.ORD = ['smemo2', 'urFuda2', 'urSummon', 'phHit1', 'phHit2', 'phBack1', 'phBack2']; XCHAT.BIG.push('smemo3');
 Object.assign(CHAT_DICT.t, { 'sm1.0': ['誰のメモ？', 'whose note is this?'], 'sm1.1': ['前に来た人いるじゃん', 'someone was here before'], 'sm1.2': ['同業者で草', 'a fellow creator lol'], 'sm1.3': ['その人どうなったの…', 'what happened to them...'],
+  'sm4.0': ['オフタリサマ…？', 'Ofutarisama...?'], 'sm4.1': ['諸悪の根源て', 'root of all evil, huh'], 'sm4.2': ['倒すって正気？', 'take it down? seriously?'],
   'sm2.0': ['内田くんって誰', 'who is Uchida-kun'], 'sm2.1': ['かくれんぼ…？', 'hide-and-seek...?'], 'sm2.2': ['内臓拾うのが大変ってなに', 'what do you mean picking up organs was hard'],
   'sm3.0': ['こっわ', 'terrifying'], 'sm3.1': ['おかしくなっちゃった', 'they lost it'], 'sm3.2': ['ぼそあたま…？', 'bosoatama...?'], 'sm3.3': ['まえのかおとうしろのかお', 'the front face and the back face'], 'sm3.4': ['字が震えてる', 'the handwriting is shaking'], 'sm3.5': ['鳥肌やばい', 'got goosebumps'] });
 /* 2026-11-17 設定に「エンディングを見る」（一度エンディングを見たら・スタート画面の時だけ）。?ownall（試し版）：ショップの道具を全部持っている状態 */
@@ -23950,13 +24005,16 @@ const INNERV = {
   chasing() { try { return (typeof CH !== 'undefined' && CH.state !== 'off') || (typeof SP !== 'undefined' && SP.st === 'chase') || (typeof MANN !== 'undefined' && (MANN.st === 'run' || MANN.st === 'dash')) || (typeof URAH !== 'undefined' && URAH.st && !['off', 'wait'].includes(URAH.st)); } catch (e) { return false; } },
   bar() { const L = [TR('この先に撮れ高がありそうだ。'), TR('壊す方法を探ってもいいかもしれない。')]; if (this.chasing()) { toast(L.join(LANG === 'en' ? ' ' : ''), 3200); return; } this.show(L); },
   show(lines) {
-    if (this.hold || world.state !== 'play') return;
+    if (this.hold || world.state !== 'play') return false;
     let el = $('#innerV'); if (!el) { el = document.createElement('div'); el.id = 'innerV'; document.body.appendChild(el); }
     el.innerHTML = `<div class="ivBand">${lines.map((t, i) => `<div class="ivL" style="animation-delay:${i * 0.7}s">${t}</div>`).join('')}</div><div class="ivHint">${TR(FRAME.on ? 'クリックで進む' : 'タップで進む')}</div>`;
     requestAnimationFrame(() => { try { const W = Math.min(560, document.documentElement.clientWidth) - 40; const Ls = [...el.querySelectorAll('.ivL')]; let m = 1e9; for (const L of Ls) { let f = parseFloat(getComputedStyle(L).fontSize); for (let i = 0; i < 14 && L.scrollWidth > W; i++) { f *= 0.94; L.style.fontSize = f + 'px'; } m = Math.min(m, f); } for (const L of Ls) L.style.fontSize = m + 'px'; } catch (e) { } });   /* 行どうしの大きさはそろえる */   /* 1行ずつ、入らない時は文字を小さく（言葉の途中で折り返さない） */
     el.classList.add('show'); this.hold = true; this.at = performance.now(); world.state = 'paused'; input.sx = input.sy = 0; try { $('#actBtn').classList.remove('show'); } catch (e) { }
+    return true;
   },
-  close() { if (!this.hold || performance.now() - this.at < 900) return false; this.hold = false; const el = $('#innerV'); if (el) el.classList.remove('show'); if (world.state === 'paused') { world.state = 'play'; lastT = performance.now(); } return true; },
+  /* 210番：撮影の合間の画面など、遊んでいない時（時間は止めない）。閉じたら then */
+  showFree(lines, then) { if (this.hold) return false; const ws = world.state; world.state = 'play'; const ok = this.show(lines); world.state = ws; this.then = then || null; return ok; },
+  close() { if (!this.hold || performance.now() - this.at < 900) return false; this.hold = false; const el = $('#innerV'); if (el) el.classList.remove('show'); const th = this.then; this.then = null; if (th) { setTimeout(th, 300); return true; } if (world.state === 'paused') { world.state = 'play'; lastT = performance.now(); } return true; },
 };
 { const st = document.createElement('style'); st.textContent = `#innerV{position:fixed;inset:0;z-index:61;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s}#innerV.show{opacity:1;pointer-events:auto}
 #innerV .ivBand{width:100%;max-width:560px;padding:22px 18px;background:linear-gradient(90deg,transparent,rgba(8,8,10,.82) 14%,rgba(8,8,10,.82) 86%,transparent);text-align:center;animation:ivWob 3.2s ease-in-out infinite}
@@ -23968,7 +24026,7 @@ Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might b
 for (const ev of ['pointerup', 'keydown']) addEventListener(ev, e => { if (!SMEMO.hold) return; if (ev === 'keydown' && ['Escape', 'Tab'].includes(e.code)) return; if (SMEMO.resume()) { e.stopPropagation(); e.preventDefault && ev === 'keydown' && e.preventDefault(); } }, true);
 { const P0 = PAD.press.bind(PAD); PAD.press = function (a) { if (SMEMO.hold) { SMEMO.resume(); return; } if (INNERV.hold) { INNERV.close(); return; } return P0(a); }; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
