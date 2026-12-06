@@ -10925,7 +10925,9 @@ const STORY = {
     if (!this.seen('home1') && !this.wing() && (d.runs | 0) >= 1) d.q.unshift('home1');
     const k = d.q.shift(); this.save(); if (!k) return; this.busy = true; const next = () => { this.busy = false; setTimeout(() => this.hub(), 400); };
     if (k === 'fuda2') { this.mark(k); const en = LANG === 'en'; try { NOTE.show({ sub: en ? 'Got 2 sealing charms' : '封印のお札を2枚手に入れた', body: [`<img src="${ITEM_IMG.ofuda}" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:4px auto 8px">`, en ? 'They were left where Nakayoshi sank.' : 'ナカヨシが沈んだ場所に残っていた。', en ? 'Both will be carried into your next shoot.' : '次の撮影に2枚とも持ち込まれます。'] }); } catch (e) { } next(); return; }
-    if (!this.L[k] || this.seen(k)) { next(); return; } this.mark(k); INNERV.showFree(this.lines(k), next);
+    if (!this.L[k] || this.seen(k)) { next(); return; } this.mark(k);
+    if (k === 'home1') { FOOT.play('home', () => { document.body.classList.add('footOn'); INNERV.showFree(this.lines(k), () => { document.body.classList.remove('footOn'); next(); }); }); return; }   /* さくこの最後の動画の断片 → 心の声 */
+    INNERV.showFree(this.lines(k), next);
   },
   runEnd() { const d = this.load(); d.runs = (d.runs | 0) + 1; this.save(); },
 };
@@ -11629,7 +11631,7 @@ const MANN = {
   spot() { this.st = 'spot'; this.bonked = false; this.skids = 0; this.prog = null; this.t = 0; this.screamed = false; this.spT = 0; this.play(null); this.restPose(); this.rattleStart(0.7); SND.creak(this.head(), 1.6, 0.6); playSfx('swivel_creak', { pos: this.head(), ref: 0.8, gain: 0.6, rate: 1.7, dur: 1.2 }); },
   // ── 捕まった：両手でスマホを押さえ、顔を近づけてカクカク動きながら叫ぶ。映像はそこで途切れる
   capture() {
-    if (this.cap || world.state !== 'play') return; this.creepOff(); scareZoom1();
+    if (this.cap || world.state !== 'play' || CINE.on) return; this.creepOff(); scareZoom1();   /* 210番：ムービーの間は捕まえない */
     if (world.selfie) SELF.set(false);
     if (DIR.active) DIR.end(DIR.active);
     if (HIDE.lk) { const lk = HIDE.lk; lk.hinge.rotation.y = 1.5; HIDE.lk = null; player.hidden = false; lockerInside.visible = false; }
@@ -13514,6 +13516,7 @@ function tick(now) {
   let mx = input.sx, my = input.sy;
   if (PAD.lx || PAD.ly) { mx = PAD.lx; my = PAD.ly; }   // 2026-11-14 コントローラーの左スティック
   if (KB.down('up')) my = -1; if (KB.down('down')) my = 1; if (KB.down('left')) mx = -1; if (KB.down('right')) mx = 1;
+  if (CINE.on) mx = my = 0;   /* 210番：ムービーの間は動けない */
   if (world.outro > 0 || world.capture || player.hidden || REVIVE.on || KOK.k > 0 || SCIRM.scope || world.jyK > 0 || world.ptK > 0) { mx = 0; my = 0; }   /* 2026-11-18 じゆうちょうをのぞいている間も歩けない */
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
   const wsp = CONFIG.walkSpeed * PERM.speedMul() * CROUCH.spd() * (typeof CHBLOOD !== 'undefined' ? CHBLOOD.slow() * NWX.stag() : 1) * (typeof REDHAND !== 'undefined' ? REDHAND.slow() : 1) * (typeof DRINK !== 'undefined' ? DRINK.k() : 1) * (world.elixir ? 1.2 : 1);   /* 2026-11-20 163番：古の秘薬（その周の間ずっと1.2倍） */   /* 2026-11-15 赤い手に触れると一瞬遅くなる */   // シュン足：1.08倍。しゃがむと半分
@@ -13582,7 +13585,8 @@ function tick(now) {
   }
   { const want = gyro.on && gyro.got && opt.tilt && world.state === 'play' && Math.abs(gyro.pitch || 0) < 1.3 ? clamp(gyro.roll || 0, -0.6, 0.6) : 0; gyro.rollS = (gyro.rollS || 0) + (want - (gyro.rollS || 0)) * Math.min(1, dt * 14); }   /* 2026-11-18 スマホの傾きを画面に（左右35度まで・少しなめらかに）。真上・真下を向いた時は使わない */
   camera.rotation.set(lerp(player.pitch + shY, -1.2, outroP), player.yaw + shX + F2.yawOff, Math.sin(player.bob * 0.5) * 0.006 * walkAmt + outroP * 0.2 + gyro.rollS);
-  if (world.jyK > 0) JIYU.camRot(); if (world.ptK > 0) PAINT.camRot();   /* 2026-11-18 美術室のキャンバスも */   /* 2026-11-18 じゆうちょう：ページの真上から見下ろす向き */
+  if (world.jyK > 0) JIYU.camRot(); if (world.ptK > 0) PAINT.camRot();
+  if (CINE.on) CINE.cam(dt);   /* 210番：ムービーの間はカメラを上書き */   /* 2026-11-18 美術室のキャンバスも */   /* 2026-11-18 じゆうちょう：ページの真上から見下ろす向き */
   camera.updateMatrixWorld();
   // 鏡・ガラスに映る自分
   if (!world.avatarFrozen) {
@@ -13941,6 +13945,7 @@ const TOUR = {
     if (woman.ready && !this.figOn) setOpacity(woman, 0);
   },
   update(now) {
+    if (FOOT.on) { FOOT.update(now); return; }   /* 210番 */
     const t = now / 1000; if (this.i < 0) { const q = (TEST || BETA) && new URLSearchParams(location.search).get('tour'); this.i = q !== null && q !== false ? +q % this.SHOTS.length : Math.floor(Math.random() * this.SHOTS.length); this.t0 = t; this.figAt = chance(0.25) ? rnd(2, 5) : -1; }
     let S = this.SHOTS[this.i], u = t - this.t0; if ((TEST || BETA) && /[?&]tourhold\b/.test(location.search)) { u = S[5] * 0.5; this.t0 = t - u; }   // 確認用：場面を止める
     if (u > S[5]) { this.i = (this.i + 1) % this.SHOTS.length; this.t0 = t; u = 0; S = this.SHOTS[this.i]; this.figAt = (this.i === 2 || this.i === 4) && chance(0.15) ? rnd(2.5, 4.5) : -1; this.figOn = false; }
@@ -15839,7 +15844,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.25';
+const VERSION = '1.0.26';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -18483,7 +18488,8 @@ const WING = {
   },
   smash(M, b) {
     try { if (b.id === 2 && localStorage.getItem(b.key) !== '1') localStorage.setItem('yt_exit_news', '1'); } catch (e) { }
-    b.open = true; this.sync(); try { localStorage.setItem(b.key, '1'); } catch (e) { } URINT.broke();   /* 2026-11-16 壊した周は、20〜40秒後に必ずオフタリサマが来る */
+    let mv = false; try { mv = b.id === 2 && STORY.fix() && !STORY.wing() && !this.everOpen && URAH.ready && !world.phanRun && !(URAH.on && URAH.root.visible); } catch (e) { }   /* 210番：初めて壊した時はムービー */
+    b.open = true; this.sync(); try { localStorage.setItem(b.key, '1'); } catch (e) { } if (mv) setTimeout(() => { if (!CINE.start('bar')) URINT.broke(); }, 700); else URINT.broke();   /* 2026-11-16 壊した周は、20〜40秒後に必ずオフタリサマが来る */
     NAVX.apply({ bar: CORR.pat === 3, maze: null });
     const c = b.c; b.bar.visible = false; b.col.on = false; if (b.dcol) b.dcol.on = false;
     /* 崩れる机と椅子：飛び散って床に落ちる */
@@ -19230,6 +19236,90 @@ const URINT = {
     O.fl -= dt; if (O.fl <= 0) { O.fl = rnd(0.6, 1.4); const L = pick(tubes.filter(t => t.on && !t.manual)); if (L) FL.play(L); }
   },
 };
+/* 2026-12-06 210番：ムービー
+   ・CINE：遊んでいる最中の場面（時間は流れたまま・操作はできない・上下に黒い帯）。録画中ならそのまま録画に入る
+     bar＝バリケード②を初めて壊した時（封鎖の奥からオフタリサマ → 隣の教室の戸口に隠れる → 人体模型を食べる → 能面がこちらを見る → 追いかけられる）
+     watch＝その場で決まった物の方を見続ける（ナカヨシが沈む・ナカヨシを呼び出す）
+   ・FOOT：録画テープ風の映像（撮影の合間：さくこの最後の動画の断片／エンディングの前：割れた赤いスマホに残っていた最後の録画） */
+const CINE = {
+  on: false, t: 0, k: '', o: {},
+  bars(on, cut) { let el = $('#cineBars'); if (!el) { el = document.createElement('div'); el.id = 'cineBars'; el.innerHTML = '<i></i><i></i><b></b>'; document.body.appendChild(el); } el.classList.toggle('on', !!on); if (cut) { el.classList.add('cut'); setTimeout(() => el.classList.remove('cut'), 380); } },
+  aim(p, from) { const d = p.clone().sub(from); return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; },
+  turn(a, b, k) { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * k; },
+  start(k, o) { if (this.on || world.state !== 'play') return false; this.on = true; this.t = 0; this.k = k; this.o = o || {}; this.S = {}; const c = { p: camera.position.clone(), yaw: player.yaw, pitch: player.pitch }; this.c0 = { p: c.p.clone(), yaw: c.yaw, pitch: c.pitch }; this.cur = c; this.bars(true); document.body.classList.add('cineOn'); world.invUntil = world.t + 999; input.sx = input.sy = 0; try { $('#actBtn').classList.remove('show'); } catch (e) { } if (TEST || DEV) console.log('CINE', k); return true; },
+  end() { if (!this.on) return; this.on = false; this.bars(false); document.body.classList.remove('cineOn'); const c = this.cur; player.yaw = c.yaw; player.pitch = clamp(c.pitch, -1.2, 1.2); look.yaw = c.yaw - (gyro.on && gyro.got ? (gyro.acc || 0) - (gyro.ref || 0) : 0); look.pitch = player.pitch; world.invUntil = world.t + 1.5; const f = this.o.done; this.o = {}; if (f) try { f(); } catch (e) { console.warn(e); } },
+  /* 毎フレーム：カメラの位置と向きを上書きする（プレイヤーの位置もカメラに合わせる） */
+  cam(dt) {
+    if (!this.on) return; if (world.state !== 'play') { if (world.state !== 'paused') this.end(); return; } this.t += dt; input.sx = input.sy = 0;
+    try { this[this.k] && this[this.k](dt); } catch (e) { console.warn('CINE', e); this.end(); return; } if (!this.on) return;
+    const c = this.cur, sh = this.S.shake || 0, tt = world.t; camera.position.copy(c.p); player.x = c.p.x; player.z = c.p.z;
+    camera.rotation.set(c.pitch + Math.sin(tt * 1.3) * 0.004 + (Math.random() - 0.5) * 0.02 * sh, c.yaw + Math.sin(tt * 1.1 + 1) * 0.004 + (Math.random() - 0.5) * 0.02 * sh, c.roll || 0);
+  },
+  look(p, k) { const a = this.aim(p, this.cur.p); this.cur.yaw = this.turn(this.cur.yaw, a.yaw, k); this.cur.pitch += (a.pitch - this.cur.pitch) * k; },
+  /* その場で、目標の方を見続ける */
+  watch(dt) { const o = this.o, p = o.tgt && o.tgt(); if (p) this.look(p, Math.min(1, dt * (this.t < 0.8 ? 3 : 6))); this.S.shake = o.shake || 0; if (this.t > (o.dur || 5)) this.end(); },
+  /* バリケード②を初めて壊した時 */
+  bar(dt) {
+    const S = this.S, U = URAH, P1 = V(9.4, LH + 1.5, -31.5), P2 = V(10.3, LH + 1.32, -29.55);
+    if (!S.ph) S.ph = 1;
+    if (S.ph < 3) { try { URPREY.cool = URPREY.cool || {}; URPREY.cool.mann = world.t + 5; MANN.pos.set(13.6, LH, -31.7); MANN.heading = Math.PI / 2; MANN.st = 'stun'; MANN.t = 0; MANN.apply(); } catch (e) { } }   /* 壊したあと、封鎖の先でよろけている */
+    if (S.ph === 1) {   /* 崩れた封鎖の奥へ、カメラが寄る */
+      const k = smooth(0, 2.6, this.t); this.cur.p.lerpVectors(this.c0.p, P1, k); this.look(V(22, LH + 1.3, -31.5), Math.min(1, dt * 2.5));
+      if (this.t > 1.1 && !S.sp) { S.sp = 1; try { URINT.om = null; U.on = true; U.spawnK = U.N.d6 ? 'd6' : 'd5'; U.forcePrey = null; U.spawn(); U.toChase(); U.swap('hannya', false); U.chaseAt = world.t - URAH_CFG.rampT; U.eatMul = 2.3; U.scream('hannya'); world.vhs = Math.max(world.vhs || 0, 0.6); } catch (e) { console.warn(e); } }
+      if (this.t > 2.6) S.ph = 2;
+    }
+    if (S.ph === 2) {   /* 奥の暗闇から、すごい勢いで迫ってくる（般若） */
+      const h = U.root.visible ? V(U.pos.x, U.pos.y + 1.5, U.pos.z) : V(20, LH + 1.6, -31.5); this.look(h, Math.min(1, dt * 4)); const d = Math.hypot(U.pos.x - P1.x, U.pos.z - P1.z); S.shake = clamp(1 - d / 14, 0, 1) * 0.8; world.camShake = S.shake;
+      if (d < 6.2 || this.t > 9) { S.ph = 3; S.t3 = this.t; S.shake = 0; U.eatMul = 1; world.camShake = 0; this.bars(true, true); this.cur.p.copy(P2); player.hidden = true; this.cur.yaw = this.aim(V(11.9, LH + 1.0, -30.9), P2).yaw; this.cur.pitch = -0.08; try { MANN.pos.set(12.1, LH, -30.85); MANN.heading = -Math.PI / 2; MANN.apply(); } catch (e) { }
+        try { URPREY.cool.mann = 0; let ok = false; try { ok = URPREY.K.mann.ok(); } catch (e) { } if (ok && !URPREY.cur) { URPREY.start('mann'); S.prey = 1; } else { U.toWalk(); } } catch (e) { console.warn(e); } }
+    }
+    if (S.ph === 3) {   /* 横の教室の戸口に隠れる。目の前で人体模型を喰らう */
+      let tgt = V(U.pos.x, U.pos.y + 1.3, U.pos.z); try { if (URPREY.cur && MANN.root.visible) tgt = U.pos.clone().lerp(MANN.pos, 0.5).setY(LH + 1.1); } catch (e) { } const a = this.aim(tgt, P2), a0 = this.aim(V(11.9, LH + 1.0, -30.9), P2); a.yaw = this.turn(a0.yaw, a.yaw, 1); a.yaw = a0.yaw + clamp(Math.atan2(Math.sin(a.yaw - a0.yaw), Math.cos(a.yaw - a0.yaw)), -0.35, 0.35); this.cur.yaw = this.turn(this.cur.yaw, a.yaw, Math.min(1, dt * 3)); this.cur.pitch += (a.pitch - this.cur.pitch) * Math.min(1, dt * 3);   /* 戸口からのぞける範囲だけ */ S.shake = URPREY.cur ? 0.25 : 0;
+      const tt = this.t - S.t3; if ((S.prey && !URPREY.cur && tt > 2.5) || (!S.prey && tt > 3) || tt > 16) { S.ph = 4; S.t4 = this.t; try { U.by = Math.atan2(P2.x - U.pos.x, P2.z - U.pos.z); U.st = 'walk'; U.route = []; U.frozen = true; U.faceTurn('noh'); } catch (e) { } }
+    }
+    if (S.ph === 4) {   /* と思ったら急に、能面の顔がこちらを見る */
+      this.look(U.head('noh'), Math.min(1, dt * 5)); const tt = this.t - S.t4; if (tt > 0.6 && !S.st) { S.st = 1; try { jumpSting('jump_b', 0.9, 3); } catch (e) { } world.vhs = Math.max(world.vhs || 0, 0.8); }
+      if (tt > 2.2) { player.hidden = false; try { U.frozen = false; U.fsw = null; if (U.face !== 'noh') U.swap('noh', false); U.toChase(); U.graceUntil = world.t + 1.2; } catch (e) { } this.end(); }   /* 気づかれた状態でチェイス開始 */
+    }
+  },
+};
+{ const st = document.createElement('style'); st.textContent = `body.cineOn #hud,body.cineOn #actBtn,body.cineOn #lockHint{opacity:0!important;pointer-events:none!important}#cineBars{position:fixed;inset:0;z-index:58;pointer-events:none}#cineBars i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .6s ease}#cineBars i:first-child{top:0}#cineBars i:nth-child(2){bottom:0}#cineBars.on i{height:11vh}#cineBars b{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .12s}#cineBars.cut b{opacity:1}
+#footUI{position:fixed;inset:0;z-index:57;}body.endOn #footUI{z-index:100001;}#footUI{pointer-events:none;opacity:0;transition:opacity .4s}#footUI.on{opacity:1}#footUI .fRec{position:absolute;left:18px;top:calc(var(--sat, 0px) + 18px);font:700 15px ui-monospace,monospace;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:.08em}#footUI .fRec i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e22;margin-right:7px;animation:fBl 1s steps(2) infinite}
+#footUI .fTs{position:absolute;right:18px;bottom:calc(var(--sab, 0px) + 18px);font:600 13px ui-monospace,monospace;color:#eee;text-shadow:0 1px 3px #000}#footUI .fSk{position:absolute;right:16px;top:calc(var(--sat, 0px) + 14px);pointer-events:auto;padding:6px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#ddd;font:600 12px system-ui,sans-serif}
+#footUI .fNo{position:absolute;inset:0;background:#000;opacity:0}body.footOn #start{opacity:0;pointer-events:none;transition:opacity .4s}@keyframes fBl{50%{opacity:0}}`; document.head.appendChild(st); }
+/* 録画テープ風の映像。TOUR.update の代わりにカメラを動かす */
+const FOOT = {
+  on: false,
+  KIND: {
+    /* さくこの最後の動画の断片：暗い廊下、椅子の積まれたバリケードに近づいていく（手持ち） */
+    home: { len: 9, ts: '2025/10/31 23:47', from: [2.6, LH + 1.48, -31.55], to: [10.1, LH + 1.42, -31.45], yaw: [-1.5708, -1.5508], pitch: -0.05, shake: 1 },
+    /* 割れた赤いスマホに残っていた最後の録画：床に落ちたスマホ。暗い廊下の奥から、オフタリサマが近づいてくる */
+    end: { len: 9, ts: '2025/10/31 23:58', from: [23.0, LH + 0.16, -30.6], to: [23.0, LH + 0.16, -30.6], yaw: [1.5708, 1.5708], pitch: 0.18, roll: 0.32, shake: 0.25, urah: true },
+  },
+  play(kind, done) {
+    const K = this.KIND[kind]; if (!K) { if (done) done(); return; } this.on = true; this.kind = kind; this.K = K; this.t0 = performance.now() / 1000; this.done = done || null; this.fin = false;
+    let el = $('#footUI'); if (!el) { el = document.createElement('div'); el.id = 'footUI'; el.innerHTML = '<div class="fRec"><i></i>REC</div><div class="fTs"></div><button class="fSk"></button><div class="fNo"></div>'; document.body.appendChild(el); el.querySelector('.fSk').addEventListener('click', e => { e.stopPropagation(); this.stop(); }); }
+    el.querySelector('.fTs').textContent = K.ts; el.querySelector('.fSk').textContent = TR('スキップ'); el.querySelector('.fSk').style.display = kind === 'end' ? 'none' : ''; el.classList.add('on'); document.body.classList.add('footOn');
+    if (kind === 'home') { try { WING.prep(); } catch (e) { } }   /* 閉じたバリケード②を映す */
+    if (K.urah) { try { const U = URAH; U.root.visible = true; U.face = 'noh'; U.pos.set(9.0, LH, -31.5); U.by = Math.PI / 2; U.play('Noh_Walk', 1); U.apply(); } catch (e) { } }
+    try { if (A.ctx) { const g = A.ctx.createGain(); g.gain.value = 0; g.connect(A.ui || A.master); this.hiss = g; nb(g, { t: A.ctx.currentTime, f: 3000, q: 0.4, type: 'bandpass', a: 0.2, peak: 0.05, d: K.len }); g.gain.setTargetAtTime(0.5, A.ctx.currentTime, 0.4); } } catch (e) { }
+  },
+  stop() { if (!this.on || this.fin) return; this.fin = true; const el = $('#footUI'); try { el.querySelector('.fNo').style.opacity = '1'; } catch (e) { } try { if (this.hiss) this.hiss.gain.setTargetAtTime(0, A.ctx.currentTime, 0.05); } catch (e) { }
+    setTimeout(() => { this.on = false; if (el) { el.classList.remove('on'); el.querySelector('.fNo').style.opacity = '0'; } document.body.classList.remove('footOn'); const U = postMat.uniforms; U.tear.value = 0; U.stat.value = 0; try { if (this.K.urah) URAH.root.visible = false; } catch (e) { } const d = this.done; this.done = null; if (d) d(); }, 700); },
+  update(now) {
+    const K = this.K, t = now / 1000, u = t - this.t0, k = smooth(0, K.len, u), U = postMat.uniforms, sh = (f, s2) => Math.sin(t * f) * 0.6 + Math.sin(t * f * 2.31 + s2) * 0.4, a = K.from, b = K.to, s1 = K.shake;
+    camera.position.set(lerp(a[0], b[0], k) + sh(1.7, 1) * 0.02 * s1, lerp(a[1], b[1], k) + Math.abs(sh(3.1, 2)) * 0.03 * s1, lerp(a[2], b[2], k) + sh(1.2, 3) * 0.02 * s1);
+    camera.rotation.set(K.pitch + sh(1.4, 4) * 0.02 * s1, lerp(K.yaw[0], K.yaw[1], k) + sh(1.1, 5) * 0.025 * s1, (K.roll || 0) + sh(0.9, 6) * 0.01 * s1);
+    camera.fov = CONFIG.fovScene; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const end = u > K.len - 1.2, flick = Math.random() < (end ? 0.5 : 0.04); U.black.value = 0.25 + (u < 0.5 ? 0.75 * (1 - u / 0.5) : 0); U.exposure.value = 1.6; U.focus.value = 5; U.time.value = t; U.tear.value = end ? rnd(0.2, 0.8) : flick ? rnd(0.1, 0.4) : 0.03; U.stat.value = end ? rnd(0.4, 1) : flick ? 0.3 : 0.06; world.vhs = 0.6;
+    if (!TOUR.amb) { TOUR.amb = new THREE.AmbientLight(0x9aa2b4, 0); scene.add(TOUR.amb); } TOUR.amb.intensity = 0.55;
+    for (const o of [SG.root, avatar.root, MANN.root, SP.wrap]) if (o) o.visible = false;
+    if (K.urah) { try { const Ur = URAH, dt = Math.min(0.1, t - (this.lt || t)); Ur.root.visible = true; Ur.pos.x = Math.min(21.2, 9.0 + u * 1.55); Ur.by = Math.PI / 2; Ur.apply(); Ur.mixer && Ur.mixer.update(dt); } catch (e) { } }
+    this.lt = t; if (typeof updateFloorVis === 'function') updateFloorVis();
+    if (u > K.len) this.stop();
+  },
+};
+Object.assign(EN, { 'スキップ': 'Skip' });
 /* =========================================================
    2026-11-16 ほかの怪異はオフタリサマを避ける（同じ階で12m以内なら離れる。プレイヤーを追っている間は追うほうが先）
    ========================================================= */
@@ -20904,6 +20994,7 @@ const PHAN = {
     world.vhs = Math.max(world.vhs, 0.7); try { PAD.hit && PAD.hit(1); } catch (e) { }
     wdScream(0.05, 0.9, 1.1); SND.glitch && SND.glitch(0.4); this.moan();   // 女の叫び・人体模型のきしみ・クモ女のささやきを混ぜて
     if (A.ctx && KANA.ok && KANA.ok()) { const pn = panAt(V(WD.pos.x, WD.pos.y + 1.4, WD.pos.z), 0.9, 1.6, undefined, 0); const len = SPV.speakFrags(pn, SPV.plan('みつけた').slice(0, 2), A.ctx.currentTime + 0.1); freeLater(len + 2, pn); }
+    try { CINE.start('watch', { tgt: () => V(WD.pos.x, (WD.pos.y || 0) + 1.1, WD.pos.z), dur: 6.5, shake: 0.15 }); } catch (e) { }   /* 210番：沈んでいくところを見せる */
     { const d0 = this.load(); this.voicePend = (!this.rand && !d0.won) || /[?&]phanvoice\b/.test(location.search) && (TEST || BETA || DEV); this.voiceAt = 0; }   /* 2026-11-20 202番：初めて倒した時だけ、沈み切ったあとに心の声（記録は d.won をそのまま使う。?phanvoice で毎回） */
     { const d0 = this.load(); if (!this.rand && !d0.won) try { if (STORY.fix()) { SHOP.give('ofuda'); SHOP.give('ofuda'); STORY.queue('fuda2'); } } catch (e) { } }   /* 210番：初めて倒したら、お札を2枚 */
     if (!this.rand) { const d = this.load(); d.won = true; d.tries = 0; this.setStage(9); }   /* ランダムで出た周は、段階は変えない */
@@ -22028,7 +22119,7 @@ const URFUDA = {
     for (const t of this.tags) if (t.pulse) t.pulse = Math.max(0, t.pulse - dt * 2.5); this.dfxTick(dt);
     if (S.k === 'stun') { this.stunFx(S, dt); if (S.t > (S.dur || 7)) { this.stunSettle(); this.graceUntil = world.t + 1.5;   /* 2026-11-18 75番：ひるみが終わった直後の1.5秒は捕まえない（追いかけ始めるのはよい） */ this.st = null; URAH.frozen = false; URAH.roll = 0; URAH.pitch = 0; URAH.toChase(); } return; }
     /* 2枚目：ひるむ → 呼ぶ（見つけた時の動きを、ゆっくり）→ 召喚 */
-    if (S.ph === 'stun') { this.stunFx(S, dt); if (S.t > S.dur) { this.stunSettle(); S.ph = 'call'; S.t = 0; URAH.roll = 0; URAH.pitch = 0; URAH.once(URAH.face === 'hannya' ? 'Hannya_Detect' : 'Noh_Detect', 0.55); } return; }
+    if (S.ph === 'stun') { this.stunFx(S, dt); if (S.t > S.dur) { this.stunSettle(); S.ph = 'call'; S.t = 0; try { CINE.start('watch', { tgt: () => S.naka ? V(S.naka.p.x, S.naka.p.y + 1.0, S.naka.p.z) : URAH.head(URAH.face), dur: 6.0, shake: 0.2 }); } catch (e) { }   /* 210番：ナカヨシを召喚するムービー */ URAH.roll = 0; URAH.pitch = 0; URAH.once(URAH.face === 'hannya' ? 'Hannya_Detect' : 'Noh_Detect', 0.55); } return; }
     URAH.mixer && URAH.mixer.update(dt); URAH.roll = Math.sin(world.t * 1.3) * 0.02; URAH.pitch = -0.14 * smooth(0, 0.6, S.t); URAH.mouthSet(0.75 + 0.2 * Math.sin(world.t * 7));
     if (S.ph === 'call') { if (S.t >= 1.3) { S.t = 0; S.ph = 'naka'; this.summonStart(); } return; }
     /* 召喚：ナカヨシが床から立ち上がる */
@@ -23090,12 +23181,15 @@ const ENDING = {
     const sun = () => { if (sunset) return; sunset = { t0: performance.now() / 1000 }; const L1 = new THREE.DirectionalLight(0xffa25a, 3.2); L1.position.set(26, 5, -22); L1.target.position.set(6, 0, -10); scene.add(L1, L1.target); const L2 = new THREE.AmbientLight(0xffd0a0, 0.38); scene.add(L2); const L3 = new THREE.HemisphereLight(0xffd6a8, 0x2a2440, 0.42); scene.add(L3); try { if (scene.fog) { scene.fog.color = new THREE.Color(0x3a1e10); } } catch (e) { } if (TOUR.amb) TOUR.amb.intensity = 0; };
     const frame = now => { if (!alive) return; requestAnimationFrame(frame); if (cv.width !== Math.round(innerWidth * Math.min(2, devicePixelRatio || 1))) W();
       try {
-        if (phase === 'school') { TOUR.figAt = -1; TOUR.update(now); this.figShow(); this.lookApply(); render(); }   /* 怪異は「見回す前の向き」の真後ろ */
+        if (phase === 'foot') { FOOT.update(now); render(); }   /* 210番：割れた赤いスマホに残っていた最後の録画 */
+        else if (phase === 'school') { TOUR.figAt = -1; TOUR.update(now); this.figShow(); this.lookApply(); render(); }   /* 怪異は「見回す前の向き」の真後ろ */
         else if (phase === 'sunset') { sun(); const u = Math.min(1, (now / 1000 - sunset.t0) / 40), k = u * u * (3 - 2 * u); camera.position.set(lerp(12.6, 10.6, k), 1.5, lerp(-9.3, -9.9, k)); camera.rotation.set(-0.05, lerp(0.75, 1.15, k), 0, 'YXZ'); camera.fov = CONFIG.fovScene; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); const U = postMat.uniforms; U.black.value = 0; U.exposure.value = 1.3; U.sat.value = 1.12; U.focus.value = 8; U.vig.value = 0; U.redK.value = 0; for (const o of [SG.root, avatar.root, MANN.root, SP.wrap]) if (o) o.visible = false; this.figHide(); this.lookApply(); render(); }
         W(); if (phase !== 'clip') { const s = renderer.domElement, r = Math.max(cv.width / s.width, cv.height / s.height), w = s.width * r, h = s.height * r; cx.drawImage(s, (cv.width - w) / 2, (cv.height - h) / 2, w, h); if ($('#endTx').classList.contains('on')) { cx.fillStyle = 'rgba(0,0,0,.26)'; cx.fillRect(0, 0, cv.width, cv.height); } } } catch (e) { } };
     requestAnimationFrame(frame);
     const wait = s => new Promise(r => setTimeout(r, s * 1000)); const en = LANG === 'en';
     const SUN = (TEST || BETA) && /[?&]endsun\b/.test(location.search);   /* 確認用：夕方の教室から */
+    /* 210番：0. 割れた赤いスマホに残っていた最後の録画 → 心の声（初めての時だけ。確認用 ?endfoot） */
+    if (!SUN && (this.real || ((TEST || BETA) && /[?&]endfoot\b/.test(location.search)))) { phase = 'foot'; this.figHide(); document.body.classList.add('endOn'); await new Promise(r => FOOT.play('end', r)); document.body.classList.remove('endOn'); if (!alive) return; this.figHide(); phase = 'school'; TOUR.i = 0; TOUR.t0 = performance.now() / 1000; this.page(`<div class="enH" style="font-size:17px;letter-spacing:.06em">${en ? 'I filmed what she saw, too.' : 'あの人が見たものを、私も撮った。'}</div>`); await wait(4.5); this.page(null); await wait(0.8); if (!alive) return; }
     /* 1. 学校の映像 → クレジット */
     if (!SUN) await wait(5); if (!alive) return;
     for (const p of SUN ? [] : this.credits()) { if (!alive) return; this.page(p); await wait(3.8); }
@@ -24026,7 +24120,7 @@ Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might b
 for (const ev of ['pointerup', 'keydown']) addEventListener(ev, e => { if (!SMEMO.hold) return; if (ev === 'keydown' && ['Escape', 'Tab'].includes(e.code)) return; if (SMEMO.resume()) { e.stopPropagation(); e.preventDefault && ev === 'keydown' && e.preventDefault(); } }, true);
 { const P0 = PAD.press.bind(PAD); PAD.press = function (a) { if (SMEMO.hold) { SMEMO.resume(); return; } if (INNERV.hold) { INNERV.close(); return; } return P0(a); }; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
