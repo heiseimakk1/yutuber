@@ -19,6 +19,7 @@
   window.PLAY5 = true; })();
 </script>
 <meta charset="utf-8">
+<script>/* 2026-11-25 通知の部品（parts/notify）を読み込む。試し版は1つ上のフォルダ */ (function () { var b = location.pathname.indexOf('/beta/') >= 0 ? '../' : ''; window.PARTS_BASE = b + 'parts/'; document.write('<script src="' + b + 'parts/notify/notify.js?v=1"><\/script>'); })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>幽tuber -撮レ高ヲ狙エ-</title>
 <meta name="description" content="夜の旧校舎で、心霊現象をスマホで撮って「いいね」と「コメント」を稼げ！撮った動画は切り抜いてそのままSNSへ。スマホでもPCでも、ブラウザですぐ遊べる実況ホラー撮影ゲーム。">
@@ -1047,6 +1048,7 @@
       <div id="setPlay"></div>
       <div class="verTag" id="verSet"></div>
       <button class="setLink" id="setHome">スタート画面にもどる</button>
+      <button class="setLink" id="setTitleBack" style="display:none">タイトルにもどる</button>
       <button class="go" id="setClose">ゲームにもどる</button>
     </div>
     <div id="setBrightPane">
@@ -10883,6 +10885,52 @@ function mannGlassAhead(x, z, fx, fz, dist, lv) {
   return best;
 }
 /* 2026-11-15 人体模型の追い方（難易度はここで調整）：通常ダッシュ＝構え ready 秒 → 走る（speed m/秒・run 秒）→ 立ち止まって胴体を回す rest 秒。猛ダッシュ＝chargeMin m 以上離れて開けている時（cool 秒あける） */
+/* 2026-12-06 210番：物語の導線。初めてエンディングを見るまでは、くじを「物語の段階で必ず起きる」に変える（エンディング後は今までの確率）。心の声の「1回だけ」の記録もここ。確認用 ?nostory（試し版）で今までどおり */
+const STORY = {
+  KEY: 'yt_storyflow', d: null,
+  load() { if (this.d) return this.d; let d = null; try { d = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { } return this.d = d && typeof d === 'object' ? d : {}; },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d || {})); } catch (e) { } },
+  ls(k) { try { return localStorage.getItem(k) === '1'; } catch (e) { return false; } },
+  fix() { return !this.ls('yt_ending_v1') && !((TEST || BETA || DEV) && /[?&]nostory\b/.test(location.search)); },
+  final() { return this.ls('yt_mann_unlock'); },
+  wing() { return this.ls('yt_bar1_open') || this.ls('yt_bar2_open') || this.ls('yt_wing_open'); },
+  nakaWon() { try { return !!PHAN.load().won; } catch (e) { return false; } },
+  urahDue() { return this.fix() && this.nakaWon() && this.wing(); },   /* ナカヨシを倒したあとは、オフタリサマが必ず来る */
+  /* FINALの次の周は必ず内田くんの周。バリケードを壊すまでは2周に1回（交互） */
+  enemy(e, unlocked) { const d = this.load(); if (this.fix() && unlocked && !this.wing()) { if (!d.fin1) { d.fin1 = 1; e = 'mann'; } else e = d.lastE === 'mann' ? pick(['woman', 'spider']) : 'mann'; } d.lastE = e; this.save(); return e; },
+  seen(k) { const d = this.load(); return !!(d.iv && d.iv[k]); },
+  mark(k) { const d = this.load(); d.iv = d.iv || {}; d.iv[k] = 1; this.save(); },
+  queue(k) { const d = this.load(); d.q = d.q || []; if (!d.q.includes(k)) d.q.push(k); this.save(); },
+  L: {
+    home1: [['あの人の最後の動画、校舎の奥で途切れてた。', '奥へ行く方法を探さなきゃ。'], ['Her last video cut off deep inside the school.', 'I need to find a way further in.']],
+    mann1: [['この人体模型、あの人の動画にも映ってた…？', 'もう少し、撮ってみよう。'], ['This anatomy model... was it in her videos too?', 'Let me film it a little longer.']],
+    mann2: [['人体模型が、走っていった…', '姿を追ってみよう。'], ['The anatomy model ran off...', 'Let\'s follow it.']],   /* 本人の指示：1つ目と同じ内容にならないように */
+    naka: [['今、ありがとうって言った？', '気のせい…だよね…'], ['Did it just say "thank you"?', '...It must be my imagination.']],
+    uf: [['お札が効かなかった…？', '先に召喚した方をなんとかしないと…'], ['The charms didn\'t work...?', 'I have to deal with the one it summoned first...']],
+    art: [['扉の向こうに、何か積まれている。', 'こちらからは開けられそうにない。'], ['Something is piled up behind this door.', 'I can\'t open it from this side.']],
+  },
+  lines(k) { return this.L[k][LANG === 'en' ? 1 : 0]; },
+  /* 撮影中：見えている時だけ1回。出せたら記録する */
+  say(k) { if (this.seen(k)) return false; if (!INNERV.show(this.lines(k))) return false; this.mark(k); return true; },
+  /* 内田くんを初めて大きく映した時（走り出す回・FINALの前だけ） */
+  mannSeen() { if (this.seen('mann1') || this.final() || INNERV.chasing()) return; this.say('mann1'); },
+  update(dt) {
+    if (world.state !== 'play') return; let st = ''; try { st = MANN.st; } catch (e) { }
+    if (this.mPrev === 'run' && st !== 'run' && !world.mannRun && !this.seen('mann2')) this.m2At = world.t + 1.2; this.mPrev = st;
+    if (this.m2At && world.t > this.m2At && !INNERV.hold && !INNERV.chasing()) { this.m2At = 0; this.say('mann2'); }
+  },
+  /* 撮影の合間の画面（タイトルに戻った時）：たまっている心の声・お知らせを順に */
+  hub() {
+    if (this.busy) return; const d = this.load(); d.q = d.q || [];
+    if (!this.seen('home1') && !this.wing() && (d.runs | 0) >= 1) d.q.unshift('home1');
+    const k = d.q.shift(); this.save(); if (!k) return; this.busy = true; const next = () => { this.busy = false; setTimeout(() => this.hub(), 400); };
+    if (k === 'fuda2') { this.mark(k); const en = LANG === 'en'; try { NOTE.show({ sub: en ? 'Got 2 sealing charms' : '封印のお札を2枚手に入れた', body: [`<img src="${ITEM_IMG.ofuda}" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:4px auto 8px">`, en ? 'They were left where Nakayoshi sank.' : 'ナカヨシが沈んだ場所に残っていた。', en ? 'Both will be carried into your next shoot.' : '次の撮影に2枚とも持ち込まれます。'] }); } catch (e) { } next(); return; }
+    if (!this.L[k] || this.seen(k)) { next(); return; } this.mark(k);
+    if (k === 'home1') { FOOT.play('home', () => { document.body.classList.add('footOn'); INNERV.showFree(this.lines(k), () => { document.body.classList.remove('footOn'); next(); }); }); return; }   /* さくこの最後の動画の断片 → 心の声 */
+    INNERV.showFree(this.lines(k), next);
+  },
+  runEnd() { const d = this.load(); d.runs = (d.runs | 0) + 1; this.save(); },
+};
 const MANN_DASH = { ready: 0.8, speed: 2.8, run: 5.5, rest: 2.0, chargeMin: 7, cool: 5 };
 const _mq = new THREE.Quaternion(), _mq2 = new THREE.Quaternion(), _MX = new THREE.Vector3(1, 0, 0), _MY = new THREE.Vector3(0, 1, 0), _MZ = new THREE.Vector3(0, 0, 1);
 /* 2026-11-15 どちらかが階段にいる・高さが違う：突進しない */
@@ -10959,7 +11007,7 @@ const MANN = {
     const H = this.head(), d = camera.position.distanceTo(H), n = ndc(H);
     if (!this.stare) {
       const big = n.z < 1 && Math.abs(n.x) < 0.55 && Math.abs(n.y) < 0.6 && clearLine(H) && (d < 1.6 || (zoom >= 1.9 && d < 7));
-      this.stareT = big ? this.stareT + dt : Math.max(0, this.stareT - dt * 2);
+      this.stareT = big ? this.stareT + dt : Math.max(0, this.stareT - dt * 2); if (big && this.runPlan && !world.mannRun) try { STORY.mannSeen(); } catch (e) { }   /* 210番 */
       if (this.stareT >= 5) {
         this.stare = { t: 0, tick: 0 }; SND.creak(H, 1.6, 0.7); SND.knock(H, 0.5);
         try { localStorage.setItem('yt_mannturn', '1'); } catch (e) { } if (rec.active) award('mannTurn', '首が回る内田くん', 20);
@@ -10991,7 +11039,7 @@ const MANN = {
     this.runPlan = !world.mannRun;   // 2026-11-14 走り出す回の抽選はなし（首が回った後、6秒写せば必ず走る）
     this.st = 'stand'; this.t = 0; this.look = 0; this.jolted = false; this.pos = this.SPOT.clone(); this.heading = Math.atan2(-4.8 - this.SPOT.x, -13.4 - this.SPOT.z);
     /* 2026-11-15 走り出す人体模型の回は、ときどき先生のように教卓の前に立つ（保健室70%・1階の2-2の教卓15%・2階の2-B（奥の教室）の教卓15%） */
-    { const qs = location.search.match(/[?&]mannspot=(\w+)/); let k = qs ? qs[1] : pickW(world.wingOpen ? [['nurse', 0.5], ['ped', 0.2], ['r2', 0.15], ['b2', 0.15]] : [['nurse', 0.7], ['r2', 0.15], ['b2', 0.15]]);   /* 2026-11-16 新しい棟が開いていれば、理科室の台座の上に立つ回も（20%） */ if (k === 'ped' && !world.wingOpen && !qs) k = 'nurse'; if (k === 'b2' && world.maze) k = 'nurse'; if (!this.runPlan || world.mannRun) k = 'nurse';
+    { const qs = location.search.match(/[?&]mannspot=(\w+)/); let k = qs ? qs[1] : pickW(world.wingOpen ? [['nurse', 0.5], ['ped', 0.2], ['r2', 0.15], ['b2', 0.15]] : [['nurse', 0.7], ['r2', 0.15], ['b2', 0.15]]);   /* 2026-11-16 新しい棟が開いていれば、理科室の台座の上に立つ回も（20%） */ if (k === 'ped' && !world.wingOpen && !qs) k = 'nurse'; if (k === 'b2' && world.maze) k = 'nurse'; if (!this.runPlan || world.mannRun) k = 'nurse'; try { if (!qs && STORY.fix() && !STORY.final()) k = 'nurse'; } catch (e) { }   /* 210番：FINALが終わるまでは保健室に固定 */
       this.spotK = k; if (k === 'r2') { this.pos.set(7.5, 0, -17.55); this.heading = 0; } else if (k === 'b2') { this.pos.set(7.5, LH, -19.75); this.heading = Math.PI; } else if (k === 'ped') { this.pos.set(16.1, LH + 0.12, -39.7); this.heading = 0.35; }
       const c = this.col; c.x0 = this.pos.x - 0.22; c.x1 = this.pos.x + 0.22; c.z0 = this.pos.z - 0.2; c.z1 = this.pos.z + 0.2; c.lv = this.pos.y > 1.6 ? 1 : 0; this.jumpY = 0; this.vaultY = 0; this.vault = null; this.glassArmed = false; this.breach = null; }
     this.reattach(); this.left = this.ORG.length; this.finalHunt = false; this.finW = 0; this.finT = 0;
@@ -11583,7 +11631,7 @@ const MANN = {
   spot() { this.st = 'spot'; this.bonked = false; this.skids = 0; this.prog = null; this.t = 0; this.screamed = false; this.spT = 0; this.play(null); this.restPose(); this.rattleStart(0.7); SND.creak(this.head(), 1.6, 0.6); playSfx('swivel_creak', { pos: this.head(), ref: 0.8, gain: 0.6, rate: 1.7, dur: 1.2 }); },
   // ── 捕まった：両手でスマホを押さえ、顔を近づけてカクカク動きながら叫ぶ。映像はそこで途切れる
   capture() {
-    if (this.cap || world.state !== 'play') return; this.creepOff(); scareZoom1();
+    if (this.cap || world.state !== 'play' || CINE.on) return; this.creepOff(); scareZoom1();   /* 210番：ムービーの間は捕まえない */
     if (world.selfie) SELF.set(false);
     if (DIR.active) DIR.end(DIR.active);
     if (HIDE.lk) { const lk = HIDE.lk; lk.hinge.rotation.y = 1.5; HIDE.lk = null; player.hidden = false; lockerInside.visible = false; }
@@ -13468,6 +13516,7 @@ function tick(now) {
   let mx = input.sx, my = input.sy;
   if (PAD.lx || PAD.ly) { mx = PAD.lx; my = PAD.ly; }   // 2026-11-14 コントローラーの左スティック
   if (KB.down('up')) my = -1; if (KB.down('down')) my = 1; if (KB.down('left')) mx = -1; if (KB.down('right')) mx = 1;
+  if (CINE.on) mx = my = 0;   /* 210番：ムービーの間は動けない */
   if (world.outro > 0 || world.capture || player.hidden || REVIVE.on || KOK.k > 0 || SCIRM.scope || world.jyK > 0 || world.ptK > 0) { mx = 0; my = 0; }   /* 2026-11-18 じゆうちょうをのぞいている間も歩けない */
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
   const wsp = CONFIG.walkSpeed * PERM.speedMul() * CROUCH.spd() * (typeof CHBLOOD !== 'undefined' ? CHBLOOD.slow() * NWX.stag() : 1) * (typeof REDHAND !== 'undefined' ? REDHAND.slow() : 1) * (typeof DRINK !== 'undefined' ? DRINK.k() : 1) * (world.elixir ? 1.2 : 1);   /* 2026-11-20 163番：古の秘薬（その周の間ずっと1.2倍） */   /* 2026-11-15 赤い手に触れると一瞬遅くなる */   // シュン足：1.08倍。しゃがむと半分
@@ -13536,7 +13585,8 @@ function tick(now) {
   }
   { const want = gyro.on && gyro.got && opt.tilt && world.state === 'play' && Math.abs(gyro.pitch || 0) < 1.3 ? clamp(gyro.roll || 0, -0.6, 0.6) : 0; gyro.rollS = (gyro.rollS || 0) + (want - (gyro.rollS || 0)) * Math.min(1, dt * 14); }   /* 2026-11-18 スマホの傾きを画面に（左右35度まで・少しなめらかに）。真上・真下を向いた時は使わない */
   camera.rotation.set(lerp(player.pitch + shY, -1.2, outroP), player.yaw + shX + F2.yawOff, Math.sin(player.bob * 0.5) * 0.006 * walkAmt + outroP * 0.2 + gyro.rollS);
-  if (world.jyK > 0) JIYU.camRot(); if (world.ptK > 0) PAINT.camRot();   /* 2026-11-18 美術室のキャンバスも */   /* 2026-11-18 じゆうちょう：ページの真上から見下ろす向き */
+  if (world.jyK > 0) JIYU.camRot(); if (world.ptK > 0) PAINT.camRot();
+  if (CINE.on) CINE.cam(dt);   /* 210番：ムービーの間はカメラを上書き */   /* 2026-11-18 美術室のキャンバスも */   /* 2026-11-18 じゆうちょう：ページの真上から見下ろす向き */
   camera.updateMatrixWorld();
   // 鏡・ガラスに映る自分
   if (!world.avatarFrozen) {
@@ -13895,6 +13945,7 @@ const TOUR = {
     if (woman.ready && !this.figOn) setOpacity(woman, 0);
   },
   update(now) {
+    if (FOOT.on) { FOOT.update(now); return; }   /* 210番 */
     const t = now / 1000; if (this.i < 0) { const q = (TEST || BETA) && new URLSearchParams(location.search).get('tour'); this.i = q !== null && q !== false ? +q % this.SHOTS.length : Math.floor(Math.random() * this.SHOTS.length); this.t0 = t; this.figAt = chance(0.25) ? rnd(2, 5) : -1; }
     let S = this.SHOTS[this.i], u = t - this.t0; if ((TEST || BETA) && /[?&]tourhold\b/.test(location.search)) { u = S[5] * 0.5; this.t0 = t - u; }   // 確認用：場面を止める
     if (u > S[5]) { this.i = (this.i + 1) % this.SHOTS.length; this.t0 = t; u = 0; S = this.SHOTS[this.i]; this.figAt = (this.i === 2 || this.i === 4) && chance(0.15) ? rnd(2.5, 4.5) : -1; this.figOn = false; }
@@ -14268,6 +14319,8 @@ $('#snOk').addEventListener('click', e => { e.stopPropagation(); try { localStor
 $('#snX').addEventListener('click', e => { e.stopPropagation(); $('#saveNote').classList.remove('show'); XFNOTE.on = false; $('#snT').classList.remove('snY'); });   // 閉じたらリザルトへ（確認済みにしない）
 $('#saveNote').addEventListener('click', e => { if (e.target.id === 'saveNote') $('#saveNote').classList.remove('show'); });
 for (const t of ['pointerdown', 'touchstart', 'touchmove']) $('#saveNote').addEventListener(t, e => e.stopPropagation(), { passive: true });
+/* 2026-12-06 本人の希望：撮影のあとに戻る画面は、タイトルではなく「撮影の合間」（HUB）。戻る前に印を付ける（このタブの中だけ） */
+for (const id of ['againBtn', 'retakeBtn', 'overBtn', 'snOk']) { const b = $('#' + id); if (b) b.addEventListener('click', () => HUB.mark(), true); }
 $('#againBtn').addEventListener('click', () => SAVENOTE.go());
 $('#retakeBtn').addEventListener('click', () => SAVENOTE.go());   // 2026-11-14 結果画面の右上の再撮影
 $('#overBtn').addEventListener('click', () => location.reload());
@@ -14317,9 +14370,9 @@ const SET = {
     $('#setTut').style.display = this.paused ? 'none' : '';   // 2026-11-13 遊び方はスタート画面の設定からだけ（ゲーム中の設定には出さない）   // 言語はスタート画面の設定でだけ変えられる
     $('#setReset').style.display = this.paused ? 'none' : ''; $('#setXfer').style.display = this.paused ? 'none' : '';
     try { const P = $('#setPlay'), d = STATS.load(), en = LANG === 'en'; P.style.display = this.paused ? 'none' : ''; P.innerHTML = `${en ? 'Total play time' : '総プレイ時間'} ${STATS.hm(d.play, en)}` + (d.clear != null ? `<br>${en ? 'Time to clear' : 'クリア時間'} ${STATS.hm(d.clear, en)}` : ''); } catch (e) { }   /* 124番 */   // 2026-11-14 ゲーム中の設定にはデータのリセットを出さない
-    $('#setPaused').style.display = this.paused ? '' : 'none'; $('#setHome').style.display = this.paused ? '' : 'none';
+    $('#setPaused').style.display = this.paused ? '' : 'none'; $('#setHome').style.display = this.paused ? '' : 'none'; { const tb = $('#setTitleBack'); if (tb) tb.style.display = !this.paused && HUB.on ? '' : 'none'; }
     $('#setClose').textContent = TR(this.paused ? 'ゲームにもどる' : '閉じる');
-    this.homeArm = 0; $('#setHome').classList.remove('warn'); $('#setHome').textContent = TR('スタート画面にもどる');
+    this.homeArm = 0; $('#setHome').classList.remove('warn'); $('#setHome').textContent = TR('撮影をやめる');
     this.sync(); $('#settings').classList.remove('bright'); $('#settings').classList.add('show'); this.meter();
     if (FRAME.on) { MIDI.list(); KEYUI.draw(); }
     PAD.wait = null; PADUI.draw();   // 2026-11-14 コントローラー
@@ -15066,8 +15119,8 @@ addEventListener('keydown', e => { if (INV.open && e.code === 'Escape') { e.prev
 setInterval(() => INV.badge(), 400);
 $('#setMic').addEventListener('click', () => { opt.mic = !opt.mic; saveOpts(); SET.sync(); if (opt.mic) micOn(); else micOff(); });
 $('#setHome').addEventListener('click', () => {
-  if (!SET.homeArm) { SET.homeArm = 1; $('#setHome').classList.add('warn'); if (LANG === 'en') $('#setHome').textContent = TR('もう一度押すとスタート画面にもどります（録画は消えます）'); else $('#setHome').innerHTML = 'もう一度押すとスタート画面にもどります<br>（録画は消えます）'; return; }   /* 2026-11-17 45番：補足は2行目に */
-  location.reload();
+  if (!SET.homeArm) { SET.homeArm = 1; $('#setHome').classList.add('warn'); if (LANG === 'en') $('#setHome').textContent = TR('もう一度押すと撮影をやめます（録画は消えます）'); else $('#setHome').innerHTML = 'もう一度押すと撮影をやめます<br>（録画は消えます）'; return; }   /* 2026-11-17 45番：補足は2行目に */
+  HUB.mark(); location.reload();   /* 2026-12-06 撮影をやめた時も「撮影の合間」へ */
 });
 for (const b of document.querySelectorAll('#langSeg button')) b.addEventListener('click', () => { setLang(b.dataset.lang); SET.sync(); $('#setClose').textContent = TR(SET.paused ? 'ゲームにもどる' : '閉じる'); $('#setHome').textContent = TR('スタート画面にもどる'); });
 // 明るさ：入口の静止画を、今の明るさで見せながら合わせる
@@ -15791,7 +15844,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.21';
+const VERSION = '1.0.27';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -17195,7 +17248,68 @@ const RANKPOP = {
 $('#rpOk').addEventListener('click', e => { e.stopPropagation(); RANKPOP.close(); setTimeout(() => { try { SHOP.notify(); } catch (er) { } }, 250); });
 for (const t of ['pointerdown', 'touchstart']) $('#rankPop').addEventListener(t, e => e.stopPropagation(), { passive: true });
 try { PERM.rankSync(Math.min(ACH.load().rk || 0, yrankIdx(ACH.load().total))); } catch (e) { }   // 2026-11-14 すでにランクが上がっている人にも機材を渡す
-function RANKTAG() { try { SHOP.title(); } catch (e) { } try { setTimeout(() => RECTIP.try(), 800); } catch (e) { } try { const g = document.querySelector('#start .tSub'); if (g) { g.classList.add('tGoal'); g.innerHTML = LANG === 'en' ? '<span>Make your name as a ghost-tuber with viral ghost videos</span><span>and uncover <b>the truth</b> behind the vanished ghost channel!</span>' : '<span>バズる心霊動画で幽tuberとして名を上げて</span><span>消えた心霊チャンネルの<b>真相</b>を追え！</span>'; g.style.fontSize = ''; requestAnimationFrame(() => { try { const pr = g.parentElement, W = Math.min(pr ? pr.clientWidth : 1e9, document.documentElement.clientWidth) - 28; if (!(W > 0)) return; let f = parseFloat(getComputedStyle(g).fontSize); for (let i = 0; i < 12 && [...g.children].some(c => c.scrollWidth > W + 0.5); i++) { f *= 0.94; g.style.fontSize = f + 'px'; } } catch (e) { } }); } } catch (e) { }   /* 2026-11-20 198番：タイトルの下の文を、ゲームのゴールの1文に */ const el = $('#rankTag'); if (!el) return; const d = ACH.load(), q = (TEST || BETA || DEV) && location.search.match(/[?&]rank=(\d)/); el.textContent = yrankName(q ? Math.min(5, +q[1]) : Math.min(d.rk || 0, yrankIdx(d.total))); }   /* 確認用 ?rank= の時は表示もそのランクに */
+/* =========================================================
+   2026-12-06 撮影の合間（HUB）：撮影のあとに戻る画面。タイトルロゴなどを出さず、まだプレイ中だと分かる見た目にする
+   ・結果画面の「再撮影」「もう一度」、捕まった時の「もどる」、撮影中の「撮影をやめる」で戻ると、この画面になる（同じタブの中だけ。閉じて開き直すとタイトル）
+   ・設定の「タイトルにもどる」でタイトルへ
+   ・確認用：?hub（いつでもこの画面）
+   ========================================================= */
+const HUB = {
+  on: false,
+  mark() { try { sessionStorage.setItem('yt_hub', '1'); } catch (e) { } },
+  init() {
+    let f = false; try { f = sessionStorage.getItem('yt_hub') === '1'; } catch (e) { } if ((TEST || BETA || DEV) && /[?&]hub\b/.test(location.search)) f = true;
+    this.on = f; const st = $('#start'); if (!st || !f) return; st.classList.add('hub');
+    if (!$('#hubHead')) { const h = document.createElement('div'); h.id = 'hubHead'; st.insertBefore(h, st.querySelector('.rankLine')); }
+    if (!$('#hubFrame')) { const fr = document.createElement('div'); fr.id = 'hubFrame'; fr.innerHTML = '<i class="c1"></i><i class="c2"></i><i class="c3"></i><i class="c4"></i>'; st.appendChild(fr); }
+    this.render();
+  },
+  render() {
+    if (!this.on) return; const h = $('#hubHead'); if (!h) return; const en = LANG === 'en', st = $('#start');
+    const nm = (($('#chName') && $('#chName').value.trim()) || TR('心霊チャンネル'));
+    let tot = 0; try { tot = ACH.load().total | 0; } catch (e) { } let nx = null, pv = 0, cur = YRANK[0]; for (const r of YRANK) { if (tot < r[2]) { nx = r; break; } pv = r[2]; cur = r; }
+    const bar = nx ? Math.max(0.03, Math.min(1, (tot - pv) / Math.max(1, nx[2] - pv))) : 1;
+    const nb = t => `<span style="display:inline-block">${t}</span>`, edit = st.classList.contains('hbEdit');
+    h.innerHTML = `<div class="hbName"><b class="hbCh">${nm.replace(/[<>&]/g, '')}</b><button type="button" class="hbPen" aria-label="${en ? 'Edit name' : '名前を書きかえる'}">${edit ? (en ? 'Done' : '完了') : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>'}</button></div>`
+      + `<div class="hbRank">${en ? cur[4] : cur[1]}</div>`
+      + `<div class="hbExp"><div class="hbExpL"><span>${en ? 'EXP' : '経験値'}</span><span>${nx ? nb(en ? 'Next rank: ' : '次のランクまで') + nb(en ? (nx[2] - tot).toLocaleString() + ' likes' : 'あと' + (nx[2] - tot).toLocaleString() + 'いいね') : nb(en ? 'Top rank reached' : '最高ランクに到達')}</span></div><div class="hbBar"><i style="width:${(bar * 100).toFixed(1)}%"></i></div></div>`;
+    h.querySelector('.hbPen').onclick = e => { e.stopPropagation(); const on = !st.classList.contains('hbEdit'); st.classList.toggle('hbEdit', on); if (on) setTimeout(() => { try { $('#chName').focus(); } catch (er) { } }, 50); this.render(); };
+    let tip = $('#hubTip'); if (!tip) { tip = document.createElement('div'); tip.id = 'hubTip'; st.insertBefore(tip, $('#shopRow') || $('#colBtn')); } tip.textContent = en ? 'Get ready, then take on your next shoot.' : '準備を整えて、次の撮影に挑みましょう。';
+    const bb = $('#bagBtn'); if (bb) bb.dataset.l = en ? 'Items' : 'もちもの';
+    const g = $('#goBtn'); if (g) g.textContent = en ? 'Next shoot' : '次の撮影へ';
+  },
+};
+{ const css = document.createElement('style'); css.textContent = `
+#start.hub .logoTitle,#start.hub .tSub,#start.hub .rankLine,#start.hub .warnLine,#start.hub .browserHint,#start.hub .homeHint,#start.hub .howto,#start.hub .credBtn{display:none!important}
+#start.hub{padding-top:calc(var(--sat) + 72px);padding-bottom:calc(var(--sab) + 30px)}
+#start.hub::after{display:none}
+#start.hub #hubHead{order:1}#start.hub #yenLine{order:2}#start.hub #hubTip{order:3}#start.hub #shopRow{order:4}#start.hub .opts{order:5}#start.hub #goBtn{order:6}#start.hub .verTag{order:7}
+#hubHead{width:min(92%,380px);margin:0 auto 6px;text-align:center}
+#hubHead .hbName{display:flex;align-items:center;justify-content:center;gap:8px}
+#hubHead .hbCh{font-size:24px;font-weight:800;color:#fff;max-width:76%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#hubHead .hbPen{flex:none;min-width:32px;height:32px;padding:0 8px;border-radius:16px;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.45);color:#fff;font:700 12px inherit;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#hubHead .hbRank{margin-top:10px;font-size:19px;font-weight:800;color:#ffd34d}
+#hubHead .hbExp{margin-top:10px}
+#hubHead .hbExpL{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:#bdb8ae;margin-bottom:5px}
+#hubHead .hbBar{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#hubHead .hbBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ffd34d)}
+#start.hub #yenLine{font-size:14px;margin-top:10px}#start.hub #yenLine b{font-size:17px}
+#hubTip{display:none}#start.hub #hubTip{display:block;margin:22px auto 10px;font-size:13px;color:#d8d2c6;text-align:center}
+#start.hub #shopRow{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:10px;width:min(92%,380px);margin:0 auto}
+#start.hub #shopRow>button{width:auto!important;height:58px!important;margin:0!important;padding:0 6px!important;border-radius:14px!important;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
+#start.hub #bagBtn::after{content:attr(data-l);font-size:12px;font-weight:700;color:inherit}
+#start.hub .opts>*{display:none!important}#start.hub .opts>#startRow{display:flex!important}
+#start.hub.hbEdit .opts>.opt:first-child,#start.hub.hbEdit .opts>#yomiRow{display:flex!important}#start.hub.hbEdit .opts>#nameNg:not([style*="display: none"]):not([style*="display:none"]){display:block!important}
+#start.hub .opts{margin-top:14px}#start.hub.hbEdit .opts{order:2;margin-top:6px}#start.hub.hbEdit #hubHead{margin-bottom:10px}
+#start.hub #goBtn{margin-top:auto;font-size:19px;width:min(92%,380px);padding-top:16px;padding-bottom:16px}
+#start.hub .opts:has(#startRow[style*="display: none"]){margin:0}
+#hubFrame{position:absolute;inset:calc(var(--sat) + 62px) 14px calc(var(--sab) + 14px) 14px;pointer-events:none;z-index:0}
+#hubFrame i{position:absolute;width:26px;height:26px;border-color:rgba(255,255,255,.5);border-style:solid;border-width:0}
+#hubFrame .c1{left:0;top:0;border-left-width:2px;border-top-width:2px}#hubFrame .c2{right:0;top:0;border-right-width:2px;border-top-width:2px}
+#hubFrame .c3{left:0;bottom:0;border-left-width:2px;border-bottom-width:2px}#hubFrame .c4{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}`; document.head.appendChild(css); }
+$('#setTitleBack').addEventListener('click', () => { try { sessionStorage.removeItem('yt_hub'); } catch (e) { } const u = new URL(location.href); u.searchParams.delete('hub'); location.replace(u.toString()); });
+Object.assign(EN, { '撮影をやめる': 'Quit this shoot', 'もう一度押すと撮影をやめます（録画は消えます）': 'Tap again to quit this shoot (the recording will be lost)', 'タイトルにもどる': 'Back to title', '心霊チャンネル': 'Ghost Channel' });
+HUB.init(); { const ci = $('#chName'); if (ci) ci.addEventListener('input', () => HUB.render()); }
+function RANKTAG() { try { SHOP.title(); } catch (e) { } try { HUB.render(); } catch (e) { } try { setTimeout(() => RECTIP.try(), 800); } catch (e) { } try { const g = document.querySelector('#start .tSub'); if (g) { g.classList.add('tGoal'); g.innerHTML = LANG === 'en' ? '<span>Make your name as a ghost-tuber with viral ghost videos</span><span>and uncover <b>the truth</b> behind the vanished ghost channel!</span>' : '<span>バズる心霊動画で幽tuberとして名を上げて</span><span>消えた心霊チャンネルの<b>真相</b>を追え！</span>'; g.style.fontSize = ''; requestAnimationFrame(() => { try { const pr = g.parentElement, W = Math.min(pr ? pr.clientWidth : 1e9, document.documentElement.clientWidth) - 28; if (!(W > 0)) return; let f = parseFloat(getComputedStyle(g).fontSize); for (let i = 0; i < 12 && [...g.children].some(c => c.scrollWidth > W + 0.5); i++) { f *= 0.94; g.style.fontSize = f + 'px'; } } catch (e) { } }); } } catch (e) { }   /* 2026-11-20 198番：タイトルの下の文を、ゲームのゴールの1文に */ const el = $('#rankTag'); if (!el) return; const d = ACH.load(), q = (TEST || BETA || DEV) && location.search.match(/[?&]rank=(\d)/); el.textContent = yrankName(q ? Math.min(5, +q[1]) : Math.min(d.rk || 0, yrankIdx(d.total))); }   /* 確認用 ?rank= の時は表示もそのランクに */
 RANKTAG();
 // コメントでの呼び名（任意）：空欄ならチャンネル名
 { const c = $('#callName'); if (c) { c.placeholder = cui('nick'); $('#callSum').textContent = cui('nick') + ' ›'; $('#callHint').textContent = cui('nickHint'); try { c.value = localStorage.getItem('yt_callName') || ''; } catch (e) { } c.addEventListener('input', () => { try { localStorage.setItem('yt_callName', c.value); } catch (e) { } }); } }
@@ -18351,7 +18465,7 @@ const WING = {
   aim(M) {
     M.lockAim = false; if (M.lv() !== 1) return;
     for (const b of this.B) {
-      if (b.open || Math.hypot(player.x - b.c.x, player.z - b.c.z) > 3.2) continue;
+      if (b.open || b.id === 1 || Math.hypot(player.x - b.c.x, player.z - b.c.z) > 3.2) continue;   /* 210番：美術室の扉①は狙わない */
       const cs = [b.col, b.dcol].filter(Boolean), on = cs.map(c => c.on); cs.forEach(c => c.on = false); const clear = !segBlocked(M.pos.x, M.pos.z, b.c.x, b.c.z, 1, 0.1); cs.forEach((c, i) => c.on = on[i]);
       if (!clear) continue;
       M.heading = Math.atan2(b.c.x - M.pos.x, b.c.z - M.pos.z); M.nearBar = b; M.lockAim = true; M.dashMin = 99; M.dashP0 = M.pos.clone(); if (TEST || DEV) console.log('WING aim', b.id); return;
@@ -18360,7 +18474,7 @@ const WING = {
   /* 2026-11-19 90番：バリケードの向こうで鳴るブザーに気を引かれた内田くんは、ブザーの方へ猛ダッシュしてバリケードを壊す */
   aimBuzz(M, p) {
     if (M.lv() !== 1 || p.y < LH - 0.5) return false;
-    for (const b of this.B) { if (b.open || Math.hypot(p.x - b.c.x, p.z - b.c.z) > 9 || Math.hypot(M.pos.x - b.c.x, M.pos.z - b.c.z) > 16) continue;
+    for (const b of this.B) { if (b.open || b.id === 1 || Math.hypot(p.x - b.c.x, p.z - b.c.z) > 9 || Math.hypot(M.pos.x - b.c.x, M.pos.z - b.c.z) > 16) continue;
       const cs = [b.col, b.dcol].filter(Boolean), on = cs.map(c => c.on), blockedNow = segBlocked(M.pos.x, M.pos.z, p.x, p.z, 1, 0.1); cs.forEach(c => c.on = false); const clearB = !segBlocked(M.pos.x, M.pos.z, b.c.x, b.c.z, 1, 0.1), clearP = !segBlocked(M.pos.x, M.pos.z, p.x, p.z, 1, 0.1); cs.forEach((c, i) => c.on = on[i]);
       if (!clearB || !(blockedNow && (clearP || Math.hypot(p.x - b.c.x, p.z - b.c.z) < 5))) continue;
       M.st = 'dash'; M.t = 0; M.speed = 1.5; M.col && (M.col.on = false); M.play('Run', 2.7); M.heading = Math.atan2(b.c.x - M.pos.x, b.c.z - M.pos.z); M.nearBar = b; M.lockAim = true; M.dashMin = 99; M.dashP0 = M.pos.clone(); M.buzzDash = true;
@@ -18369,12 +18483,13 @@ const WING = {
   },
   hit(M, fx, fz, mv) {
     if (M.lv() !== 1) return false;
-    for (const b of this.B) { if (b.open) continue; for (const c of [b.dcol, b.col]) { if (!c || !c.on) continue; if (segHitsBox(c, M.pos.x, M.pos.z, M.pos.x + fx * (mv + 0.35), M.pos.z + fz * (mv + 0.35), 0.05)) { this.smash(M, b); return true; } } }
+    for (const b of this.B) { if (b.open || b.id === 1) continue;   /* 210番：美術室の扉①はこちらからは壊せない */ for (const c of [b.dcol, b.col]) { if (!c || !c.on) continue; if (segHitsBox(c, M.pos.x, M.pos.z, M.pos.x + fx * (mv + 0.35), M.pos.z + fz * (mv + 0.35), 0.05)) { this.smash(M, b); return true; } } }
     return false;
   },
   smash(M, b) {
     try { if (b.id === 2 && localStorage.getItem(b.key) !== '1') localStorage.setItem('yt_exit_news', '1'); } catch (e) { }
-    b.open = true; this.sync(); try { localStorage.setItem(b.key, '1'); } catch (e) { } URINT.broke();   /* 2026-11-16 壊した周は、20〜40秒後に必ずオフタリサマが来る */
+    let mv = false; try { mv = b.id === 2 && STORY.fix() && !STORY.wing() && !this.everOpen && URAH.ready && !world.phanRun && !(URAH.on && URAH.root.visible); } catch (e) { }   /* 210番：初めて壊した時はムービー */
+    b.open = true; this.sync(); try { localStorage.setItem(b.key, '1'); } catch (e) { } if (mv) setTimeout(() => { if (!CINE.start('bar')) URINT.broke(); }, 700); else URINT.broke();   /* 2026-11-16 壊した周は、20〜40秒後に必ずオフタリサマが来る */
     NAVX.apply({ bar: CORR.pat === 3, maze: null });
     const c = b.c; b.bar.visible = false; b.col.on = false; if (b.dcol) b.dcol.on = false;
     /* 崩れる机と椅子：飛び散って床に落ちる */
@@ -18403,7 +18518,7 @@ const WING = {
     if (world.state !== 'play') return;
     if (player.lv === 1) {
       const fw = camFwd(), B1 = this.B[0], B2 = this.B[1];
-      if (!B1.open && Math.abs(player.x) < 1.3 && player.z < -31.8 && player.z > -33 && fw.z < -0.5) wOffer(TR('調べる'), () => INNERV.bar(), barTouchCm());   /* 200番 */   /* 2026-11-18 美術室の扉① */
+      if (!B1.open && Math.abs(player.x) < 1.3 && player.z < -31.8 && player.z > -33 && fw.z < -0.5) wOffer(TR('調べる'), () => { if (!INNERV.chasing()) INNERV.show(STORY.lines('art')); }, barTouchCm());   /* 210番：壊せないので文を変える */   /* 200番 */   /* 2026-11-18 美術室の扉① */
       if (!B2.open && Math.abs(player.z + 31.5) < 1.5 && ((player.x > 10.2 && player.x < 11.4 && fw.x > 0.5) || (player.x > 12.2 && player.x < 13.4 && fw.x < -0.5))) wOffer(TR('調べる'), () => INNERV.bar(), barTouchCm());   /* 200番 */   /* 2026-11-18 バリケード② */
     }
     const z = playerZone(); if (['2D', 'ART', 'SCI'].includes(z)) { if (!this.inWing) { this.inWing = true; let first = false; try { first = localStorage.getItem('yt_wing_in') !== '1'; localStorage.setItem('yt_wing_in', '1'); } catch (e) { } if (first || !this.inLogged) { this.inLogged = true; if (first) XCHAT.log('wingIn'); } } } else this.inWing = false;
@@ -19097,7 +19212,7 @@ const URGAIT = {
    ・確認用：?urahin=秒（その時に来ると決まる）
    ========================================================= */
 const URINT = {
-  reset() { this.boost = 0; this.nt = {}; this.judged = false; this.judgeAt = rnd(40, 70); this.brokeAt = null; this.om = null; const q = (TEST || BETA || DEV) && location.search.match(/[?&]urahin=([\d.]+)/); this.forceAt = q ? +q[1] : null; },
+  reset() { this.boost = 0; this.nt = {}; this.judged = false; this.judgeAt = rnd(40, 70); this.brokeAt = null; this.om = null; const q = (TEST || BETA || DEV) && location.search.match(/[?&]urahin=([\d.]+)/); this.forceAt = q ? +q[1] : null; try { if (this.forceAt === null && STORY.urahDue()) this.forceAt = rnd(35, 70); } catch (e) { } },   /* 210番 */
   ok() { return URAH.ready && !URAH.on && !world.phanRun && world.state === 'play'; },
   noise(kind) { if (world.t - (this.nt[kind] ?? -99) < 8) return; this.nt[kind] = world.t; this.boost = Math.min(0.2, (this.boost || 0) + 0.05); if (TEST || DEV) console.log('URINT noise', kind, this.boost.toFixed(2)); },
   broke() { if (this.ok() && this.brokeAt === null) { this.brokeAt = world.t + rnd(20, 40); if (TEST || DEV) console.log('URINT broke → in', (this.brokeAt - world.t).toFixed(1)); } },
@@ -19121,6 +19236,88 @@ const URINT = {
     O.fl -= dt; if (O.fl <= 0) { O.fl = rnd(0.6, 1.4); const L = pick(tubes.filter(t => t.on && !t.manual)); if (L) FL.play(L); }
   },
 };
+/* 2026-12-06 210番：ムービー
+   ・CINE：遊んでいる最中の場面（時間は流れたまま・操作はできない・上下に黒い帯）。録画中ならそのまま録画に入る
+     bar＝バリケード②を初めて壊した時（封鎖の奥からオフタリサマ → 隣の教室の戸口に隠れる → 人体模型を食べる → 能面がこちらを見る → 追いかけられる）
+     watch＝その場で決まった物の方を見続ける（ナカヨシが沈む・ナカヨシを呼び出す）
+   ・FOOT：録画テープ風の映像（撮影の合間：あの人の最後の動画の断片） */
+const CINE = {
+  on: false, t: 0, k: '', o: {},
+  bars(on, cut) { let el = $('#cineBars'); if (!el) { el = document.createElement('div'); el.id = 'cineBars'; el.innerHTML = '<i></i><i></i><b></b>'; document.body.appendChild(el); } el.classList.toggle('on', !!on); if (cut) { el.classList.add('cut'); setTimeout(() => el.classList.remove('cut'), 380); } },
+  aim(p, from) { const d = p.clone().sub(from); return { yaw: Math.atan2(-d.x, -d.z), pitch: Math.atan2(d.y, Math.hypot(d.x, d.z)) }; },
+  turn(a, b, k) { const d = Math.atan2(Math.sin(b - a), Math.cos(b - a)); return a + d * k; },
+  start(k, o) { if (this.on || world.state !== 'play') return false; this.on = true; this.t = 0; this.k = k; this.o = o || {}; this.S = {}; const c = { p: camera.position.clone(), yaw: player.yaw, pitch: player.pitch }; this.c0 = { p: c.p.clone(), yaw: c.yaw, pitch: c.pitch }; this.cur = c; this.bars(true); document.body.classList.add('cineOn'); world.invUntil = world.t + 999; input.sx = input.sy = 0; try { $('#actBtn').classList.remove('show'); } catch (e) { } if (TEST || DEV) console.log('CINE', k); return true; },
+  end() { if (!this.on) return; this.on = false; this.bars(false); document.body.classList.remove('cineOn'); const c = this.cur; player.yaw = c.yaw; player.pitch = clamp(c.pitch, -1.2, 1.2); look.yaw = c.yaw - (gyro.on && gyro.got ? (gyro.acc || 0) - (gyro.ref || 0) : 0); look.pitch = player.pitch; world.invUntil = world.t + 1.5; const f = this.o.done; this.o = {}; if (f) try { f(); } catch (e) { console.warn(e); } },
+  /* 毎フレーム：カメラの位置と向きを上書きする（プレイヤーの位置もカメラに合わせる） */
+  cam(dt) {
+    if (!this.on) return; if (world.state !== 'play') { if (world.state !== 'paused') this.end(); return; } this.t += dt; input.sx = input.sy = 0;
+    try { this[this.k] && this[this.k](dt); } catch (e) { console.warn('CINE', e); this.end(); return; } if (!this.on) return;
+    const c = this.cur, sh = this.S.shake || 0, tt = world.t; camera.position.copy(c.p); player.x = c.p.x; player.z = c.p.z;
+    camera.rotation.set(c.pitch + Math.sin(tt * 1.3) * 0.004 + (Math.random() - 0.5) * 0.02 * sh, c.yaw + Math.sin(tt * 1.1 + 1) * 0.004 + (Math.random() - 0.5) * 0.02 * sh, c.roll || 0);
+  },
+  look(p, k) { const a = this.aim(p, this.cur.p); this.cur.yaw = this.turn(this.cur.yaw, a.yaw, k); this.cur.pitch += (a.pitch - this.cur.pitch) * k; },
+  /* その場で、目標の方を見続ける */
+  watch(dt) { const o = this.o, p = o.tgt && o.tgt(); if (p) this.look(p, Math.min(1, dt * (this.t < 0.8 ? 3 : 6))); this.S.shake = o.shake || 0; if (this.t > (o.dur || 5) || (o.until && this.t > 1 && o.until())) this.end(); },
+  /* バリケード②を初めて壊した時 */
+  bar(dt) {
+    const S = this.S, U = URAH, P1 = V(9.4, LH + 1.5, -31.5), P2 = V(10.3, LH + 1.32, -29.55);
+    if (!S.ph) S.ph = 1;
+    if (S.ph < 3) { try { URPREY.cool = URPREY.cool || {}; URPREY.cool.mann = world.t + 5; MANN.pos.set(13.6, LH, -31.7); MANN.heading = Math.PI / 2; MANN.st = 'stun'; MANN.t = 0; MANN.apply(); } catch (e) { } }   /* 壊したあと、封鎖の先でよろけている */
+    if (S.ph === 1) {   /* 崩れた封鎖の奥へ、カメラが寄る */
+      const k = smooth(0, 2.6, this.t); this.cur.p.lerpVectors(this.c0.p, P1, k); this.look(V(22, LH + 1.3, -31.5), Math.min(1, dt * 2.5));
+      if (this.t > 1.1 && !S.sp) { S.sp = 1; try { URINT.om = null; U.on = true; U.spawnK = U.N.d6 ? 'd6' : 'd5'; U.forcePrey = null; U.spawn(); U.toChase(); U.swap('hannya', false); U.chaseAt = world.t - URAH_CFG.rampT; U.eatMul = 2.3; U.scream('hannya'); world.vhs = Math.max(world.vhs || 0, 0.6); } catch (e) { console.warn(e); } }
+      if (this.t > 2.6) S.ph = 2;
+    }
+    if (S.ph === 2) {   /* 奥の暗闇から、すごい勢いで迫ってくる（般若） */
+      const h = U.root.visible ? V(U.pos.x, U.pos.y + 1.5, U.pos.z) : V(20, LH + 1.6, -31.5); this.look(h, Math.min(1, dt * 4)); const d = Math.hypot(U.pos.x - P1.x, U.pos.z - P1.z); S.shake = clamp(1 - d / 14, 0, 1) * 0.8; world.camShake = S.shake;
+      if (d < 6.2 || this.t > 9) { S.ph = 3; S.t3 = this.t; S.shake = 0; U.eatMul = 1; world.camShake = 0; this.bars(true, true); this.cur.p.copy(P2); player.hidden = true; this.cur.yaw = this.aim(V(11.9, LH + 1.0, -30.9), P2).yaw; this.cur.pitch = -0.08; try { MANN.pos.set(12.1, LH, -30.85); MANN.heading = -Math.PI / 2; MANN.apply(); } catch (e) { }
+        try { URPREY.cool.mann = 0; let ok = false; try { ok = URPREY.K.mann.ok(); } catch (e) { } if (ok && !URPREY.cur) { URPREY.start('mann'); S.prey = 1; } else { U.toWalk(); } } catch (e) { console.warn(e); } }
+    }
+    if (S.ph === 3) {   /* 横の教室の戸口に隠れる。目の前で人体模型を喰らう */
+      let tgt = V(U.pos.x, U.pos.y + 1.3, U.pos.z); try { if (URPREY.cur && MANN.root.visible) tgt = U.pos.clone().lerp(MANN.pos, 0.5).setY(LH + 1.1); } catch (e) { } const a = this.aim(tgt, P2), a0 = this.aim(V(11.9, LH + 1.0, -30.9), P2); a.yaw = this.turn(a0.yaw, a.yaw, 1); a.yaw = a0.yaw + clamp(Math.atan2(Math.sin(a.yaw - a0.yaw), Math.cos(a.yaw - a0.yaw)), -0.35, 0.35); this.cur.yaw = this.turn(this.cur.yaw, a.yaw, Math.min(1, dt * 3)); this.cur.pitch += (a.pitch - this.cur.pitch) * Math.min(1, dt * 3);   /* 戸口からのぞける範囲だけ */ S.shake = URPREY.cur ? 0.25 : 0;
+      const tt = this.t - S.t3; if ((S.prey && !URPREY.cur && tt > 2.5) || (!S.prey && tt > 3) || tt > 16) { S.ph = 4; S.t4 = this.t; try { U.by = Math.atan2(P2.x - U.pos.x, P2.z - U.pos.z); U.st = 'walk'; U.route = []; U.frozen = true; U.faceTurn('noh'); } catch (e) { } }
+    }
+    if (S.ph === 4) {   /* と思ったら急に、能面の顔がこちらを見る */
+      this.look(U.head('noh'), Math.min(1, dt * 5)); const tt = this.t - S.t4; if (tt > 0.6 && !S.st) { S.st = 1; try { jumpSting('jump_b', 0.9, 3); } catch (e) { } world.vhs = Math.max(world.vhs || 0, 0.8); }
+      if (tt > 2.2) { player.hidden = false; try { U.frozen = false; U.fsw = null; if (U.face !== 'noh') U.swap('noh', false); U.toChase(); U.graceUntil = world.t + 1.2; } catch (e) { } this.end(); }   /* 気づかれた状態でチェイス開始 */
+    }
+  },
+};
+{ const st = document.createElement('style'); st.textContent = `body.cineOn #hud,body.cineOn #actBtn,body.cineOn #lockHint{opacity:0!important;pointer-events:none!important}#cineBars{position:fixed;inset:0;z-index:58;pointer-events:none}#cineBars i{position:absolute;left:0;right:0;height:0;background:#000;transition:height .6s ease}#cineBars i:first-child{top:0}#cineBars i:nth-child(2){bottom:0}#cineBars.on i{height:11vh}#cineBars b{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .12s}#cineBars.cut b{opacity:1}
+#footUI{position:fixed;inset:0;z-index:57;}body.endOn #footUI{z-index:100001;}#footUI{pointer-events:none;opacity:0;transition:opacity .4s}#footUI.on{opacity:1}#footUI .fRec{position:absolute;left:18px;top:calc(var(--sat, 0px) + 18px);font:700 15px ui-monospace,monospace;color:#fff;text-shadow:0 1px 3px #000;letter-spacing:.08em}#footUI .fRec i{display:inline-block;width:10px;height:10px;border-radius:50%;background:#e22;margin-right:7px;animation:fBl 1s steps(2) infinite}
+#footUI .fTs{position:absolute;right:18px;bottom:calc(var(--sab, 0px) + 18px);font:600 13px ui-monospace,monospace;color:#eee;text-shadow:0 1px 3px #000}#footUI .fSk{position:absolute;right:16px;top:calc(var(--sat, 0px) + 14px);pointer-events:auto;padding:6px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.4);background:rgba(0,0,0,.45);color:#ddd;font:600 12px system-ui,sans-serif}
+#footUI .fNo{position:absolute;inset:0;background:#000;opacity:0}body.footOn #start{opacity:0;pointer-events:none;transition:opacity .4s}@keyframes fBl{50%{opacity:0}}`; document.head.appendChild(st); }
+/* 録画テープ風の映像。TOUR.update の代わりにカメラを動かす */
+const FOOT = {
+  on: false,
+  KIND: {
+    /* あの人の最後の動画の断片：暗い廊下、椅子の積まれたバリケードに近づいていく（手持ち） */
+    home: { len: 9, ts: '2025/10/31 23:47', from: [2.6, LH + 1.48, -31.55], to: [10.1, LH + 1.42, -31.45], yaw: [-1.5708, -1.5508], pitch: -0.05, shake: 1 },
+  },
+  play(kind, done) {
+    const K = this.KIND[kind]; if (!K) { if (done) done(); return; } this.on = true; this.kind = kind; this.K = K; this.t0 = performance.now() / 1000; this.done = done || null; this.fin = false;
+    let el = $('#footUI'); if (!el) { el = document.createElement('div'); el.id = 'footUI'; el.innerHTML = '<div class="fRec"><i></i>REC</div><div class="fTs"></div><button class="fSk"></button><div class="fNo"></div>'; document.body.appendChild(el); el.querySelector('.fSk').addEventListener('click', e => { e.stopPropagation(); this.stop(); }); }
+    el.querySelector('.fTs').textContent = K.ts; el.querySelector('.fSk').textContent = TR('スキップ'); el.querySelector('.fSk').style.display = kind === 'end' ? 'none' : ''; el.classList.add('on'); document.body.classList.add('footOn');
+    if (kind === 'home') { try { WING.prep(); } catch (e) { } }   /* 閉じたバリケード②を映す */
+    if (K.urah) { try { const U = URAH; U.root.visible = true; U.face = 'noh'; U.pos.set(9.0, LH, -31.5); U.by = Math.PI / 2; U.play('Noh_Walk', 1); U.apply(); } catch (e) { } }
+    try { if (A.ctx) { const g = A.ctx.createGain(); g.gain.value = 0; g.connect(A.ui || A.master); this.hiss = g; nb(g, { t: A.ctx.currentTime, f: 3000, q: 0.4, type: 'bandpass', a: 0.2, peak: 0.05, d: K.len }); g.gain.setTargetAtTime(0.5, A.ctx.currentTime, 0.4); } } catch (e) { }
+  },
+  stop() { if (!this.on || this.fin) return; this.fin = true; const el = $('#footUI'); try { el.querySelector('.fNo').style.opacity = '1'; } catch (e) { } try { if (this.hiss) this.hiss.gain.setTargetAtTime(0, A.ctx.currentTime, 0.05); } catch (e) { }
+    setTimeout(() => { this.on = false; if (el) { el.classList.remove('on'); el.querySelector('.fNo').style.opacity = '0'; } document.body.classList.remove('footOn'); const U = postMat.uniforms; U.tear.value = 0; U.stat.value = 0; try { if (this.K.urah) URAH.root.visible = false; } catch (e) { } const d = this.done; this.done = null; if (d) d(); }, 700); },
+  update(now) {
+    const K = this.K, t = now / 1000, u = t - this.t0, k = smooth(0, K.len, u), U = postMat.uniforms, sh = (f, s2) => Math.sin(t * f) * 0.6 + Math.sin(t * f * 2.31 + s2) * 0.4, a = K.from, b = K.to, s1 = K.shake;
+    camera.position.set(lerp(a[0], b[0], k) + sh(1.7, 1) * 0.02 * s1, lerp(a[1], b[1], k) + Math.abs(sh(3.1, 2)) * 0.03 * s1, lerp(a[2], b[2], k) + sh(1.2, 3) * 0.02 * s1);
+    camera.rotation.set(K.pitch + sh(1.4, 4) * 0.02 * s1, lerp(K.yaw[0], K.yaw[1], k) + sh(1.1, 5) * 0.025 * s1, (K.roll || 0) + sh(0.9, 6) * 0.01 * s1);
+    camera.fov = CONFIG.fovScene; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    const end = u > K.len - 1.2, flick = Math.random() < (end ? 0.5 : 0.04); U.black.value = 0.25 + (u < 0.5 ? 0.75 * (1 - u / 0.5) : 0); U.exposure.value = 1.6; U.focus.value = 5; U.time.value = t; U.tear.value = end ? rnd(0.2, 0.8) : flick ? rnd(0.1, 0.4) : 0.03; U.stat.value = end ? rnd(0.4, 1) : flick ? 0.3 : 0.06; world.vhs = 0.6;
+    if (!TOUR.amb) { TOUR.amb = new THREE.AmbientLight(0x9aa2b4, 0); scene.add(TOUR.amb); } TOUR.amb.intensity = 0.55;
+    for (const o of [SG.root, avatar.root, MANN.root, SP.wrap]) if (o) o.visible = false;
+    if (K.urah) { try { const Ur = URAH, dt = Math.min(0.1, t - (this.lt || t)); Ur.root.visible = true; Ur.pos.x = Math.min(21.2, 9.0 + u * 1.55); Ur.by = Math.PI / 2; Ur.apply(); Ur.mixer && Ur.mixer.update(dt); } catch (e) { } }
+    this.lt = t; if (typeof updateFloorVis === 'function') updateFloorVis();
+    if (u > K.len) this.stop();
+  },
+};
+Object.assign(EN, { 'スキップ': 'Skip' });
 /* =========================================================
    2026-11-16 ほかの怪異はオフタリサマを避ける（同じ階で12m以内なら離れる。プレイヤーを追っている間は追うほうが先）
    ========================================================= */
@@ -20233,7 +20430,7 @@ const NEWWING = {
     const mk = ITEM.get('pmask'); mk.taken = !(WF('maskspot') || chance(world.ouma ? 0.1 : 0.05));   /* 2026-11-19 84番：20%→5%（逢魔が時 35%→10%） */   /* 2026-11-16 美術室で20%（逢魔が時は35%） */ mk.lv = 1; mk.pos.copy(ARTRM.maskP); if (mk.taken) mk.s.visible = false;   /* 2026-11-16 石膏のお面は毎回→35% */ ITEM.have.pmask = false; ITEM.skin(sb); ITEM.skin(mk);
     if (WF('mask') || (SHOP.carried || []).includes('pmask')) ITEM.have.pmask = true; SHOP.placePicks();   /* 2026-11-16 持ち込んだお面／理科室のケミカルライト・ろうそく */
   },
-  update(dt) { WOFF = []; LASTSEC.update(); TALLY.update(dt); BROOMEV.update(dt); ENEMY.update(dt); CHBLOOD.update(dt); NWX.update(dt); WING.update(dt); SCIRM.update(dt); ARTRM.update(dt); PMASK.update(dt); DUCT.update(dt); BCAST.update(dt); },
+  update(dt) { WOFF = []; try { STORY.update(dt); } catch (e) { } LASTSEC.update(); TALLY.update(dt); BROOMEV.update(dt); ENEMY.update(dt); CHBLOOD.update(dt); NWX.update(dt); WING.update(dt); SCIRM.update(dt); ARTRM.update(dt); PMASK.update(dt); DUCT.update(dt); BCAST.update(dt); },
   offer() { for (const [l, f] of WOFF) { offerAction(l, f); return; } },
 };
 /* =========================================================
@@ -20250,7 +20447,7 @@ const ENEMY = {
     let unlocked = false; try { unlocked = localStorage.getItem('yt_mann_unlock') === '1'; } catch (e) { }
     world.sealedWoman = false; world.sealedSpider = false; world.sealedMann = false; world.womanUp = false; world.spiderUp = false; world.enemy2 = null; this.e1On = false;
     if (world.phanRun) { world.enemy1 = null; return; }
-    let e = pick(unlocked ? ['woman', 'spider', 'mann'] : ['woman', 'spider']);
+    let e = pick(unlocked ? ['woman', 'spider', 'mann'] : ['woman', 'spider']); try { e = STORY.enemy(e, unlocked); } catch (er) { }   /* 210番：FINALの次は必ず内田くん、壊すまでは交互 */
     const f = q.get('enemy'), fm = (q.get('mann') || '');
     if (any && ['woman', 'spider', 'mann'].includes(f)) e = f; if (fm === 'enemy') e = 'mann'; if (fm === 'run' && e === 'mann') e = 'woman';
     world.enemy1 = e; world.mannRun = e === 'mann';
@@ -20563,10 +20760,11 @@ const PHAN = {
   onBan() {
     const d = this.load();
     if (d.st === 9) d.won = true;   /* 2026-11-17 一度倒したことがある（再戦は1回きりにするため） */
+    this.banThis = true; d.ign = 0;   /* 210番 */
     if (d.st === 0) { d.rs = false; d.uf = 0; d.ufN = 0; }   /* 194番：1回でもBANしたら、失敗のあとの増え方は使わない */
     if (d.st === 0 || d.st === 9) { d.st = 1; d.bans = 0; }   // 倒した後（済）も、まれに出る荒らしをBANするとまた始まる
     else if (d.st === 1) { d.bans = (d.bans || 0) + 1; if (d.bans >= 3) { d.st = 2; d.bans = 0; } }
-    else if (d.st === 2) { d.bans = (d.bans || 0) + 1; if (d.bans >= 20) { d.st = 3; d.bans = 0; d.tries = 0; } }   // 2026-11-15 段階2：通算20件BANで段階3（周をまたいで数える）
+    else if (d.st === 2) { d.bans = (d.bans || 0) + 1; let need = 20; try { if (STORY.fix()) need = 8; } catch (e) { } if (d.bans >= need) { d.st = 3; d.bans = 0; d.tries = 0; } }   // 2026-11-15 段階2：通算20件BANで段階3（周をまたいで数える）
     this.save(); if (TEST || DEV) console.log('PHAN ban', d.st, d.bans); this.panel();
   },
   // ── 結果画面を開いた（段階2の周 → 次の周から段階3）
@@ -20582,7 +20780,9 @@ const PHAN = {
     world.capBy = null; this.seenAt = 0; this.cmTroll = false; this.cmFuda = false;   /* 193番：この周で初めてナカヨシが映った時刻など（capBy は前の周の物が残っていたので消す） */
     this.hits = 0; this.backN = 0; this.fuN = 0; this.mode = 'idle'; this.nextHunt = 0; this.trackT = 0; this.sndT = 3; this.tintK = this.on ? 1 : 0; this.wasCh = false; this.dead = null; this.tintSlow = false; this.armsOff(); if (this.pool) { scene.remove(this.pool.grp); this.pool = null; } world.camShake = 0;
     { const d = this.load(); this.trollN = 0; if (this.runSt === 0 && d.uf && !this.on) { d.ufN = (d.ufN || 0) + 1; this.save(); this.trollN = Math.min(d.ufN, 3 + Math.floor(Math.random() * 3)); } }   /* 194番：失敗の次の周から、1つ → 2つ → 3つ…（3〜5個で止める）。13回負けで戻った人（10%）より優先 */
-    this.troll0 = this.trollN > 0 || ((this.runSt === 0 && chance(this.load().rs ? 0.1 : 0.25)) || (this.runSt === 9 && chance(0.05)) || ((TEST || BETA) && /[?&]troll\b/.test(location.search)));   // 段階0：数周に1回くらい
+    { const d = this.load(); if (this.trollShown && !this.banThis) d.ign = (d.ign | 0) + 1; this.trollShown = false; this.banThis = false; this.save(); }   /* 210番：荒らしが出たのにBANしなかった動画の数 */
+    let sw = false; try { sw = STORY.fix() && STORY.wing(); } catch (e) { }
+    this.troll0 = this.trollN > 0 || (this.runSt === 0 && sw) || ((this.runSt === 0 && chance(this.load().rs ? 0.1 : 0.25)) || (this.runSt === 9 && chance(0.05)) || ((TEST || BETA) && /[?&]troll\b/.test(location.search)));   // 段階0：数周に1回くらい
     if (this.tag) this.tag.visible = false;
     this.tk = this.on ? 1 : 0; this.tkSet = true; postMat.uniforms.tint.value.set(1, 1, 1);
     if (TEST || DEV) console.log('PHAN run', this.runSt, this.on ? 'monster' : '', this.troll0 ? 'troll' : '');
@@ -20608,6 +20808,7 @@ const PHAN = {
   },
   L: {
     react: [['荒らさないで', 'stop spamming'], ['荒らし消えて', 'go away troll'], ['荒らしに反応する奴も荒らし', "don't feed the troll"], ['通報した', 'reported'], ['なにこのコメント', 'what is this comment']],
+    guide: [['荒らしはBANして！', 'ban the troll!'], ['荒らしのコメント、タップでBANできるよ', 'you can tap a troll comment to ban it']], guideP: [['荒らしはBANして！', 'ban the troll!'], ['荒らしのコメント、クリックでBANできるよ', 'you can click a troll comment to ban it']],   /* 210番 */
     angry: [['荒らし多すぎ', 'too much spam'], ['BANしろ', 'ban them'], ['運営仕事しろ', 'mods do something']],
     scared2: [['なんか怖い', 'this is creepy'], ['これ人間？', 'is this even a person?'], ['撮るのやめた方がいい', 'maybe stop filming']],
     scared3: [['なんか変', "something's off"], ['いつもと違う', "this isn't normal"], ['ライト赤くない？', 'why are the lights red?'], ['やばい回だ', 'this run is cursed']],
@@ -20633,6 +20834,8 @@ const PHAN = {
       if (keepN > 0 && src.length) for (let i = 0; i < keepN; i++) keep.push(src[Math.min(src.length - 1, Math.floor((i + 0.5) * src.length / keepN))]);
       d.items = [...new Set(keep)];
     }
+    { const tr = out.filter(x => x[2] === 'troll'); if (tr.length) this.trollShown = true;   /* 210番：荒らしを無視し続けたら、BANの案内のコメントが流れる */
+      if (tr.length && (this.load().ign | 0) >= 1) { const t0 = tr[Math.min(1, tr.length - 1)][0], G = FRAME.on ? this.L.guideP : this.L.guide; say(t0 + rnd2(1.2, 2.4), [G[0]], 'phanGuide'); say(t0 + rnd2(3, 4.5), [G[1]], 'phanGuide'); } }
     if (this.on) {   /* 化け物の周（段階3・ランダム） */
       const ev = CHATLOG.ev || [], win = ev.find(e => e.k === 'phanWin'), tEnd = win ? win.t : maxR;
       for (let t = rnd2(3, 7); t < tEnd; t += rnd2(9, 16)) say(t, this.L.scared3, 'phanFear');
@@ -20677,7 +20880,7 @@ const PHAN = {
   update(dt) {
     if (this.stp && (!this.on || world.state !== 'play' || this.mode !== 'idle')) this.spStep(0);   /* 歩いていない時は足音を止める */
     if (!this.on || world.state !== 'play') return;
-    if (this.voicePend && this.voiceAt && world.t > this.voiceAt && !INNERV.hold && !INNERV.chasing()) { this.voicePend = false; INNERV.show(LANG === 'en' ? ['The voice it made as it vanished...', '...I think I\'d heard it many times on that channel.'] : ['怪異が消えるときの声が', '…あのチャンネルで何度も聞いた声だった気がした。']); }   /* 202番：ほかの怪異に追われている間は待つ */
+    if (this.voicePend && this.voiceAt && world.t > this.voiceAt && !INNERV.hold && !INNERV.chasing()) { this.voicePend = false; INNERV.show(STORY.lines('naka')); }   /* 210番：本人の文に入れ替え */   /* 202番：ほかの怪異に追われている間は待つ */
     if (!SG.ready) return;
     if (SP.ready && SP.mixer && this.mode !== 'done') { if (!SP.cur || SP.cur !== SP.act.CeilingCrawl) spPlay('CeilingCrawl', 0); SP.mixer.update(dt * 1.3); }
     if (MANN.ready && this.mode !== 'done' && MANN.cur !== 'Run') MANN.play('Run', 1.15);
@@ -20789,7 +20992,9 @@ const PHAN = {
     world.vhs = Math.max(world.vhs, 0.7); try { PAD.hit && PAD.hit(1); } catch (e) { }
     wdScream(0.05, 0.9, 1.1); SND.glitch && SND.glitch(0.4); this.moan();   // 女の叫び・人体模型のきしみ・クモ女のささやきを混ぜて
     if (A.ctx && KANA.ok && KANA.ok()) { const pn = panAt(V(WD.pos.x, WD.pos.y + 1.4, WD.pos.z), 0.9, 1.6, undefined, 0); const len = SPV.speakFrags(pn, SPV.plan('みつけた').slice(0, 2), A.ctx.currentTime + 0.1); freeLater(len + 2, pn); }
+    try { CINE.start('watch', { tgt: () => V(WD.pos.x, (WD.pos.y || 0) + 1.1, WD.pos.z), dur: 6.5, shake: 0.15 }); } catch (e) { }   /* 210番：沈んでいくところを見せる */
     { const d0 = this.load(); this.voicePend = (!this.rand && !d0.won) || /[?&]phanvoice\b/.test(location.search) && (TEST || BETA || DEV); this.voiceAt = 0; }   /* 2026-11-20 202番：初めて倒した時だけ、沈み切ったあとに心の声（記録は d.won をそのまま使う。?phanvoice で毎回） */
+    { const d0 = this.load(); if (!this.rand && !d0.won) try { if (STORY.fix()) { SHOP.give('ofuda'); SHOP.give('ofuda'); STORY.queue('fuda2'); } } catch (e) { } }   /* 210番：初めて倒したら、お札を2枚 */
     if (!this.rand) { const d = this.load(); d.won = true; d.tries = 0; this.setStage(9); }   /* ランダムで出た周は、段階は変えない */
   },
   // 叫びの終わりに、小さく途切れるように「アアアア……リガト…」
@@ -20996,7 +21201,7 @@ if (TEST && window.__G) Object.assign(window.__G, { PHAN, ITEM, OFUDA, CAP, SG, 
 const RESET = {
   keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', 'yt_start',
     /* 2026-11-20 175番の4：お金・持ち物・エンディングの記録も含めて、プレイの記録は全部消す（設定・言語・キー・難しさ・ハードの解放などの「設定」は残す） */
-    SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
+    SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_storyflow', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
   nb(t) { return t.split('|').map(x => '<span style="display:inline-block">' + x + '</span>').join(''); },   /* 2026-11-20 175番：スマホの縦画面で言葉の途中で折り返さないよう、まとまりごとに区切る */
   ask() { const en = LANG === 'en', b = document.querySelector('#resetAsk .raBox'); this.keepCol = undefined; $('#resetAsk').classList.remove('step2'); b.querySelector('.raT').textContent = en ? 'Nuke your channel?' : 'チャンネルを爆破しますか？'; $('#resetYes').textContent = en ? 'Nuke it' : '爆破する'; $('#resetNo').textContent = en ? 'Never mind' : 'やめておく';   /* 175番の続き：「やめる」で閉じたあとに開き直しても、最初の画面から */
     if (LANG === 'en') document.querySelector('#resetAsk .raD').textContent = 'Your play data will be erased, including total likes, rank, money, items, and your all-time best videos. On the next screen, you can choose whether to keep your capture collection.'; else document.querySelector('#resetAsk .raD').innerHTML = this.nb('累計いいね数・|ランク・|お金・|持ち物・|歴代の神回など、|これまでのプレイデータが|消えます。|撮れ高のコレクションは、|次の画面で|残すかを選べます。'); $('#resetAsk').classList.add('show'); },
@@ -21440,7 +21645,8 @@ const SHOP = {
     const d = this.load(); this.runRank = this.rank(); this.carried = []; TIPS.reset(); world.spray = false; world.salts = []; DRINK.reset(); CANDLE.reset(); CHEM.reset(); BUZZ.reset();
     const q = (TEST || BETA || DEV) && location.search.match(/[?&]carry=([\w,]+)/); const list = q ? q[1].split(',') : this.carryList();
     world.bneko = list.includes('bneko') || WF('bneko');   /* 2026-11-16 黒い招き猫 */
-    for (const id of list) { if (!ITEM.defs[id]) continue; if (this.carried.includes(id)) continue; if (id === 'ofuda') ITEM.have.ofuda = 1; else ITEM.have[id] = true; this.carried.push(id);   /* 2026-11-17 お札の持ち込みは1枚まで */ if (id === 'bell') ITEM.bellT = 1; }
+    this.ofN = 1; let due = false; try { due = STORY.urahDue(); } catch (e) { } if (due && !q && (d.own.ofuda | 0) > 0 && !list.includes('ofuda')) list.push('ofuda');   /* 210番：オフタリサマが必ず来る周は、お札を自動で持ち込む（2枚まで） */
+    for (const id of list) { if (!ITEM.defs[id]) continue; if (this.carried.includes(id)) continue; if (id === 'ofuda') { this.ofN = due ? Math.max(1, Math.min(2, d.own.ofuda | 0)) : 1; ITEM.have.ofuda = this.ofN; } else ITEM.have[id] = true; this.carried.push(id);   /* 2026-11-17 お札の持ち込みは1枚まで */ if (id === 'bell') ITEM.bellT = 1; }
     /* 2026-11-17 見た目の物（金色のスマホ・伝説のサムネイル枠を除く）は、持ち込んだ時だけ（持ち込み枠を1つ使う） */
     document.documentElement.classList.toggle('goldPhone', !!d.look.goldphone);
   },
@@ -21451,15 +21657,16 @@ const SHOP = {
   /* ── 周の終わり：使った物をなくし、拾ったケミカルライト・ろうそくは持ち帰る。収益を足す */
   endRun(likes) {
     if (this.ended === world.runId) return this.last; this.ended = world.runId; const d = this.load(), r = this.runRank ?? this.rank(), cap = world.state === 'over';
+    setTimeout(() => { try { const L = this.last || {}; sessionStorage.setItem('yt_lastrun', JSON.stringify({ cap: !!L.cap, likes: L.likes | 0, yen: L.yen | 0 })); } catch (e) { } }, 0);   /* 2026-12-06 「撮影の合間」に前回の結果を出す */
     const ins = cap && !!ITEM.have.hoken; if (ins) ITEM.have.hoken = false;   /* 2026-11-16 保険証：襲われたら医療費が半分（使ったらなくなる） */
     const wnk = (this.carried || []).includes('wneko');   /* 白い招き猫：持ち込んだ周は収益が少し増える */
-    for (const id of this.carried || []) { const used = YTAG.NOUSE.includes(id) ? !ITEM.have[id] : (id === 'ofuda' ? !(ITEM.have.ofuda > 0) : !ITEM.have[id]) || ['spray'].includes(id);   /* 2026-11-17 鈴・リコーダー・数珠・自撮り棒は使ってもなくならない（捕まった時は失う） */ if (used) this.useOne(id); }
+    for (const id of this.carried || []) { if (id === 'ofuda' && (this.ofN | 0) > 1) { const left = Math.max(0, ITEM.have.ofuda | 0); for (let i = 0; i < Math.max(0, this.ofN - left); i++) this.useOne(id); continue; }   /* 210番：2枚持ち込んだ時 */ const used = YTAG.NOUSE.includes(id) ? !ITEM.have[id] : (id === 'ofuda' ? !(ITEM.have.ofuda > 0) : !ITEM.have[id]) || ['spray'].includes(id);   /* 2026-11-17 鈴・リコーダー・数珠・自撮り棒は使ってもなくならない（捕まった時は失う） */ if (used) this.useOne(id); }
     /* 2026-11-16 校舎で拾ったショップの道具は持ち帰れる：使い切りは使わずに帰れば持ち物に足す（お札は枚数ぶん）、見た目の物は自分の物になる */
-    const got = []; for (const it of ECON.items) { const id = it[0], h = ITEM.have[id]; if (!h) continue; if ((this.carried || []).includes(id)) { if (id === 'ofuda' && h > 1) { d.own.ofuda = (d.own.ofuda | 0) + h - 1; got.push(id); } continue; }   /* 2026-11-16 持ち込んだお札のほかに拾った分も持ち帰る */ if (YTAG.KEEP.includes(id)) { if (!d.own[id]) { d.own[id] = 1; got.push(id); } continue; } if (it[3] === 'look') { if (!d.look[id]) { d.look[id] = true; got.push(id); } } else { const n = typeof h === 'number' ? h : 1; d.own[id] = (d.own[id] | 0) + n; got.push(id); } }
+    const got = []; for (const it of ECON.items) { const id = it[0], h = ITEM.have[id]; if (!h) continue; if ((this.carried || []).includes(id)) { if (id === 'ofuda' && h > (this.ofN || 1)) { d.own.ofuda = (d.own.ofuda | 0) + h - (this.ofN || 1); got.push(id); } continue; }   /* 2026-11-16 持ち込んだお札のほかに拾った分も持ち帰る */ if (YTAG.KEEP.includes(id)) { if (!d.own[id]) { d.own[id] = 1; got.push(id); } continue; } if (it[3] === 'look') { if (!d.look[id]) { d.look[id] = true; got.push(id); } } else { const n = typeof h === 'number' ? h : 1; d.own[id] = (d.own[id] | 0) + n; got.push(id); } }
     this.brought = got;
     const k = cap ? ECON.capture : 1, tipRe = /^¥[\d,]+$/, cur = typeof CHAT !== 'undefined' && CHAT.cur, phI = new Set((cur && cur.phIdx) || []), cm0 = ((cur && cur.items) || []).filter((x, i) => !x.some(v => typeof v === 'string' && tipRe.test(v)) && !phI.has(i) && !(typeof x[2] === 'string' && /^x\.ar\./.test(x[2]))).length, durS = cur && cur.end ? cur.end.R : (rec.time || 0), cm = Math.min(cm0, Math.ceil(durS * ECON.cmtPerSec) + 4);   /* 2026-11-19 105番：コメントの分のお金は、荒らし・荒れて足したコメントを数えず、録画の秒数で上限を付ける */   /* 投げ銭の帯は数えない */
     const likeY = Math.round(Math.max(0, likes) * ECON.like * ECON.mul[r]), cmtY = Math.round(cm * ECON.cmt[r] * ECON.mul[r]), base = likeY + cmtY, tips = typeof TIPS !== 'undefined' ? TIPS.sum() : 0, gross = base + tips, fee0 = cap ? Math.round(base * (1 - k)) : 0, fee = ins ? Math.round(fee0 / 2) : fee0, neko = wnk ? Math.round(base * 0.05) : 0, yen = gross - fee + neko;   /* 2026-11-16 襲われた時は「医療費」として、いいねとコメントの分の半分を引く（投げ銭は対象外） */
-    if (cap) d.capN = (d.capN | 0) + 1;   /* 2026-11-20 本人の希望：2回目に捕まった時の結果画面で、医療費の決まりを知らせる */
+    if (cap) d.capN = (d.capN | 0) + 1; try { STORY.runEnd(); } catch (e) { }   /* 2026-11-20 本人の希望：2回目に捕まった時の結果画面で、医療費の決まりを知らせる */
     d.yen += yen; this.save(); this.last = { yen, likes, mul: ECON.mul[r], cap, tips, base, likeY, cmtY, cm, per: ECON.cmt[r], fee, ins, neko, capNote: !!cap && d.capN === 2 }; if (TEST || DEV) console.log('SHOP run', JSON.stringify(this.last)); return this.last;
   },
   /* 使い切りの道具を使った時（その周の持ち込みなら、なくなる） */
@@ -21910,7 +22117,7 @@ const URFUDA = {
     for (const t of this.tags) if (t.pulse) t.pulse = Math.max(0, t.pulse - dt * 2.5); this.dfxTick(dt);
     if (S.k === 'stun') { this.stunFx(S, dt); if (S.t > (S.dur || 7)) { this.stunSettle(); this.graceUntil = world.t + 1.5;   /* 2026-11-18 75番：ひるみが終わった直後の1.5秒は捕まえない（追いかけ始めるのはよい） */ this.st = null; URAH.frozen = false; URAH.roll = 0; URAH.pitch = 0; URAH.toChase(); } return; }
     /* 2枚目：ひるむ → 呼ぶ（見つけた時の動きを、ゆっくり）→ 召喚 */
-    if (S.ph === 'stun') { this.stunFx(S, dt); if (S.t > S.dur) { this.stunSettle(); S.ph = 'call'; S.t = 0; URAH.roll = 0; URAH.pitch = 0; URAH.once(URAH.face === 'hannya' ? 'Hannya_Detect' : 'Noh_Detect', 0.55); } return; }
+    if (S.ph === 'stun') { this.stunFx(S, dt); if (S.t > S.dur) { this.stunSettle(); S.ph = 'call'; S.t = 0; try { CINE.start('watch', { tgt: () => S.naka ? V(S.naka.p.x, S.naka.p.y + 1.0, S.naka.p.z) : URAH.head(URAH.face), dur: 6.0, shake: 0.2 }); } catch (e) { }   /* 210番：ナカヨシを召喚するムービー */ URAH.roll = 0; URAH.pitch = 0; URAH.once(URAH.face === 'hannya' ? 'Hannya_Detect' : 'Noh_Detect', 0.55); } return; }
     URAH.mixer && URAH.mixer.update(dt); URAH.roll = Math.sin(world.t * 1.3) * 0.02; URAH.pitch = -0.14 * smooth(0, 0.6, S.t); URAH.mouthSet(0.75 + 0.2 * Math.sin(world.t * 7));
     if (S.ph === 'call') { if (S.t >= 1.3) { S.t = 0; S.ph = 'naka'; this.summonStart(); } return; }
     /* 召喚：ナカヨシが床から立ち上がる */
@@ -21921,7 +22128,7 @@ const URFUDA = {
       if (S.t > 3.3 && !N.sc) { N.sc = 1; wdScreamLong(0, 0.7); }
       if (S.t > 2.2 && !N.sc2) { N.sc2 = 1; URAH.scream('hannya', true); jumpSting('jump_b', 0.8, 3); }
       if (rec.active && S.t > 1.0) award('urahSummon', 'ナカヨシ召喚の瞬間', 150);   /* 2026-11-16 召喚の瞬間に録画していればよい（映っているかは問わない） */
-      if (S.t > 4.5) { if (this.revOk()) this.revStart(); else { try { const d = PHAN.load(); if (d.st !== 9 && !d.won) { d.uf = 1; d.ufN = 0; PHAN.save(); } } catch (e) { } this.summonEnd(); } }   /* 2026-11-20 194番：ナカヨシを倒す前にお札2枚目で呼んで失敗した記録（PHAN の uf） */
+      if (S.t > 4.5) { if (this.revOk()) this.revStart(); else { try { const d = PHAN.load(); if (d.st !== 9 && !d.won) { d.uf = 1; d.ufN = 0; PHAN.save(); try { STORY.queue('uf'); } catch (er) { } } } catch (e) { } this.summonEnd(); } }   /* 2026-11-20 194番：ナカヨシを倒す前にお札2枚目で呼んで失敗した記録（PHAN の uf） */
     }
   },
   /* 2026-11-19 ひるんでいる時の動き（1枚目・2枚目・はじかれた時）：体を斜めに傾け、首から上がくるくる回って、般若と能面が入れ替わり続ける。少し後ろへ下がる */
@@ -22120,6 +22327,7 @@ Object.assign(URFUDA, {
   revStart() {
     const p = this.st.naka.p; this.st = null; URAH.st = 'revenge'; URAH.frozen = true; world.invUntil = world.t + 999;
     sgSetOpacity(1); sgPlay('Walk', 0); this.rv = { t: 0, ph: 'turn', n: 0, k: 0, seenT: 0, p: p.clone(), hitAt: 0, y0: SG.root.rotation.y };
+    { const me = this; if (CINE.on) CINE.end(); try { CINE.start('watch', { tgt: () => URAH.pos.clone().lerp(SG.root.position, 0.5).setY(URAH.pos.y + 1.3), dur: 16, shake: 0.3, until: () => { if (!me.rv) return true; if (me.rv.ph !== 'after') return false; me.rv.cE = me.rv.cE || world.t; return world.t - me.rv.cE > 1.5; } }); } catch (e) { } }   /* 210番：ナカヨシがオフタリサマを倒す瞬間をムービーに */
     PHAN.tintSlow = true; PHAN.tintK = 0.6; SHOT.watch('urRev', () => V(URAH.pos.x, URAH.pos.y + 1.6, URAH.pos.z), { maxD: 18, margin: 0.85, win: 5, hold: 0.3 });
     if (TEST || DEV) console.log('URFUDA revenge');
   },
@@ -22606,7 +22814,7 @@ CHAT_DICT.c.ending_cutoff = ['ec.cut.01', 'ec.cut.02', 'ec.cut.03', 'ec.cut.04',
   const order = [head(en ? 'Controls' : '操作'), ...ids(['setGyro', 'setTilt', 'setGsRow', 'setSensRow']), kl, pl,
     head(en ? 'Sound' : '音'), ...ids(['setMicRow', 'setVolRow', 'setVolBgmRow', 'setVolFxRow', 'setVolUiRow', 'setMidiRow']),   /* 2026-11-18 音量を4つに。2026-11-20 180番：実況マイクをいちばん上に */
     head(en ? 'Display' : '画面'), ...ids(['setFpsRow', 'setQualRow', 'setBright', 'setRet', 'setScreenRow']),   /* 181番：レティクルは明るさの次 */
-    head(en ? 'Data & more' : 'データ・その他'), ...ids(['setGodRow', 'setLang', 'setTut', 'setCol', 'setNotice', 'setXfer', 'setReset', 'setPlay', 'verSet', 'setHome', 'setClose'])];
+    head(en ? 'Data & more' : 'データ・その他'), ...ids(['setGodRow', 'setLang', 'setTut', 'setCol', 'setNotice', 'setXfer', 'setReset', 'setPlay', 'verSet', 'setHome', 'setTitleBack', 'setClose'])];
   const rest = [...M.children].filter(c => !order.includes(c) && c.id !== 'setPC' && c.id !== 'setKeys' && c.id !== 'setPad');
   const close = order.indexOf($('#setHome')); order.splice(close, 0, ...rest);   /* あとから足された行は「データ・その他」の終わりに */
   for (const e of order) M.appendChild(e); const pc = $('#setPC'); if (pc) pc.remove(); { const o = $('#setOutRow'); if (o) o.remove(); }
@@ -22826,7 +23034,7 @@ const RADIO = {
 setInterval(() => RADIO.tick(), 300);
 { const H0 = YTAG.how.bind(YTAG); YTAG.how = function (id) { return id === 'radio' ? TR('ONの間ずっと') : H0(id); }; }
 Object.assign(EN, { 'ONの間ずっと': 'While switched on' });
-{ const T0 = SHOP.title.bind(SHOP); SHOP.title = function () { const r = T0(); if (world.state === 'title') setTimeout(() => { RADIO.gift(); FUDAGIFT.gift(); }, 700); return r; }; }
+{ const T0 = SHOP.title.bind(SHOP); SHOP.title = function () { const r = T0(); if (world.state === 'title') setTimeout(() => { RADIO.gift(); FUDAGIFT.gift(); try { STORY.hub(); } catch (e) { } }, 700); return r; }; }   /* 210番：心の声・お札2枚のお知らせ */
 /* 2026-11-19 125番：1本の動画で初めて1000いいねを超えたら、封印のお札を1枚だけ（スタート画面に戻った時・激レアの演出）。記録は yt_fuda1000（リセットで消える・引き継ぎコードに入る）。確認用 ?fudagift */
 const FUDAGIFT = { KEY: 'yt_fuda1000', N: 1000,
   gift() { try { if (localStorage.getItem(this.KEY) === '1') return; const ok = (ACH.load().best || []).some(b => (b.n | 0) >= this.N) || ((TEST || BETA) && /[?&]fudagift\b/.test(location.search)); if (!ok) return;
@@ -22978,6 +23186,8 @@ const ENDING = {
     requestAnimationFrame(frame);
     const wait = s => new Promise(r => setTimeout(r, s * 1000)); const en = LANG === 'en';
     const SUN = (TEST || BETA) && /[?&]endsun\b/.test(location.search);   /* 確認用：夕方の教室から */
+    /* 210番：0. はじめに心の声（初めての時だけ。確認用 ?endfoot）。本人の指示で、赤いスマホの最後の録画はやめた */
+    if (!SUN && (this.real || ((TEST || BETA) && /[?&]endfoot\b/.test(location.search)))) { await wait(1.2); if (!alive) return; this.page(`<div class="enH" style="font-size:17px;letter-spacing:.06em">${en ? 'I filmed what she saw, too.' : 'あの人が見たものを、私も撮った。'}</div>`); await wait(4.5); this.page(null); await wait(0.8); if (!alive) return; }
     /* 1. 学校の映像 → クレジット */
     if (!SUN) await wait(5); if (!alive) return;
     for (const p of SUN ? [] : this.credits()) { if (!alive) return; this.page(p); await wait(3.8); }
@@ -23666,9 +23876,10 @@ Object.assign(EN, { 'トモダチ人形': 'Friend Doll', '持ち込むと顔が2
    ・どれも1度拾ったら、もう出ない。拾うと録画にも数秒メモが映り、コメントが反応する
    ・読む画面は、連打でうっかり閉じないよう少し待ってから閉じられる
    ========================================================= */
-const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3'],
+const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3', 'smemo4'],
   TXT: { smemo1: ['この先ヤバそう。\n絶対いい動画撮れる。\nどうやって入ろうか。', 'Looks dangerous up ahead. This will make a great video for sure. How do I get in?'],
     smemo2: ['今日は内田くんと\nかくれんぼして遊んだ\n落ちた内臓を拾うのが\n大変だった', 'Played hide-and-seek with Uchida-kun today.\nPicking up the organs he dropped was hard work.'],   /* 2026-11-20 本人の決定：子どもの日記のような文に入れ替え */
+    smemo4: ['あれがオフタリサマ。\n怪異が生まれる\n諸悪の根源…\n倒したら\nすごい映像になるはず！', 'That was Ofutarisama.\nThe root of all evil,\nwhere the apparitions are born...\nIf I take it down,\nit\'ll make an amazing video!'],   /* 210番：赤いスマホの近く */
     smemo3: ['もういいかい　もういいよ\nもういいよ　もういいよ\nしーっ\nふたりがさがしてる\nまえのかおと　うしろのかお\nふふ　ふふふ\nたのしい　たのしい　たのしい\nたのしい　たのしい　たのしい\nまたあそぼ\nぼそあたま　ぼたま', 'Ready or not? Ready. Ready. Ready.\nShh...\nThe two of them are looking\nthe front face and the back face\nhehe hehehe\nfun fun fun\nfun fun fun\nlet’s play again\nbosoatama  botama'] },
   load() { try { return JSON.parse(localStorage.getItem(this.KEY) || '{}') || {}; } catch (e) { return {}; } },
   got(id) { return !!this.load()[id] || false; },
@@ -23680,7 +23891,8 @@ const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3'],
     put('smemo1', world.bar1Open && !world.bar2Open ? V(9.3, LH + 0.1, -31.5) : V(0, LH + 0.1, -31.4), 1);   /* 2026-11-17 閉まっているバリケードの2〜3m手前、廊下の真ん中 */
     if (WF('smemo2') || (this.got('smemo1') && (() => { try { return (ACH.load().best || []).some(b => (b.n | 0) >= 500); } catch (e) { return false; } })())) put('smemo2', V(-2.62, 0.1, -15.83), 0);   /* 保健室の人体模型の前。2026-11-20 本人の決定：バリケード前のメモ（smemo1）を拾ったことがあり、1本の動画で500いいね以上を取ったことがある時 */
     if (world.wingOpen) { const R = lockers.filter(l => l.red && l.hinge), free = R.filter(l => !ITEM.list.some(i => !i.taken && i.lk === l && !this.IDS.includes(i.id))), lk = (free.length ? free : R)[0] && pick(free.length ? free : R);
-      if (lk) put('smemo3', lkP(lk, 0.05, 0.16, -0.2), lk.lv, lk); }
+      if (lk) put('smemo3', lkP(lk, 0.05, 0.16, -0.2), lk.lv, lk);
+      put('smemo4', V(22.55, LH + 0.1, -30.05), 1); }   /* 210番：赤いスマホ（23.02, -30.5）のすぐ横 */
   },
   /* 録画にも映る：目の前にメモが数秒 */
   fx(id) {
@@ -23711,7 +23923,7 @@ const SMEMO = { KEY: 'yt_smemo_v1', IDS: ['smemo1', 'smemo2', 'smemo3'],
     renderer.setRenderTarget(null); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(this.ov, this.ovCam); renderer.autoClear = ac; },
 };
 for (const id of SMEMO.IDS) ITEM.defs[id] = { name: '殴り書きのメモ', desc: SMEMO.TXT[id][0], size: 0.2 }; ITEM.LK_IDS.push(...SMEMO.IDS);   /* 絵は ITEM_ICON2 から（ロッカーの物と同じ扱い） */
-ITEM_IMG.smemo1 = ITEM_IMG.smemo2 = ITEM_IMG.smemo3 = ITEM_ICON2.hmemo;
+ITEM_IMG.smemo1 = ITEM_IMG.smemo2 = ITEM_IMG.smemo3 = ITEM_IMG.smemo4 = ITEM_ICON2.hmemo;
 { const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = c.height = 160; const x = c.getContext('2d'); x.drawImage(im, 0, 0, 160, 160); x.globalCompositeOperation = "source-atop"; x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(170,20,16,.2)'; x.fillRect(0, 0, 160, 160); const u = c.toDataURL('image/webp', 0.88); for (const id of SMEMO.IDS) ITEM_IMG[id] = ITEM_ICON2[id] = u; }; im.src = ITEM_ICON2.hmemo; }   /* かすれたメモの絵を少し赤く */
 Object.assign(EN, { '殴り書きのメモ': 'Scrawled note' }); for (const id of SMEMO.IDS) EN[SMEMO.TXT[id][0]] = SMEMO.TXT[id][1];
 { const P0 = SHOP.placePicks.bind(SHOP); SHOP.placePicks = function () { const r = P0(); try { SMEMO.place(); } catch (e) { if (TEST || DEV) console.warn('SMEMO', e); } return r; }; }
@@ -23721,9 +23933,10 @@ Object.assign(EN, { '殴り書きのメモ': 'Scrawled note' }); for (const id o
 { const C0 = ITEM.close.bind(ITEM); ITEM.close = function (force) { const M = this.modal; if (M && M.memo && !force && performance.now() - M.at < 1800) return; const r = C0(force); if (M && M.memo && !this.modal) { const id = M.it.id; this.have[id] = false; SMEMO.mark(id); try { XCHAT.log(id); } catch (e) { } setTimeout(() => SMEMO.fx(id), 150); } return r; }; }
 const V2T = new THREE.Vector2();
 { const A0 = GEAR.after.bind(GEAR); GEAR.after = function () { const r = A0(); try { SMEMO.draw(); } catch (e) { } return r; }; }
-XCHAT.LIST.smemo1 = ['sm1.0', 'sm1.1', 'sm1.2', 'sm1.3']; XCHAT.LIST.smemo2 = ['sm2.0', 'sm2.1', 'sm2.2']; XCHAT.LIST.smemo3 = ['sm3.0', 'sm3.1', 'sm3.2', 'sm3.3', 'sm3.4', 'sm3.5'];
+XCHAT.LIST.smemo1 = ['sm1.0', 'sm1.1', 'sm1.2', 'sm1.3']; XCHAT.LIST.smemo2 = ['sm2.0', 'sm2.1', 'sm2.2']; XCHAT.LIST.smemo4 = ['sm4.0', 'sm4.1', 'sm4.2']; XCHAT.LIST.smemo3 = ['sm3.0', 'sm3.1', 'sm3.2', 'sm3.3', 'sm3.4', 'sm3.5'];
 XCHAT.ORD = ['smemo2', 'urFuda2', 'urSummon', 'phHit1', 'phHit2', 'phBack1', 'phBack2']; XCHAT.BIG.push('smemo3');
 Object.assign(CHAT_DICT.t, { 'sm1.0': ['誰のメモ？', 'whose note is this?'], 'sm1.1': ['前に来た人いるじゃん', 'someone was here before'], 'sm1.2': ['同業者で草', 'a fellow creator lol'], 'sm1.3': ['その人どうなったの…', 'what happened to them...'],
+  'sm4.0': ['オフタリサマ…？', 'Ofutarisama...?'], 'sm4.1': ['諸悪の根源て', 'root of all evil, huh'], 'sm4.2': ['倒すって正気？', 'take it down? seriously?'],
   'sm2.0': ['内田くんって誰', 'who is Uchida-kun'], 'sm2.1': ['かくれんぼ…？', 'hide-and-seek...?'], 'sm2.2': ['内臓拾うのが大変ってなに', 'what do you mean picking up organs was hard'],
   'sm3.0': ['こっわ', 'terrifying'], 'sm3.1': ['おかしくなっちゃった', 'they lost it'], 'sm3.2': ['ぼそあたま…？', 'bosoatama...?'], 'sm3.3': ['まえのかおとうしろのかお', 'the front face and the back face'], 'sm3.4': ['字が震えてる', 'the handwriting is shaking'], 'sm3.5': ['鳥肌やばい', 'got goosebumps'] });
 /* 2026-11-17 設定に「エンディングを見る」（一度エンディングを見たら・スタート画面の時だけ）。?ownall（試し版）：ショップの道具を全部持っている状態 */
@@ -23884,13 +24097,16 @@ const INNERV = {
   chasing() { try { return (typeof CH !== 'undefined' && CH.state !== 'off') || (typeof SP !== 'undefined' && SP.st === 'chase') || (typeof MANN !== 'undefined' && (MANN.st === 'run' || MANN.st === 'dash')) || (typeof URAH !== 'undefined' && URAH.st && !['off', 'wait'].includes(URAH.st)); } catch (e) { return false; } },
   bar() { const L = [TR('この先に撮れ高がありそうだ。'), TR('壊す方法を探ってもいいかもしれない。')]; if (this.chasing()) { toast(L.join(LANG === 'en' ? ' ' : ''), 3200); return; } this.show(L); },
   show(lines) {
-    if (this.hold || world.state !== 'play') return;
+    if (this.hold || world.state !== 'play') return false;
     let el = $('#innerV'); if (!el) { el = document.createElement('div'); el.id = 'innerV'; document.body.appendChild(el); }
     el.innerHTML = `<div class="ivBand">${lines.map((t, i) => `<div class="ivL" style="animation-delay:${i * 0.7}s">${t}</div>`).join('')}</div><div class="ivHint">${TR(FRAME.on ? 'クリックで進む' : 'タップで進む')}</div>`;
     requestAnimationFrame(() => { try { const W = Math.min(560, document.documentElement.clientWidth) - 40; const Ls = [...el.querySelectorAll('.ivL')]; let m = 1e9; for (const L of Ls) { let f = parseFloat(getComputedStyle(L).fontSize); for (let i = 0; i < 14 && L.scrollWidth > W; i++) { f *= 0.94; L.style.fontSize = f + 'px'; } m = Math.min(m, f); } for (const L of Ls) L.style.fontSize = m + 'px'; } catch (e) { } });   /* 行どうしの大きさはそろえる */   /* 1行ずつ、入らない時は文字を小さく（言葉の途中で折り返さない） */
     el.classList.add('show'); this.hold = true; this.at = performance.now(); world.state = 'paused'; input.sx = input.sy = 0; try { $('#actBtn').classList.remove('show'); } catch (e) { }
+    return true;
   },
-  close() { if (!this.hold || performance.now() - this.at < 900) return false; this.hold = false; const el = $('#innerV'); if (el) el.classList.remove('show'); if (world.state === 'paused') { world.state = 'play'; lastT = performance.now(); } return true; },
+  /* 210番：撮影の合間の画面など、遊んでいない時（時間は止めない）。閉じたら then */
+  showFree(lines, then) { if (this.hold) return false; const ws = world.state; world.state = 'play'; const ok = this.show(lines); world.state = ws; this.then = then || null; return ok; },
+  close() { if (!this.hold || performance.now() - this.at < 900) return false; this.hold = false; const el = $('#innerV'); if (el) el.classList.remove('show'); const th = this.then; this.then = null; if (th) { setTimeout(th, 300); return true; } if (world.state === 'paused') { world.state = 'play'; lastT = performance.now(); } return true; },
 };
 { const st = document.createElement('style'); st.textContent = `#innerV{position:fixed;inset:0;z-index:61;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:opacity .35s}#innerV.show{opacity:1;pointer-events:auto}
 #innerV .ivBand{width:100%;max-width:560px;padding:22px 18px;background:linear-gradient(90deg,transparent,rgba(8,8,10,.82) 14%,rgba(8,8,10,.82) 86%,transparent);text-align:center;animation:ivWob 3.2s ease-in-out infinite}
@@ -23902,7 +24118,7 @@ Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might b
 for (const ev of ['pointerup', 'keydown']) addEventListener(ev, e => { if (!SMEMO.hold) return; if (ev === 'keydown' && ['Escape', 'Tab'].includes(e.code)) return; if (SMEMO.resume()) { e.stopPropagation(); e.preventDefault && ev === 'keydown' && e.preventDefault(); } }, true);
 { const P0 = PAD.press.bind(PAD); PAD.press = function (a) { if (SMEMO.hold) { SMEMO.resume(); return; } if (INNERV.hold) { INNERV.close(); return; } return P0(a); }; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
@@ -24923,7 +25139,7 @@ Object.assign(EN, { 'ぬいぐるみに話しかける': 'Talking to the plush',
    ========================================================= */
 Object.assign(SFX_B64, { sp_notif: 'SUQzAwAAAAAPdlRQRTEAAAAVAAAB//5PAHQAbwBMAG8AZwBpAGMAAABUSVQyAAAAPwAAAf/+UwBtAGEAcgB0AHAAaABvAG4AZQAtAFUASQBfAFMAbwB1AG4AZAAwADIALQAxADQAKABEAHIAeQApAAAAVEFMQgAAABsAAAH//k8AdABvAEwAbwBnAGkAYwAtAFMARQAAAENPTU0AAAAMAAABZW5n//4AAP/+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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q3PEHIVYSXDwCEZgGhGdo+tUCeauev/7cGTsABPmXFJ7CRy4IIAY+QAAAAzU6U3sPQlgWQAj2AAAAKNvZqf+p35iz3fG9m+5Xq/+27///Z8d6FWAZjR3e3UAADHLlpyQSg+BEjwaChOGUWVNW/htQtz1DVTqOfofzPLm2sSWSUD5kB8k7JBcVmiss1J66qwIyBfdSa3amY8Z8l6ahan/9Kl//9iu79v//Qn/b6gasqrjl3AEjgdKr2M2OtJbVtCzoh2hIDUxFC8gtQBEweGMxC9v///UIpPX+8xZxEElGBQSEWLRIybvt//9dUxBTUUzLjk5LjVVVVXQFd//9depgOMDO9VbdVdJwXKNc5rjX9vo8btbZ/d9H/pt/s2Oo3f/qUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+2Bk6QCSrDFRewYdOhDgCQkAAAAKSJ877D0JYHGAI1QAAABVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+1Bk7wGR5hvLew9Beh4AGNUAAAAFBD0dIeCkwFYAI1gAAABVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQRPIP8DYARoAAAAgiAIixAAMAAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQRN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQRN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQRN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EETdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy45OS41VVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVf/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVUxBTUUzLjk5LjVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB/gAAACAAAD/AAAAEVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMuOTkuNVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVX/+xBk3Y/wAAB/gAAACAAAD/AAAAEAAAH+AAAAIAAAP8AAAARVVVVVVVVVVVVVVVVV6/7//r0I//T+z3/Xtb/////t/0JMQU1FMy45OS41qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqv/7EGTdj/AAAH+AAAAIAAAP8AAAAQAAAf4AAAAgAAA/wAAABKqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqkxBTUUzLjk5LjWqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq//sQZN2P8AAAf4AAAAgAAA/wAAABAAAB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' });
 SFX_CREDITS.push({ id: 'sp_notif', title: 'スマホの通知音（Smartphone-UI_Sound02-14Dry.mp3）', author: '提供素材', license: '提供素材', edit: 'そのまま使用' });
-const SPH_ICON = {"msg": "data:image/webp;base64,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", "photo": "data:image/webp;base64,UklGRtYIAABXRUJQVlA4WAoAAAAQAAAAXwAAXwAAQUxQSB4CAAABkHJrmyI571dVYeZE0fKuyolFycyKUXMimf26tYFfwMyKmZmZU/XVK2ZmtzddLhQRE4AsxeRVBL+gWCfIsXFWmsdYAGjTp7y6KofVZb1aAoCT7MQC7UduO/Lgk9dc/vxwZ+/aoS0BKxlZoGzLA+b+6ppegMnEoePmT6T6oDG3Gnwkny9zsBlYDL9OemXu1ZOn6uCaZLE40EcmMXq+HwfXBIeVjMpkBsaZcI1yWEQfmVBVHQnbCIvBIUQmVeO7MjElxHS4Q2ViA48aK8UsttAzuZ7z4IoY6ftFY3o0PmwvUuCwlZ4JDlwAB0DQ7nHUJMUzIgAsRlCZZl8NAzjsiD5NnkvgAMFRhlQ1wEHQ5iE1TYGnIDDo84kxTcpbDmJQ7lMV+bRDQZWm60Wn//77TaLsZ6qUT9pDBL0/pOuGLWh5l5qmwKMQwGA/Q5o86+EAh/X0aQqcXWAxlJqkyO/9YACRlreipijEAzAA4LCGPkmcClcg0uONano0XmkpUgCLpfTp8RwPi6JiWpxjSI3nHliUNKj+GDUtgfe6G1MKFmOjakoCPwyEQWMdZipDOjzfD4FF4x1GvabXNGjg7UGwaKpF5UEyaMxbDIHc2RMWTbfAwjskvQ8ac6rBB5LnJwMWWRpBh4UnAnP+be+MFjCCjC2AusUNp249fZHLJzeO1s8qA2CRvTgBgBYdOuWyvQUAYwXNa5wV5NY4Z/BLSm6RKVZQOCCSBgAA0B4AnQEqYABgAD49GopDoiGhFjreLCADxLYXzgUH8d33br9radK/IXonuAfBHNOFx7AdAn9J9XvmAfph0iP4z6AP2O/bv3Y/wA9w/oAftd1nnoAfsV6Zf7nfBd+437me0F//7rXylB9hoj7EZXdkjiK7j3jF5AP956en+t5dPpv2Av41/U/+j6pPrK/Y72QP1VCC470+s6C8ynhMbMW/k2C+IOPcXxzcTmHHDiT1nGRlGeGO2lmexpOsn7MeFwcZ2Tv0pCdXSqRj0e9SdODp+ykaZvbg2nYcn5GCNPV4+g6Z74Mq8yq5ZH5/KnhHYRpYKVN/qBqKrd9zNiBbPvIAAP7elvMTdkCwvz/anvI5+wUYEpAPccUDWP7blW5F7+aSNkcJU7xrB2o3yy+v4sSATl6gvrgTeK2Dz7f/vniQHN9/hoWpgv4O7Npf1INAbwqeS82cfX+TdYxMruDyPQRHuV7kdQZv/WScOrdzvmGSZOVb6ABesDcBe5uOfP/ZAtLjyMf1iz2ZzuVXJfrHr03bKTylBtAsAGSJagSMQg6AR9WgFOeQzN5dzvyxtl+IDK9o5bx1oCrLvfbRfiwE8lB/O/1hONRDXY16RZnXE1py/6Ao49jBC1Qd+1lL/pWPjzkj4yYWaiRoR1xcWmgz5LqzU1PuGA+Xev3ue2/FSXw3jY8wjoJjhaVrWW3TqBIvR3Ylz9+a56p5xBRopB3GNUuBOFWSYru5ZJBm3nx96kj1kD/e4VGiR9otz8G72y/olJjimf0Rom//GIfqXpMYlh6zgPdmPyBv9p/i4FYUpRQcK7Vw3T0dh/sz/4uX59sRNHfQyqhPWD1Cee0B2z0L+BZnWMuOhj0PUqQ0efpop6w3YwfufxZKMdkCThPtwBvF1AY3OxkOSgzyut5VOKTRQRtbVMWS1i+41KHklSmamJcYHsLFweH66MJPx1HXkl8bnlUi6P9rnldpMMC8B1VyquR/p1tT3SXLWbBGo0JzE858h067nwGASGiCTIyRfsQ2MiR1GvExH+WmJtR/1L7+q0BKxyOCf7Kpgm0I24qHkbcVSx2Ch8OmMFqd1075Okn9qbHA1lZpSy+kyHv9z7xIWvTbiCeNZII8WM9stHPfFeAc32gz7UBzXFJr42y/BAJuEltnFH6QDA8f7XOa/pbI7s4O8Qa6CmI4ZkIg2ljRPPQRrV2yln7mLaFXtH/WUDTOv1RaO1AkAQnYXdGLoAMCBlABSvxZu3SyMBSGgMEA5Thn3aAmmd4+M9WsZFVDajRByES7BvUvzVHjWhDhTrxVYL0yDU1Z8i5YWRzFE8i2cYrS6ZBJpG0RdnSwdPaV74lUpeVNuNIGH77nVvAO2XHzkjY8/zpk1/x/8Y253pPBvww+o53RRbKjLd73fjJ3QcuOcm9sG0quuHCejmY58BdJv3VuyMRH4i3LzvZ8sVzhCCZX0F385HYfOSxJCpK/j+tOaOYrrH6X4y1l2Z4heFy9ed/LNv/7D+g3yYgw4uwP03K/MsUAROX7eWUDIwaBqKnLZYH14SYbpt/Rx/V2WhS3gkfokvzF4IX7MI8fX+KK5+BHl+7T+7y9and8EDOY2QJvFJS6U+cuuxPAsOmFS3I+1GUU91CvXYF5YOiLUmNq524MyQgHj2ZYbYKcxKDq+SwTGEiyMwQfU4rZ94m31y1oLgNRiGw5KcAO1P5NRu6x1MfLBIlyLG/J+MoYaDvb50ycmu8esmFInYAbosFJtptf1/dVcFs+ho4HBBAYxxcdRiLTk5DIt163EA/cz655ismSmcS0Flvj0DEZc4+3r9IFcV15fkWZ0OvL/L60jD/ob1Wwd/Uyv0yjP8FhbMHgAg8q9bN4uFBYFkhRj+RSR+4r0bE/zI+skMVQIw1cIWw+DX+nPUxH8i35Elx5/epKN7bPQe5d+nGW0OUcTUIBJSksYbBnGzUS04YUDthyndeQvVH+ebxhf+gdKIo6gbNvbPLDy4R+PTrg7Xrf2kAqDJgghy2EKtx/6TTMUOYN/Hy4PtpFY/GBGUjf/qlnB0SiOBz/Oh/EEBe8Xbt111XbEMRJnBB/9U9ObT+UBZ7I9Oq5Ms+njNVWBBPn5qs9SOBSSegTm5KHYezRDh98t194UOoJ+Cs8NhbqeCSolxMTy/GvnyageBsR3TUoVamef4FLdYIYqYoGEJrZqnnBsfiPkU5EPqjJAtmfmCs7/KgprqzgAE5jF2lCIlCgWvvW9vKDJEj7ctMgAAA=", "point": "data:image/webp;base64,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", "dating": "data:image/webp;base64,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", "eng": "data:image/webp;base64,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"};
+const SPH_ICON = (() => { const o = {}; for (const k of ['msg', 'photo', 'point', 'dating', 'eng']) o[k] = (window.Notify ? Notify.icon(k) : (window.PARTS_BASE || 'parts/') + 'notify/icons/' + k + '.webp'); return o; })();   /* 2026-11-25 通知のアイコンは部品（parts/notify/icons）の画像を使う */
 const SPH = {
   KEY: 'yt_sph_v1',
   /* [アイコン, 表示名, 英語の表示名, 文, 英語の文, 条件] */
@@ -25033,43 +25249,18 @@ const SPH = {
     else if (S.ph === 4) { if (world.t >= S.t && !this.ban && this.ok2() && this.can() && this.spot()) { if (this.warp()) { S.ph = 5; this.done = true; const d = this.load(); d.saku = (d.saku | 0) + 1; this.save(); this.banner({ icon: 'msg', name: 'さくこ', nameEn: 'Sakuko', text: this.SAKU.last[0], textEn: this.SAKU.last[1] }); try { CHATLOG.add('sph', { p: 'ushiro' }); } catch (e) { } } } }
   },
   /* ── 通知の帯（画面の上） ── */
+  /* ── 通知の帯（画面の上）：2026-11-25 部品（parts/notify/notify.js の Notify）に任せる。見た目・動きは前と同じ ── */
   ICON: {}, icon(k) { if (!this.ICON[k]) { const im = new Image(); im.src = SPH_ICON[k] || SPH_ICON.msg; this.ICON[k] = im; } return this.ICON[k]; },
+  get ban() { return this.N ? this.N.active : null; },
   banner(o) {
-    this.init(); this.ban = Object.assign({ t: 0, dx: 0, dy: 0, out: 0, life: 6 }, o); this.icon(o.icon);
-    const go = () => this.drawBan(); if (this.ICON[o.icon].complete) go(); else this.ICON[o.icon].onload = go;
+    this.init(); if (!this.N) return; const en = LANG === 'en';
+    this.N.show({ name: en ? o.nameEn : o.name, text: en ? o.textEn : o.text, icon: SPH_ICON[o.icon] || SPH_ICON.msg, life: o.life || 6, swipeOnly: !!o.swipeOnly, data: o });
     try { if (!A.ctx) return; const s = () => playSfx('sp_notif', { ear: 0, gain: 0.9 }); if (!(hasSfx('sp_notif') && s())) sfxDecode('sp_notif').then(s); } catch (e) { }
     try { if (navigator.vibrate) navigator.vibrate(60); } catch (e) { }
   },
   geo() { let r = null; try { r = renderer.domElement.getBoundingClientRect(); } catch (e) { } const W = r && r.width || innerWidth, H = r && r.height || innerHeight, w = Math.min(W * (FRAME.on ? 0.98 : 0.92), 520), h = w * (FRAME.on ? this.PCR : 0.24), top = Math.max(H * 0.12, 64); return { W, H, w, h, top, left: (W - w) / 2, ox: r ? r.left : 0, oy: r ? r.top : 0 }; },   /* 2026-11-18 ゲームの画面（PCでは真ん中の枠）に合わせる */
-  PCR: 0.30,   /* 2026-11-19 PCでは通知が小さく見えるので、枠いっぱいに広げ、文字を大きく（本文は2行まで） */
-  drawBanPC() {
-    const B = this.ban, k = 2, cw = 320, ch = Math.round(cw * this.PCR), c = this.bc, g = c.getContext('2d'); c.width = cw * k; c.height = ch * k; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, cw, ch);
-    const en = LANG === 'en', F = '-apple-system,"Hiragino Sans",sans-serif'; g.fillStyle = 'rgba(236,236,240,0.94)'; g.beginPath(); g.roundRect ? g.roundRect(1, 1, cw - 2, ch - 2, 18) : g.rect(1, 1, cw - 2, ch - 2); g.fill();
-    const im = this.ICON[B.icon]; if (im && im.complete && im.naturalWidth) g.drawImage(im, 11, (ch - 44) / 2, 44, 44);
-    g.textAlign = 'left'; g.fillStyle = '#111'; g.font = `700 15.5px ${F}`; g.fillText(en ? B.nameEn : B.name, 66, 30);
-    g.fillStyle = '#777'; g.font = `12.5px ${F}`; g.textAlign = 'right'; g.fillText(en ? 'now' : '今', cw - 12, 29);
-    g.textAlign = 'left'; g.fillStyle = '#222'; g.font = `14.5px ${F}`; const mw = cw - 66 - 12, t0 = en ? B.textEn : B.text, L = [];
-    { let rest = t0; for (let li = 0; li < 2 && rest; li++) { let n = rest.length; while (n > 1 && g.measureText(rest.slice(0, n)).width > mw) n--; if (en && n < rest.length) { const sp = rest.lastIndexOf(' ', n); if (sp > 0) n = sp + 1; } let line = rest.slice(0, n); rest = rest.slice(n); if (li === 1 && rest) { while (line.length > 1 && g.measureText(line + '…').width > mw) line = line.slice(0, -1); line += '…'; } L.push(line.trim()); } }
-    L.forEach((l, i) => g.fillText(l, 66, (L.length > 1 ? 54 : 60) + i * 20));
-    this.btex.needsUpdate = true;
-  },
-  drawBan() {
-    if (FRAME.on && this.ban) return this.drawBanPC();
-    const B = this.ban; if (!B) return; const k = 2, cw = 360, ch = Math.round(cw * 0.24), c = this.bc, g = c.getContext('2d'); c.width = cw * k; c.height = ch * k; g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, cw, ch);
-    const en = LANG === 'en'; g.fillStyle = 'rgba(236,236,240,0.94)'; g.beginPath(); g.roundRect ? g.roundRect(1, 1, cw - 2, ch - 2, 18) : g.rect(1, 1, cw - 2, ch - 2); g.fill();
-    const im = this.ICON[B.icon]; if (im && im.complete && im.naturalWidth) g.drawImage(im, 12, (ch - 40) / 2, 40, 40);
-    g.textAlign = 'left'; g.fillStyle = '#111'; g.font = '700 14px -apple-system,"Hiragino Sans",sans-serif'; g.fillText(en ? B.nameEn : B.name, 62, 32);
-    g.fillStyle = '#777'; g.font = '12px -apple-system,"Hiragino Sans",sans-serif'; g.textAlign = 'right'; g.fillText(en ? 'now' : '今', cw - 14, 31);
-    g.textAlign = 'left'; g.fillStyle = '#222'; g.font = '13px -apple-system,"Hiragino Sans",sans-serif'; const t = en ? B.textEn : B.text, mw = cw - 62 - 14, L = []; { let rest = t; for (let li = 0; li < 2 && rest; li++) { let n = rest.length; while (n > 1 && g.measureText(rest.slice(0, n)).width > mw) n--; if (n < rest.length) { const cut = en ? rest.lastIndexOf(' ', n) : Math.max(...['！', '？', '。', '、'].map(c => rest.lastIndexOf(c, n - 1) + 1)); if (cut > 0) n = en ? cut + 1 : cut; } let line = rest.slice(0, n); rest = rest.slice(n); if (li === 1 && rest) { while (line.length > 1 && g.measureText(line + '…').width > mw) line = line.slice(0, -1); line += '…'; } L.push(line.trim()); } } L.forEach((l, i) => g.fillText(l, 62, (L.length > 1 ? 51 : 56) + i * 18));   /* 2026-11-20 189番：長い文は、言葉の切れ目で2行に（前は1行で「…」） */
-    this.btex.needsUpdate = true;
-  },
-  banTick(dt) {
-    const B = this.ban; if (!B) return; B.t += dt;
-    if (!B.out && !this.drag && B.t > B.life && !B.swipeOnly) B.out = 1;
-    if (!B.out && B.swipeOnly && B.t > 20) B.out = 1;   /* さくこの1件目：さわらなくても20秒で消える */
-    if (B.out) { B.out += dt * 6; if (B.dx === 0 && B.dy === 0) B.dy = -1; if (B.out > 2) { this.ban = null; this.hit && this.hit.classList.remove('show'); return; } }
-    if (!this.drag && !B.out) { B.dx *= 0.75; B.dy *= 0.75; }
-  },
+  PCR: 0.30,   /* 2026-11-19 PCでは通知が小さく見えるので、枠いっぱいに広げる */
+  banTick(dt) { if (this.N) this.N.tick(dt); },
   /* ── 写真の共有 ── */
   photoTick(dt) {
     const P = this.ph || (this.ph = { st: 0 });
@@ -25123,30 +25314,26 @@ const SPH = {
   init() {
     if (this.ov) return; this.ov = new THREE.Scene(); this.ovCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     const mk = (map, o = 1) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map, transparent: true, opacity: o, depthTest: false, depthWrite: false, toneMapped: false })); m.visible = false; this.ov.add(m); return m; };
-    this.bc = document.createElement('canvas'); this.btex = new THREE.CanvasTexture(this.bc); this.btex.colorSpace = THREE.SRGBColorSpace; this.bq = mk(this.btex);
+    this.N = window.Notify ? Notify.create({ auto: false, zIndex: 34, canvasWidth: 720, geo: () => this.geo(), timeLabel: () => LANG === 'en' ? 'now' : '今', onDraw: () => { if (this.btex) this.btex.needsUpdate = true; } }) : null;   /* 2026-11-25 通知の部品（ゲームの時間で動かす） */
+    this.bc = this.N ? this.N.canvas : document.createElement('canvas'); this.btex = new THREE.CanvasTexture(this.bc); this.btex.colorSpace = THREE.SRGBColorSpace; this.bq = mk(this.btex);
     this.sc = document.createElement('canvas'); this.stex = new THREE.CanvasTexture(this.sc); this.stex.colorSpace = THREE.SRGBColorSpace; this.sq = mk(this.stex);
     this.dim = mk(null, 0.86); this.dim.material.color.setHex(0x000000); this.dim.scale.set(2, 2, 1); this.dim.renderOrder = 1;
     this.pq = mk(null); this.pm = this.pq.material; this.pq.renderOrder = 2; this.pq.rotation.z = Math.PI;   /* 上下逆さ */
     this.frame = mk(null); this.frame.material.color.setHex(0xf4f4f0); this.frame.renderOrder = 1.5;
     /* 指でさわる所（帯をスワイプ・共有のボタン） */
-    const el = document.createElement('div'); el.id = 'sphHit'; el.innerHTML = '<div class="ban"></div><div class="shr"><button type="button" data-a="no"></button><button type="button" data-a="yes"></button></div>'; document.body.appendChild(el); this.hit = el;
+    const el = document.createElement('div'); el.id = 'sphHit'; el.innerHTML = '<div class="shr"><button type="button" data-a="no"></button><button type="button" data-a="yes"></button></div>'; document.body.appendChild(el); this.hit = el;
     const st = document.createElement('style'); st.textContent = '#sphHit{position:fixed;inset:0;z-index:34;pointer-events:none}#sphHit .ban,#sphHit .shr{position:absolute;display:none;pointer-events:auto;touch-action:none}#sphHit.show .ban{display:block}#sphHit.share .shr{display:block}#sphHit .shr button{position:absolute;bottom:12%;height:29%;width:44%;border:none;background:transparent;border-radius:12px;cursor:pointer}#sphHit .shr button[data-a=no]{left:5%}#sphHit .shr button[data-a=yes]{right:5%}'; document.head.appendChild(st);
     for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => { if (e.target !== el) e.stopPropagation(); });
     el.querySelectorAll('.shr button').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); b.dataset.a === 'yes' ? this.accept() : this.decline(); }));
-    const ban = el.querySelector('.ban'); let x0 = 0, y0 = 0;
-    ban.addEventListener('pointerdown', e => { if (!this.ban || this.ban.out) return; this.drag = true; x0 = e.clientX; y0 = e.clientY; try { ban.setPointerCapture(e.pointerId); } catch (er) { } });
-    ban.addEventListener('pointermove', e => { if (!this.drag || !this.ban) return; this.ban.dx = e.clientX - x0; this.ban.dy = Math.min(0, e.clientY - y0); });
-    const up = () => { if (!this.drag) return; this.drag = false; const B = this.ban; if (B && (Math.abs(B.dx) > 60 || B.dy < -30)) { B.out = 1; if (Math.abs(B.dx) < 10) B.dy = Math.min(B.dy, -1); } };
-    ban.addEventListener('pointerup', up); ban.addEventListener('pointercancel', up);
+    /* 帯のスワイプは部品（Notify）がする */
     this.fl = { l: new THREE.PointLight(0xfff4e6, 0, 7, 2), lv: -1 }; LPOOL.src.push(this.fl);   /* 撮る時のフラッシュ（光の枠を借りる） */
   },
-  hideAll() { if (!this.ov) return; this.ban = null; this.drag = false; this.share(false); this.view(false); this.viewOn = false; this.hold = false; this.hit.classList.remove('show'); if (this.fl) this.fl.l.intensity = 0; this.sk = null; this.ph = null; this.wOn = 0; },
+  hideAll() { if (!this.ov) return; if (this.N) this.N.clear(); this.share(false); this.view(false); this.viewOn = false; this.hold = false; if (this.fl) this.fl.l.intensity = 0; this.sk = null; this.ph = null; this.wOn = 0; },
   after() {
     if (!this.ov) return; const G = this.geo(), toY = y => 1 - y / G.H * 2, sx = G.w / G.W * 2; let any = false;
-    const B = this.ban; this.bq.visible = !!B && !this.viewOn;
-    if (B) { const o = Math.max(0, (B.out || 0) - 1 > 0 ? 1 : (B.out || 0)), slideIn = Math.min(1, B.t / 0.25), dyIn = (1 - slideIn) * -(G.top + G.h), dxOut = B.dx + (B.out ? Math.sign(B.dx || 0) * G.W * (B.out - 1) : 0), dyOut = B.dy + dyIn + (B.out && !B.dx ? -(G.top + G.h) * Math.min(1, B.out - 1) : 0);
-      this.bq.scale.set(sx, G.h / G.H * 2, 1); this.bq.position.set(dxOut / G.W * 2, toY(G.top + G.h / 2 + dyOut), 0); this.bq.material.opacity = B.out ? Math.max(0, 2 - B.out) : 1; any = true;
-      this.hit.classList.toggle('show', !B.out); const bs = this.hit.querySelector('.ban').style; bs.left = G.left + 'px'; bs.top = G.top + 'px'; bs.width = G.w + 'px'; bs.height = G.h + 'px'; }
+    const F = this.N ? this.N.frame(G) : { visible: false }; this.bq.visible = !!F.visible && !this.viewOn;   /* 2026-11-25 帯の位置・濃さは部品から */
+    if (this.bq.visible) { this.bq.scale.set(sx, G.h / G.H * 2, 1); this.bq.position.set(F.dx / G.W * 2, toY(G.top + G.h / 2 + F.dy), 0); this.bq.material.opacity = F.opacity; any = true; }
+    if (this.N) this.N.layout(G, !!this.viewOn);   /* 画面のくっきりした表示（HTML） */
     this.sq.visible = !!this.shareOn; if (this.shareOn) { const h = G.w * 150 / 360; this.sq.scale.set(sx, h / G.H * 2, 1); this.sq.position.set(0, toY(G.top + h / 2), 0); const ss = this.hit.querySelector('.shr').style; ss.left = G.left + 'px'; ss.top = G.top + 'px'; ss.width = G.w + 'px'; ss.height = h + 'px'; any = true; }
     this.dim.visible = this.pq.visible = this.frame.visible = !!this.viewOn && !!this.pm.map;
     if (this.dim.visible) { const pw = 1.36, ph = pw * (G.W / G.H) / (this.pa || G.W / G.H); this.pq.scale.set(pw, ph, 1); this.pq.position.set(0, 0.06, 0); this.frame.scale.set(pw + 0.035, ph + 0.035 * G.W / G.H, 1); this.frame.position.set(0, 0.06, 0); any = true; }
@@ -25512,19 +25699,13 @@ ARARE.notice = function () { const st = (CHAT.cur && CHAT.cur.ar) || 1, d = this
   SPH.init = function () {
     const first = !this.ov; I0(); if (!first) return;
     this.bc.width = 720; this.bc.height = Math.round(720 * 0.24); this.sc.width = 720; this.sc.height = 300; this.btex.needsUpdate = true; this.stex.needsUpdate = true;
-    for (const k in SPH_ICON) this.icon(k);
-    const ban = this.hit.querySelector('.ban'), shr = this.hit.querySelector('.shr');
-    ban.innerHTML = '<img class="ic" alt=""><b class="nm"></b><span class="tm"></span><span class="tx"></span>';
+    for (const k in SPH_ICON) this.icon(k); if (this.N) this.N.preload(Object.values(SPH_ICON));
+    const shr = this.hit.querySelector('.shr');
     shr.insertAdjacentHTML('afterbegin', '<svg class="sic" viewBox="0 0 40 40"><path d="M14 22a8 8 0 0 1 12 0M10 18a14 14 0 0 1 20 0M6 14a20 20 0 0 1 28 0" fill="none" stroke="#4ea3ff" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="26" r="2.6" fill="#4ea3ff"/></svg><b class="st"></b><span class="sx"></span>');
     shr.querySelector('[data-a=no]').innerHTML = '<span></span>'; shr.querySelector('[data-a=yes]').innerHTML = '<span></span>';
     const fr = document.createElement('div'); fr.className = 'pfr'; this.hit.appendChild(fr); this.pfr = fr;
     const st = document.createElement('style');
-    st.textContent = `#sphHit .ban{box-sizing:border-box;background:rgba(236,236,240,.96);color:#111;overflow:hidden;font-family:-apple-system,"Hiragino Sans",sans-serif;will-change:transform,opacity}
-#sphHit .ban .ic{position:absolute;left:3.3%;top:50%;transform:translateY(-50%);height:46%;aspect-ratio:1;border-radius:22%}
-#sphHit .ban .nm{position:absolute;left:17.2%;top:20%;font-weight:700;white-space:nowrap}
-#sphHit .ban .tm{position:absolute;right:3.9%;top:22%;color:#777}
-#sphHit .ban .tx{position:absolute;left:17.2%;right:3.9%;top:52%;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#sphHit .ban .tx.two{top:40%;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}   /* 2026-11-20 189番：長い文は2行に */
-#sphHit .shr{box-sizing:border-box;background:rgba(28,30,34,.96);color:#f2f2f2;font-family:-apple-system,"Hiragino Sans",sans-serif}
+    st.textContent = `#sphHit .shr{box-sizing:border-box;background:rgba(28,30,34,.96);color:#f2f2f2;font-family:-apple-system,"Hiragino Sans",sans-serif}
 #sphHit .shr .sic{position:absolute;left:4%;top:9%;width:11%;height:auto}
 #sphHit .shr .st{position:absolute;left:17.2%;top:12%;font-weight:700;white-space:nowrap}
 #sphHit .shr .sx{position:absolute;left:17.2%;right:3%;top:30%;color:#c8c8c8;white-space:nowrap}
@@ -25535,17 +25716,7 @@ ARARE.notice = function () { const st = (CHAT.cur && CHAT.cur.ar) || 1, d = this
   };
 }
 Object.assign(SPH, {
-  /* 帯：キャンバスの大きさは変えずに描き直す（アイコンが届いたら、もう一度描く） */
-  drawBan() {
-    const B = this.ban; if (!B || !this.bc) return; const c = this.bc, k = c.width / 360, cw = 360, ch = c.height / k, g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, cw, ch);
-    const en = LANG === 'en'; g.fillStyle = 'rgba(236,236,240,0.94)'; g.beginPath(); g.roundRect ? g.roundRect(1, 1, cw - 2, ch - 2, 18) : g.rect(1, 1, cw - 2, ch - 2); g.fill();
-    const im = this.ICON[B.icon]; if (im && im.complete && im.naturalWidth) g.drawImage(im, 12, (ch - 40) / 2, 40, 40);
-    g.textAlign = 'left'; g.fillStyle = '#111'; g.font = '700 14px -apple-system,"Hiragino Sans",sans-serif'; g.fillText(en ? B.nameEn : B.name, 62, 32);
-    g.fillStyle = '#777'; g.font = '12px -apple-system,"Hiragino Sans",sans-serif'; g.textAlign = 'right'; g.fillText(en ? 'now' : '今', cw - 14, 31);
-    g.textAlign = 'left'; g.fillStyle = '#222'; g.font = '13px -apple-system,"Hiragino Sans",sans-serif'; const t = en ? B.textEn : B.text, mw = cw - 62 - 14, L = []; { let rest = t; for (let li = 0; li < 2 && rest; li++) { let n = rest.length; while (n > 1 && g.measureText(rest.slice(0, n)).width > mw) n--; if (n < rest.length) { const cut = en ? rest.lastIndexOf(' ', n) : Math.max(...['！', '？', '。', '、'].map(c => rest.lastIndexOf(c, n - 1) + 1)); if (cut > 0) n = en ? cut + 1 : cut; } let line = rest.slice(0, n); rest = rest.slice(n); if (li === 1 && rest) { while (line.length > 1 && g.measureText(line + '…').width > mw) line = line.slice(0, -1); line += '…'; } L.push(line.trim()); } } L.forEach((l, i) => g.fillText(l, 62, (L.length > 1 ? 51 : 56) + i * 18));   /* 2026-11-20 189番：長い文は、言葉の切れ目で2行に（前は1行で「…」） */
-    this.btex.needsUpdate = true; B.drawn = true;
-    const el = this.hit && this.hit.querySelector('.ban'); if (el && el.querySelector('.nm')) { el.querySelector('.ic').src = (im && im.src) || SPH_ICON[B.icon] || SPH_ICON.msg; el.querySelector('.nm').textContent = en ? B.nameEn : B.name; el.querySelector('.tm').textContent = en ? 'now' : '今'; { const tx = el.querySelector('.tx'); tx.textContent = en ? B.textEn : B.text; tx.classList.remove('two'); if (tx.scrollWidth > tx.clientWidth + 1) tx.classList.add('two'); } }
-  },
+  /* 帯は部品（Notify）が描く（2026-11-25） */
   drawShare() {
     if (!this.sc) return; const c = this.sc, k = c.width / 360, cw = 360, ch = 150, g = c.getContext('2d'); g.setTransform(k, 0, 0, k, 0, 0); g.clearRect(0, 0, cw, ch); const en = LANG === 'en';
     g.fillStyle = 'rgba(28,30,34,0.93)'; g.beginPath(); g.roundRect ? g.roundRect(1, 1, cw - 2, ch - 2, 22) : g.rect(1, 1, cw - 2, ch - 2); g.fill();
@@ -25557,18 +25728,11 @@ Object.assign(SPH, {
     const el = this.hit && this.hit.querySelector('.shr'); if (el && el.querySelector('.st')) { el.querySelector('.st').textContent = en ? 'Photo sharing' : '写真の共有'; el.querySelector('.sx').textContent = en ? 'A nearby device wants to share a photo.' : '近くの端末が写真を共有しようとしています'; el.querySelector('[data-a=no] span').textContent = en ? 'Decline' : '辞退'; el.querySelector('[data-a=yes] span').textContent = en ? 'Accept' : '受け入れる'; }
   },
 });
-/* 帯は描けてから出す */
-{ const B0 = SPH.banner.bind(SPH); SPH.banner = function (o) { this.init(); const r = B0(o); try { if (this.ban) { const im = this.ICON[o.icon]; this.drawBan(); if (im && !im.complete) im.addEventListener('load', () => { if (this.ban && this.ban.icon === o.icon) this.drawBan(); }, { once: true }); } } catch (e) { } return r; }; }
+/* 帯は描けてから出す：部品（Notify）が描いてから出す（2026-11-25） */
 /* 画面のくっきりした表示：毎フレーム、録画用の絵と同じ位置・同じ動きに合わせる */
 { const A0 = SPH.after.bind(SPH); SPH.after = function () {
-    if (this.ban && !this.ban.drawn) { this.bq && (this.bq.visible = false); }
-    const B = this.ban; if (this.bq && B && !B.drawn) { const keep = this.ban; this.ban = null; A0(); this.ban = keep; } else A0();
+    A0();   /* 帯の表示は部品（Notify）がする（2026-11-25） */
     if (!this.ov || !this.hit) return; const G = this.geo(), f = G.w / 360;
-    const be = this.hit.querySelector('.ban');
-    if (B && B.drawn && !this.viewOn) { const slideIn = Math.min(1, B.t / 0.25), dyIn = (1 - slideIn) * -(G.top + G.h), dx = B.dx + (B.out ? Math.sign(B.dx || 0) * G.W * (B.out - 1) : 0), dy = B.dy + dyIn + (B.out && !B.dx ? -(G.top + G.h) * Math.min(1, B.out - 1) : 0);
-      be.style.display = 'block'; be.style.left = (G.ox + G.left) + 'px'; be.style.top = (G.oy + G.top) + 'px'; be.style.width = G.w + 'px'; be.style.height = G.h + 'px'; be.style.borderRadius = (18 * f) + 'px'; be.style.transform = `translate(${dx}px,${dy}px)`; be.style.opacity = B.out ? Math.max(0, 2 - B.out) : 1;
-      be.querySelector('.nm').style.fontSize = (14 * f) + 'px'; be.querySelector('.tm').style.fontSize = (12 * f) + 'px'; be.querySelector('.tx').style.fontSize = (13 * f) + 'px'; be.style.pointerEvents = B.out ? 'none' : 'auto'; }
-    else be.style.display = 'none';
     const se = this.hit.querySelector('.shr');
     if (this.shareOn) { const h = G.w * 150 / 360; se.style.display = 'block'; se.style.left = (G.ox + G.left) + 'px'; se.style.top = (G.oy + G.top) + 'px'; se.style.width = G.w + 'px'; se.style.height = h + 'px'; se.style.borderRadius = (22 * f) + 'px'; se.querySelector('.st').style.fontSize = (15 * f) + 'px'; se.querySelector('.sx').style.fontSize = (13 * f) + 'px'; se.querySelectorAll('button').forEach(b => { b.style.fontSize = (14 * f) + 'px'; b.style.borderRadius = (12 * f) + 'px'; }); }
     else se.style.display = 'none';
