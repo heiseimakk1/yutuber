@@ -22,21 +22,20 @@
 <script>/* 2026-11-25 通知の部品（parts/notify）を読み込む。試し版は1つ上のフォルダ */ (function () { var b = location.pathname.indexOf('/beta/') >= 0 ? '../' : ''; window.PARTS_BASE = b + 'parts/'; document.write('<script src="' + b + 'parts/notify/notify.js?v=1"><\/script>'); })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>幽tuber -撮レ高ヲ狙エ-</title>
-<meta name="description" content="夜の旧校舎で、心霊現象をスマホで撮って「いいね」と「コメント」を稼げ！撮った動画は切り抜いてそのままSNSへ。スマホでもPCでも、ブラウザですぐ遊べる実況ホラー撮影ゲーム。">
+<meta name="description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="幽tuber">
+<meta property="og:site_name" content="平成末期">
 <meta property="og:title" content="幽tuber -撮レ高ヲ狙エ-">
-<meta property="og:description" content="夜の旧校舎で、心霊現象をスマホで撮って「いいね」と「コメント」を稼げ！撮った動画は切り抜いてそのままSNSへ。ブラウザですぐ遊べる実況ホラー撮影ゲーム。">
-<meta property="og:url" content="https://hisimk.github.io/yutuber/">
-<meta property="og:image" content="https://hisimk.github.io/yutuber/og.jpg?v=5">
+<meta property="og:description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
+<meta property="og:url" content="https://heiseimakk1.github.io/yutuber/">
+<meta property="og:image" content="https://heiseimakk1.github.io/yutuber/og.jpg?v=6">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="夜の教室を背景にした「幽tuber -撮レ高ヲ狙エ-」のロゴ">
-<meta property="og:locale" content="ja_JP">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="幽tuber -撮レ高ヲ狙エ-">
-<meta name="twitter:description" content="夜の旧校舎で、心霊現象を撮って「いいね」と「コメント」を稼げ！ブラウザですぐ遊べる実況ホラー撮影ゲーム。">
-<meta name="twitter:image" content="https://hisimk.github.io/yutuber/og.jpg?v=5">
+<meta name="twitter:description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
+<meta name="twitter:image" content="https://heiseimakk1.github.io/yutuber/og.jpg?v=6">
+
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -4937,7 +4936,7 @@ const ENDCARD = {
     });
     g.globalAlpha = fade * out; y += 40 * u;
     g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 ${40 * u}px ${sans}`; g.fillText('#幽tuber', cx, y);
-    g.fillStyle = '#9a958c'; g.font = `${28 * u}px ${sans}`; g.fillText('hisimk.github.io/yutuber', cx, y + 48 * u);
+    g.fillStyle = '#9a958c'; g.font = `${28 * u}px ${sans}`; g.fillText('heiseimakk1.github.io/yutuber', cx, y + 48 * u);
     g.globalAlpha = 1;
   },
 };
@@ -14165,7 +14164,7 @@ function durOf(url) { return new Promise(r => { const e = document.createElement
 const MUSIC_CREDIT = '';
 function shareText(T) {
   const total = T ?? evidence.reduce((a, e) => a + e.pts, 0);   // 2026-11-14 神回ランキングから共有する時は、その回のいいね
-  const here = /^https?:/.test(location.href) && !/claude\.ai|claudeusercontent/.test(location.host) && !BETA ? location.origin + location.pathname : 'https://hisimk.github.io/yutuber/';   // 試し版から共有しても本番のURL
+  const here = /^https?:/.test(location.href) && !/claude\.ai|claudeusercontent/.test(location.host) && !BETA ? location.origin + location.pathname : 'https://heiseimakk1.github.io/yutuber/';   // 試し版から共有しても本番のURL
   return (LANG === 'en' ? `Footage from the old school — ${total} likes` : `旧校舎で撮れた映像　いいね${total}`) + `\n#幽tuber\n${here}` + (F2.clairHeard && MUSIC_CREDIT ? `\n\n${MUSIC_CREDIT}` : '');
 }
 // 2026-11-13 シェアは3つ：動画と結果画像をまとめて（基本）／動画だけ（TikTok・インスタ向け）／結果画像だけ
