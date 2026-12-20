@@ -61,7 +61,7 @@ def tier(m):
         if sp[0] <= m.start() <= sp[1] and (len(sp) > 2 or asz(m.group(2)) > DEFER_SFX_MIN): return "__AD('%s')" % m.group(2)
     return m.group(0)
 body = re.sub(r"__A(D?)\('([0-9a-f]{12})'\)", tier, body)
-ids = sorted(set(re.findall(r"__A\('([0-9a-f]{12})'\)", body)), key=lambda h: -asz(h))
+ids = sorted(set(re.findall(r"__A\('([0-9a-f]{12})'\)", body)), key=lambda h: asz(h))   # 小さい物から（進み具合が早く動き、見張り役が止まったと思わない）
 dids = sorted(set(re.findall(r"__AD\('([0-9a-f]{12})'\)", body)), key=lambda h: asz(h))
 block = ("/* __ASSETS_BEGIN__ 2026-12-20 素材（音・3Dモデル・画像）は assets/ の別ファイル。tools/split_assets.py が自動で書く所なので手で直さない。\n"
  "   __A('指紋')：起動前に読み終える素材。今までの base64 の文字列とまったく同じに使える。\n"
@@ -71,7 +71,7 @@ block = ("/* __ASSETS_BEGIN__ 2026-12-20 素材（音・3Dモデル・画像）�
  "const __ALD = [" + ",".join("'%s'" % h for h in dids) + "];\n"
  "const __AM = new Map(), __AP = new Map(), __ABASE = BETA ? '../assets/' : './assets/';\n"
  "const __AF = h => { if (__AM.has(h)) return Promise.resolve(__AM.get(h)); if (__AP.has(h)) return __AP.get(h);\n"
- "  const p = (async () => { for (let t = 0; ; t++) { try { const r = await fetch(__ABASE + h + '.txt'); if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.text(); __AM.set(h, v); window.__ytAlive = Date.now(); return v; } catch (e) { if (t >= 3) throw new Error('素材を読み込めませんでした ' + h + ' ' + e.message); await new Promise(z => setTimeout(z, 700 * (t + 1))); } } })();\n"
+ "  const p = (async () => { for (let t = 0; ; t++) { try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000); let r; try { r = await fetch(__ABASE + h + '.txt', { signal: ac.signal }); } finally { clearTimeout(tm); } if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.text(); __AM.set(h, v); window.__ytAlive = Date.now(); return v; } catch (e) { if (t >= 3) { __AP.delete(h); throw new Error('素材を読み込めませんでした ' + h + ' ' + e.message); } await new Promise(z => setTimeout(z, 700 * (t + 1))); } } })();\n"
  "  __AP.set(h, p); return p; };\n"
  "{ const L = document.getElementById('loading'), st = L && L.querySelector('.lytStep'), pc = L && L.querySelector('.lytPct'), bar = L && L.querySelector('.lytTrack i'), tr = L && L.querySelector('.lytTrack');\n"
  "  let en = false; try { en = localStorage.getItem('yt_lang') === 'en'; } catch (e) { }\n"
@@ -83,9 +83,9 @@ block = ("/* __ASSETS_BEGIN__ 2026-12-20 素材（音・3Dモデル・画像）�
  "const __A = h => { const v = __AM.get(h); if (v === undefined) throw new Error('素材がありません ' + h); return v; };\n"
  "const __AD = h => __AM.has(h) ? __AM.get(h) : { __ad: h };\n"
  "const __AW = v => (v && typeof v === 'object' && v.__ad) ? __AF(v.__ad) : Promise.resolve(v);\n"
- "const __ADEF = (async () => { let i = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (i < __ALD.length) await __AF(__ALD[i++]); })); })();\n"
- "__ADEF.catch(e => console.warn(e));\n"
- "const __AALL = () => __ADEF;\n"
+ "const __ADEF = (async () => { let i = 0; await Promise.all(Array.from({ length: 4 }, async () => { while (i < __ALD.length) { const h = __ALD[i++]; try { await __AF(h); } catch (e) { console.warn(e); } } })); })();\n"
+ "/* 校舎に入る前：届かなかった物だけもう一度取りに行く。それでも届かない音は鳴らないだけで、入るのは止めない */\n"
+ "const __AALL = async () => { await __ADEF; const miss = __ALD.filter(h => !__AM.has(h)); if (miss.length) await Promise.allSettled(miss.map(__AF)); };\n"
  "/* __ASSETS_END__ */\n")
 b0 = body.find('/* __ASSETS_BEGIN__')
 if b0 >= 0:
