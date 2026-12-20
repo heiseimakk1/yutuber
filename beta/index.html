@@ -1707,6 +1707,11 @@ TX.eye = ctex(64, 32, (g, w, h) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, h
    素材と組み立て関数
    ========================================================= */
 const L = (o) => new THREE.MeshLambertMaterial(o);
+/* 2026-12-20 校内の掲示物（GPTで作った絵・第2稿）：posters/ の WebP。読み込みは後から（届くまでは紙色） */
+const POSTER_DIR = (typeof BETA !== 'undefined' && BETA) ? '../posters/' : './posters/';
+const POSTER_TEX = {};
+function posterTex(name) { if (POSTER_TEX[name]) return POSTER_TEX[name]; const t = new THREE.TextureLoader().load(POSTER_DIR + name + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return POSTER_TEX[name] = t; }
+function posterMat(name) { const m = L({ map: posterTex(name), color: 0xffffff }); m.userData = { keep: 1 }; return m; }
 /* One shared pane surface, no recapture/refraction pass, no new geometry. */
 const schoolWindowLight={value:1};
 let schoolWindowTex;
@@ -4795,7 +4800,7 @@ const FURN = {
   };
   const SHO = ['希望', '友情', '元気', '夢', '努力', '春', '花火', '空', '勝利'],   /* 2026-11-18 最後の「勝利」は1階の教室だけ（ランダムには使わない） */ shoT = SHO.map(t => tx(96, 132, (g, w, h) => { g.fillStyle = '#eeeae0'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; const n = [...t].length, fs = n > 1 ? 48 : 70; g.font = `bold ${fs}px serif`; g.textAlign = 'center'; const y0 = (h - n * fs * 1.02) / 2 + fs * 0.86 - 6; [...t].forEach((c, i) => g.fillText(c, w / 2 - 6, y0 + i * fs * 1.02)); }));   /* 2026-12-20 半紙の比率（縦長すぎた） */
   const drawT = [0, 1, 2].map(k => tx(128, 96, (g, w, h) => { g.fillStyle = '#f2eee2'; g.fillRect(0, 0, w, h); const cs = ['#d04040', '#3070c0', '#40a040', '#e0a020', '#8050a0']; for (let i = 0; i < 6; i++) { g.strokeStyle = cs[Math.floor(rr() * 5)]; g.lineWidth = 3 + rr() * 4; g.beginPath(); g.moveTo(rr() * w, rr() * h); for (let j = 0; j < 4; j++) g.lineTo(rr() * w, rr() * h); g.stroke(); } if (k === 1) { g.fillStyle = '#e0c020'; g.beginPath(); g.arc(w - 24, 20, 14, 0, Math.PI * 2); g.fill(); } }));
-  const ML = { sheet: L({ map: TXF.sheet, side: THREE.DoubleSide }), board: L({ map: TXF.board }), time: L({ map: TXF.time }), duty: L({ map: TXF.duty }), run: L({ map: TXF.run }), tidy: L({ map: TXF.tidy }), hand: L({ map: TXF.hand }), bc: L({ map: TXF.bc }),
+  const ML = { sheet: L({ map: TXF.sheet, side: THREE.DoubleSide }), board: L({ map: TXF.board }), time: L({ map: TXF.time }), duty: posterMat('03_duty'), run: posterMat('02_hallway'), tidy: posterMat('01_shoes'), hand: posterMat('04_hygiene'), bc: L({ map: TXF.bc }),
     cubby: L({ map: TXF.cubby }), books: L({ map: TXF.books }), spines: L({ map: TXF.spines }), script: L({ map: TXF.script, side: THREE.DoubleSide }), page: L({ map: TXF.page, side: THREE.DoubleSide }),
     locker: TXF.locker ? L({ map: TXF.locker }) : FM.grey, glass: M.glass };
   const F = FURN, jit = (a) => (Math.random() * 2 - 1) * a;
@@ -4970,10 +4975,12 @@ const FURN = {
     // 掃除用具入れ（1階だけ。2階は隅のロッカーがある）
     if (!lv) { const x = 1.98, z = bz - s * 0.26; const lk = makeLocker(x, s > 0 ? z - 0.225 : z + 0.225, s > 0 ? 0 : Math.PI, 0); lk.clean = true; }   /* 2026-11-17 見た目だけの箱をやめ、ほかのロッカーと同じく開けて隠れられるように */
     // 掲示物：時間割と日直の札（前の壁・黒板の左）、習字と絵（2階は後ろの壁、1階は前の壁の右）
-    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.56, 0.7, ML.time, 3.4, 1.62, fz, s); F.wallZ(g, 0.3, 0.15, ML.duty, 4.5, 1.25, fz, s);
+    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.56, 0.7, ML.time, 3.4, 1.62, fz, s); F.wallZ(g, 0.27, 0.36, ML.duty, 4.55, 1.38, fz, s);
       const sho = [0, 1, 2, 3, 4].map(() => shoT[Math.floor(Math.random() * (shoT.length - 1))]);
       if (lv) { for (let i = 0; i < 5; i++) { const m = L({ map: sho[i] }); const p = F.wallZ(g, 0.26, 0.36, m, 3.2 + i * 0.36 + jit(0.03), 1.72 + jit(0.03), R.b, -s); p.rotation.z = jit(0.04); } for (let i = 0; i < 3; i++) { const p = F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 6.0 + i * 0.52, 1.66 + jit(0.04), R.b, -s); p.rotation.z = jit(0.05); } }
       else { const W3 = ['友情', '努力', '勝利']; for (let i = 0; i < 3; i++) { const w = W3[s > 0 ? i : 2 - i], x = 10.43 + i * 0.36 + jit(0.03); const p = F.wallZ(g, 0.26, 0.36, L({ map: shoT[SHO.indexOf(w)] }), x, 1.72, fz, s); p.rotation.z = jit(0.04); (window.SHUJI_P || (window.SHUJI_P = [])).push(V(x, 1.72, fz)); }   /* 2026-11-18 1階の教室は「友情・努力・勝利」（見る人から左→右） */ for (let i = 0; i < 2; i++) F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 10.6 + i * 0.6, 1.15 + jit(0.03), fz, s); } }
+    /* 2026-12-20 1階の手前の教室（2年1組）の前の壁：係活動表（時間割の左）と学級目標（習字の右）（GPTの第2稿 11・12） */
+    if (R.k === 'R2') { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.42, 0.56, posterMat('11_roles'), 2.62, 1.6, fz, s); F.wallZ(g, 0.42, 0.56, posterMat('12_handprints'), 11.95, 1.64, fz, s); }
     // 黒板消し・チョーク入れ（黒板の下の溝）
     { const g=F.g('chalkTray',lv,0,0,0);const tz=fz+s*.167; const gray=FM.dgrey;
       F.bx(g,4.02,.019,.096,FM.metal,7.5,.925,tz);F.bx(g,4.02,.023,.011,FM.metal,7.5,.94,tz+s*.043);
@@ -4992,7 +4999,9 @@ const FURN = {
       F.cy(g,.025,.026,.008,FM.silver,s*.177,1.442,0,12,0,Math.PI/2);F.cy(g,.016,.017,.009,red,s*.185,1.442,0,12,0,Math.PI/2);return g;};
     ext(lv, 1.3, -12.2, 0); ext(lv, -1.3, -24.3, 0); ext(lv, 21.9, -5.35, 0);   /* 2026-11-15 -6.3 は奥の扉と重なっていた */
     bell(lv, -1.5, -19.6, 1);   /* 2026-11-15 -8.6 の非常ベルはロッカーに埋まっていたので外した */
-    { const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.42, 0.58, ML.run, -1.5, 1.55, -10.4, 1); F.wallX(g, 0.42, 0.58, ML.hand, -1.5, 1.5, -22.4, 1); F.wallX(g, 0.42, 0.58, ML.tidy, 1.5, 1.5, -3.0, -1); F.wallZ(g, 0.42, 0.58, ML.run, 16.5, 1.55, -4.95, -1); }
+    { const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.435, 0.58, ML.run, -1.5, 1.55, -10.4, 1); F.wallX(g, 0.435, 0.58, ML.hand, -1.5, 1.5, -22.4, 1); F.wallX(g, 0.435, 0.58, ML.tidy, 1.5, 1.5, -3.0, -1); F.wallX(g, 0.42, 0.56, posterMat('13_lost_found'), 1.5, 1.5, -2.2, -1); F.wallZ(g, 0.435, 0.58, ML.run, 16.5, 1.55, -4.95, -1); }
+    /* 2026-12-20 GPTの第2稿：保健室の北の壁「はみがきカレンダー」・放送室の前「放送中は入室禁止」 */
+    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.42, 0.56, posterMat('10_brushing'), -3.3, 1.45, -10, -1); F.wallX(g, 0.26, 0.35, posterMat('15_broadcast'), 26.0, 1.5, -32.88, -1); }
     // 落とし物箱（下駄箱の端）・傘立てと置き忘れの傘
     { const x = 2.15, z = -0.62, g = F.g('lostBox', lv, x, z, 0.2); campusFoundBox(g);F.meshes++;
       F.pl(g, .20, .061, L({ map: plateTex('おとしもの', '#d8cbb3', '#3b3530', 96, 26, 15) }),0,.158,.162);
@@ -5005,7 +5014,9 @@ const FURN = {
     shoe(1.05, 0, 3.6, 2.2, C(0x3a3028), 'oneShoe');
   }
   // 2階の廊下
-  { const lv = 1; const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.42, 0.58, ML.run, -1.5, 1.55, -17.5, 1); F.wallX(g, 0.42, 0.58, ML.hand, 1.5, 1.5, -24.5, -1);
+  { const lv = 1; const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.435, 0.58, ML.run, -1.5, 1.55, -17.5, 1); F.wallX(g, 0.435, 0.58, ML.hand, 1.5, 1.5, -24.5, -1);
+    /* 2026-12-20 GPTの第2稿：図書室の戸の横「しずかに」・避難経路図 */ F.wallX(g, 0.42, 0.56, posterMat('09_library'), -1.5, 1.5, -15.0, 1); F.wallX(g, 0.42, 0.56, posterMat('14_evacuation'), -1.5, 1.5, -19.4, 1);
+    F.wallX(g, 0.42, 0.56, posterMat('16_music'), -1.5, 1.5, -23.8, -1);   /* 2026-12-20 音楽室の中（東の壁）「今月の歌」 */
     const e=F.g('extinguisher',lv,1.3,-14.2,0);campusExt(e);F.col(lv,1.2,1.4,-14.3,-14.1);
     const b = F.g('fireBell', lv, -1.5, -26.6, 0); F.bx(b, 0.04, 0.32, 0.22, C(0x7a1a14), 0.13, 1.5, 0); F.cy(b, 0.045, 0.045, 0.03, C(0x3a0808), 0.16, 1.72, 0, 10, 0, Math.PI / 2); }
 
@@ -20361,7 +20372,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.45';
+const VERSION = '1.0.46';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -23280,7 +23291,7 @@ const SCIRM = {
     WB.bx(st, 0.04, 1.15, 3.6, 0x1f3328, 15.13, 1.6, -36.7); WB.bx(st, 0.08, 0.04, 3.6, 0x6a5a40, 15.16, 0.98, -36.7);
     {const o=bench.clone();o.position.set(16.4,0,-36.7);o.scale.set(.91,.90/.86,1.15);tg.add(o);} WB.col(15.9, 16.9, -37.7, -35.7, true, 0.9);
     WB.pl(st, 0.9, 0.6, WB.tex(256, 170, (x, w, h) => { x.fillStyle = '#ece8dc'; x.fillRect(0, 0, w, h); x.fillStyle = '#222'; x.font = 'bold 14px sans-serif'; x.fillText('元素の周期表', 8, 16); const cs = ['#d8c0c0', '#c0d0e0', '#d0e0c0', '#e0d8b0']; for (let r = 0; r < 7; r++) for (let c = 0; c < 18; c++) { if (r === 0 && c > 0 && c < 17) continue; if (r < 3 && c > 1 && c < 12) continue; x.fillStyle = cs[(r + c) % 4]; x.fillRect(6 + c * 13.6, 24 + r * 19, 12, 17); } }), 15.17, 1.65, -34.1, 0, Math.PI / 2);
-    WB.pl(st, 0.6, 0.45, WB.tex(200, 150, (x, w, h) => { x.fillStyle = '#10141e'; x.fillRect(0, 0, w, h); x.fillStyle = '#ddd'; x.font = '12px sans-serif'; x.fillText('月の満ち欠け', 60, 16); for (let i = 0; i < 8; i++) { const cx = 20 + (i % 4) * 50, cy = 55 + Math.floor(i / 4) * 55; x.fillStyle = '#e8e4c8'; x.beginPath(); x.arc(cx, cy, 16, 0, 7); x.fill(); x.fillStyle = '#10141e'; x.beginPath(); x.ellipse(cx + (i - 3.5) * 5, cy, 16, 16, 0, 0, 7); x.fill(); } }), 15.17, 1.65, -39.1, 0, Math.PI / 2);
+    WB.pl(st, 0.66, 0.44, posterMat('07_moon'), 15.17, 1.65, -39.1, 0, Math.PI / 2);   /* 2026-12-20 月の満ち欠け：GPTの第2稿 */
     /* 地球儀 */
     WB.cy(st, 0.08, 0.1, 0.03, wood, 16.25, 0.915, -37.4); WB.cy(st, 0.006, 0.006, 0.12, 0xb0a070, 16.25, 0.98, -37.4, 5); WB.sp(st, 0.11, 0x3a6a9a, 16.25, 1.13, -37.4);
     /* ガラス戸の標本棚・鍵のかかった薬品棚・換気装置（北の壁ぞい） */
@@ -24000,8 +24011,8 @@ const ROOMDECO = {
     /* ── 理科室：掲示物 */
     /* 2026-11-17 「理科室のきまり」の貼り紙ははがした */
     poster(0.5, 0.32, 120, 76, (g, W, H) => { g.fillStyle = '#e8c838'; g.fillRect(0, 0, W, 18); title(g, W, '実験の注意', 12); lines(g, 10, 30, 3, W - 20, 13); }, 21.9, 2.2, -33.11, S);
-    poster(0.7, 0.5, 140, 100, (g, W, H) => { g.fillStyle = '#121828'; g.fillRect(0, 0, W, H); g.fillStyle = '#dde'; g.font = 'bold 12px sans-serif'; g.fillText('冬の星座', 8, 16); const P = [[30, 40], [50, 55], [70, 45], [60, 75], [90, 70], [110, 50], [100, 85]]; g.strokeStyle = 'rgba(200,210,255,.6)'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); for (const [x, y] of P) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); } }, 26.9, 1.85, -33.11, S);
-    poster(0.5, 0.8, 100, 160, (g, W, H) => { title(g, W, '人体のしくみ', 12); g.fillStyle = '#e8c8a8'; g.beginPath(); g.ellipse(50, 42, 12, 14, 0, 0, 7); g.fill(); g.fillRect(36, 56, 28, 50); g.fillRect(28, 58, 8, 40); g.fillRect(64, 58, 8, 40); g.fillRect(38, 106, 10, 46); g.fillRect(52, 106, 10, 46); g.fillStyle = '#b84040'; g.beginPath(); g.ellipse(54, 70, 5, 6, 0, 0, 7); g.fill(); g.fillStyle = '#c87a8a'; g.fillRect(40, 64, 7, 14); g.fillRect(53, 64, 7, 14); g.fillStyle = '#8a5a3a'; g.fillRect(42, 82, 16, 10); }, 15.13, 1.6, -40.05, N);
+    pl(0.45, 0.6, posterMat('08_stars'), 26.9, 1.85, -33.11, S);   /* 2026-12-20 冬の星座：GPTの第2稿 */
+    pl(0.5, 0.667, posterMat('06_anatomy'), 15.13, 1.6, -40.05, N);   /* 2026-12-20 人体のしくみ：GPTの第2稿 */
     /* 白衣を掛けたフック（南の壁の東の端） */
     /* 2026-11-17 白衣（北東の隅）はなくした */
     /* 段ボール箱の山（北西の隅） */
@@ -24012,7 +24023,7 @@ const ROOMDECO = {
       b.material.transparent=false; }
     /* 掲示物：作品展のポスター・絵の具の色の表・生徒の版画 */
     /* 2026-12-20 本人の指示：「作品展 11月20日〜 体育館にて」のポスターはなくす */
-    poster(0.7, 0.45, 140, 90, (g, W, H) => { title(g, W, '絵の具の色', 12); const C = ['#c82020', '#e87a20', '#e8c820', '#40a040', '#2060c0', '#6040a0', '#8a5a3a', '#202020', '#f0f0f0', '#e890a8']; C.forEach((c, i) => { g.fillStyle = c; g.fillRect(10 + (i % 5) * 25, 30 + Math.floor(i / 5) * 28, 20, 20); }); }, 10.0, 1.9, -33.11, S);
+    pl(0.69, 0.46, posterMat('05_colors'), 10.0, 1.9, -33.11, S);   /* 2026-12-20 絵の具の色：GPTの第2稿 */
     for (let i = 0; i < 4; i++) poster(0.26, 0.34, 52, 68, (g, W, H) => { g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a1a1a'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(10 + ((k * 13 + i * 7) % 34), 12 + ((k * 17 + i * 5) % 44), 5 + (k % 3) * 3, 3 + (k % 2) * 4, k, 0, 7); g.fill(); } }, 6.05 + i * 0.36, 2.15, -33.11, S);
     /* 作品を入れた棚（北の窓の下・西の隅） */
     { buildArtStation(st,"folios"); WB.col(-1.25, 1.25, -40.45, -39.95, true, 0.9); }
