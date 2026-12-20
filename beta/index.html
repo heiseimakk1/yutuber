@@ -1725,7 +1725,7 @@ function drawEvacMap(G, W, H) {
   { const [x, y] = P2(30.6, -29.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 7px sans-serif'; g.fillText('非常口', x - 2, y - 1); }
   /* 1階：保健室・2-2・2-3・トイレ・放送室・昇降口・階段2つ・こわれた東階段 */
   const P1 = floor(142, -33.2, 6.2, '1階',
-    [[-8, -1.6, -17, -10, '保健室'], [1.6, 13.5, -18, -8, '2-2'], [1.6, 13.5, -30, -18, '2-3'], [3, 12.2, -4.95, 1.2, 'トイレ'], [26.2, 29.6, -33, -30, '放送室'], [-3, 3, -1, 6.2, '昇降口'], [-6, -1.6, -7.5, -3.3, '階段'], [-6, -1.6, -31, -26.8, '階段'], [22, 26, -29.9, -25.5, '×']],
+    [[-8, -1.6, -17, -10, '保健室'], [1.6, 13.5, -18, -8, '2-1'], [1.6, 13.5, -30, -18, '2-2'], [3, 12.2, -4.95, 1.2, 'トイレ'], [26.2, 29.6, -33, -30, '放送室'], [-3, 3, -1, 6.2, '昇降口'], [-6, -1.6, -7.5, -3.3, '階段'], [-6, -1.6, -31, -26.8, '階段'], [22, 26, -29.9, -25.5, '×']],
     [[-1.6, 1.6, -33.2, -1], [1.6, 26.2, -33.2, -29.9], [1.6, 22.2, -8, -4.95], [18.9, 22.2, -30, -8]],
     [[[-3.4, -5.4], [0, -5.4], [0, 7.6]]], null);
   { const [x, y] = P1(0, 6.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 8px sans-serif'; g.fillText('出口', x + 13, y + 7); }
@@ -2898,7 +2898,7 @@ function roomPlateTex(t) { return PLATE_TEX[t] || (PLATE_TEX[t] = ctex(240, 72, 
 function nameplate(t, x, z, ry) { const m = L({ map: roomPlateTex(t) }), y = 2.42; const W = 0.6, H = 0.18;
   box(ry ? 0.02 : W, H + 0.02, ry ? W : 0.02, M.frame, x, y, z, { occ: false });
   plane(W, H, m, x + (ry ? 0.012 : 0), y, z + (ry ? 0 : 0.012), ry ? Math.PI / 2 : 0); plane(W, H, m, x - (ry ? 0.012 : 0), y, z - (ry ? 0 : 0.012), ry ? -Math.PI / 2 : Math.PI); }
-nameplate('2-3', 1.05, -19.1, 0); nameplate('2-2', 1.05, -16.0, 0);
+nameplate('2-2', 1.05, -19.1, 0); nameplate('2-1', 1.05, -16.0, 0);   /* 2026-12-21 掲示物（2年1組）に合わせて、1階の教室を 2-1（手前）・2-2（奥）に */
 const ySill=L({color:0x504f49}),yJamb=L({color:0x858078}),ySeal=L({color:0x292920});
 for(const [a,b] of [[-20.4,-19.2],[-17.4,-16.2]]){
   for(const z of [a,b]){
@@ -3565,7 +3565,7 @@ transomZ(-30, 11.4, 12.9);
 windowWallZ(-30, 12.9, 13.5, M.frosted);
 windowWallZ(-30, 13.5, 19, M.glass);       // 中庭が見える
 wallZ(-30, 22, 24.0); transomZ(-30, 24.0, 25.8); wallZ(-30, 25.8, 29.6);   /* 2026-11-15 東階段の入口（上り口の側だけ。ほかの階段と同じく、上の段の下は壁） */
-nameplate('2-3', 12.45, -30.4, Math.PI / 2);
+nameplate('2-2', 12.45, -30.4, Math.PI / 2);
 const rearClassProxy=plane(1.0,2.0,M.door,13.25,1.0,-29.875,0);rearClassProxy.visible=false;
 schoolDoorFrame('z',-30,11.4,12.9,{style:'slider',track:-1.46,depth:.146});
 schoolDoorSkin(scene,'2-3 rear parked left',1.479,2,0,[10.69,0,-29.854],'slide',1);
@@ -3582,7 +3582,7 @@ windowWallZ(-8, 1.5, 11.4, M.frosted);
 transomZ(-8, 11.4, 12.6);
 windowWallZ(-8, 12.6, 13.5, M.frosted);
 windowWallZ(-8, 13.5, 19, M.glass);
-nameplate('2-2', 12.3, -7.6, Math.PI / 2);
+nameplate('2-1', 12.3, -7.6, Math.PI / 2);
 
 // ── 放送室（廊下Bの突き当たり）
 wallX(26, -33, -32.6, { noWaist: true });
@@ -20553,7 +20553,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.47';
+const VERSION = '1.0.48';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
