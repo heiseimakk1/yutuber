@@ -4459,7 +4459,7 @@ box(0.26, 0.05, 7.8, M.concrete, -9.73, 0.975, -13);
   for (const [x, z, st, zn] of [[2.5, -35.4, 'off'], [9.5, -35.4, 'flicker', 'ART'], [2.5, -38.4, 'off'], [9.5, -38.4, 'off'], [18.5, -35.4, 'off'], [24.5, -35.4, 'off'], [18.5, -38.4, 'flicker', 'SCI'], [24.5, -38.4, 'off']]) fixture(x, z, true, st, zn ? [zn] : undefined);
   /* 理科室の流し（ほかの部屋の洗面台）と、黒板の前の教卓（ほかの教室の教卓） */
   { const pb = box(0.5, 0.85, 0.45, M.porcelain, 26.9, 0.425, -33.38, { col: true }); prop('Washbasin', scene, 26.9, LH, -33.35, Math.PI, [pb]); }   /* 2026-11-17 窓ぎわを歩けるよう、北の壁ぞいへ */
-  prop('Lectern', scene, 17.35, LH, -36.7, Math.PI / 2, [box(0.6, 0.78, 1.4, M.wood, 17.35, 0.39, -36.7, { col: true, cast: true })], [1.17, .855, 1.07]);
+  /* 2026-12-20 本人の指示：理科室の黒板の前の大きな実験台の手前にあった教卓はなくす */
   nameplate('美術室', 1.0, -32.6, Math.PI / 2); nameplate('美術室', 12.0, -32.6, Math.PI / 2); nameplate('理科室', 15.7, -32.6, Math.PI / 2); nameplate('理科室', 22.45, -32.6, Math.PI / 2);
   /* 2026-11-15 入れない2階（渡り廊下の上）は、南の端（2階の廊下の東の壁）も北の端（新しい棟の廊下の南の壁）もシャッターで閉まっている（調べられない） */
   // Keep the legacy explicit texture-sequence draw count; no new gameplay randomness.
@@ -7303,6 +7303,14 @@ const CBGM = { src: null, g: null, t0: 0, lock: 0, BPM: 130, OFF: 0.09, HEART: 1
 function runOver() { return ['over', 'end', 'ending'].includes(world.state); }
 function chaseAudioStop() { try { if (CBGM.src) { try { CBGM.src.stop(); } catch (e) { } } if (CBGM.g) { try { CBGM.g.gain.cancelScheduledValues(0); CBGM.g.gain.value = 0; CBGM.g.disconnect(); } catch (e) { } } CBGM.src = null; CBGM.g = null; CBGM.lock = 0;
     if (HEART.g) { try { HEART.g.gain.cancelScheduledValues(0); HEART.g.gain.value = 0; } catch (e) { } } HEART.next = 0; HEART.k = 0; } catch (e) { } }
+/* 2026-12-20 本人の指示：追われている間は、明かり（スマホのライト・懐中電灯）が不規則にチカチカする。k を明るさに掛ける（1＝ふつう） */
+const CHFLK = { k: 1, next: 0, left: 0, lvl: 1, burst: 0,
+  upd(dt, on) {
+    if (!on) { this.k = Math.min(1, this.k + dt * 6); this.next = 0.3 + Math.random() * 0.6; this.left = 0; this.burst = 0; return; }
+    if (this.left > 0) { this.left -= dt; this.k = this.lvl; if (this.left <= 0) { this.k = 1; if (this.burst > 0) { this.burst--; this.next = 0.03 + Math.random() * 0.09; } else this.next = 0.3 + Math.random() * Math.random() * 2.4; } return; }
+    this.next -= dt; this.k = 1;
+    if (this.next <= 0) { this.left = 0.025 + Math.random() * 0.11; this.lvl = Math.random() < 0.55 ? Math.random() * 0.12 : 0.25 + Math.random() * 0.35; if (!this.burst && Math.random() < 0.3) this.burst = 1 + (Math.random() * 3 | 0); }
+  } };
 function cbgmUpdate(dt) {
   const U = postMat.uniforms;
   if (CH.state === 'off') CBGM.selfSeen = false;   // 追跡ごとに一度だけ、インカメラに映った瞬間の効果音
@@ -7311,6 +7319,7 @@ function cbgmUpdate(dt) {
   const mCh = typeof MANN !== 'undefined' && MANN.ready && ['spot', 'windup', 'dash', 'skid', 'hunt'].includes(MANN.st) && !player.hidden;   /* 2026-11-18 内田くんに追われている時も、同じ追跡の曲と心臓の音 */
   CBGM.mCh = mCh;
   const want = world.state === 'play' && !CAP.on ? (CH.state === 'chase' || spCh || uCh || mCh ? 1 : CH.state !== 'off' ? 0.35 : 0) : 0;
+  CHFLK.upd(dt, want >= 1);
   // 見つかると速く上がり、外れるとゆっくり下がる
   CBGM.lock = want > CBGM.lock ? Math.min(want, CBGM.lock + dt / 0.5) : Math.max(want, CBGM.lock - dt / (want > 0 ? 2.5 : 4));
   if (A.ctx && hasSfx('chase_bgm')) {
@@ -17833,7 +17842,7 @@ function tick(now) {
   }
   for (const fx2 of allFixtures) { if (fx2.jig > 0) { fx2.jig -= dt; fx2.cover.position.y = -0.07 + Math.sin(fx2.jig * 90) * 0.006; } }
   // スマホのライト（一瞬弱まる演出）
-  if (!world.dark) { flashDip = Math.max(0, flashDip - dt); flash.intensity = (RED.on ? 0.75 : 1) * (SP.wrap && SP.wrap.visible && (SP.st === 'drop' || SP.st === 'latch' || SP.st === 'peel') ? clamp(camera.position.distanceTo(SP.wrap.position) / 2.4, 0.12, 1) : 1) * (woman.root.visible && woman.opacity > 0.5 ? clamp(camera.position.distanceTo(headWorld(woman, V())) / 2.2, 0.2, 1) : 1) * (MD.ph === 'face' ? 9 : CAP.on ? LIT.int * clamp(CAP.dist / 1.6, 0.1, 1) : flashDip > 0 ? 3 : player.hidden ? 1.2 : LIT.int) * (GOLDLIT && !CAP.on && MD.ph !== 'face' ? 1.35 : 1) * (world.jyK > 0 || world.ptK > 0 ? 1 - 0.8 * Math.max(world.jyK || 0, world.ptK || 0) : 1); /* 顔が白飛びしないように。じゆうちょうをのぞいている間は弱める */ }
+  if (!world.dark) { flashDip = Math.max(0, flashDip - dt); flash.intensity = (RED.on ? 0.75 : 1) * (SP.wrap && SP.wrap.visible && (SP.st === 'drop' || SP.st === 'latch' || SP.st === 'peel') ? clamp(camera.position.distanceTo(SP.wrap.position) / 2.4, 0.12, 1) : 1) * (woman.root.visible && woman.opacity > 0.5 ? clamp(camera.position.distanceTo(headWorld(woman, V())) / 2.2, 0.2, 1) : 1) * (MD.ph === 'face' ? 9 : CAP.on ? LIT.int * clamp(CAP.dist / 1.6, 0.1, 1) : flashDip > 0 ? 3 : player.hidden ? 1.2 : LIT.int) * (GOLDLIT && !CAP.on && MD.ph !== 'face' ? 1.35 : 1) * (world.jyK > 0 || world.ptK > 0 ? 1 - 0.8 * Math.max(world.jyK || 0, world.ptK || 0) : 1) * (MD.ph === 'face' ? 1 : CHFLK.k); /* 顔が白飛びしないように。じゆうちょうをのぞいている間は弱める */ }
   updateStalls(dt); TDOOR.update(dt);
   updateInteractions();
   DIM.update(dt); applyLights(dt); FL.update(dt); STAIRBLINK.update(dt);
@@ -20257,7 +20266,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.39';
+const VERSION = '1.0.40';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -23218,7 +23227,46 @@ const SCIRM = {
       this.jarP = V(15.76, Y + 1.02, -33.9); }
     /* 顕微鏡（教卓の上）・フクロウの剥製（標本棚の上） */
     { const g = WB.g(25.98, Y + 0.86, -39.1, -Math.PI / 2);   /* 2026-11-17 流しの上に浮いていたので、流しの横の天板の上へ（実験台の流しは天板の北側にある） */   /* 2026-11-17 教卓の流しと重なっていたので、何も置いていない実験台の上へ */ WB.bx(g, 0.14, 0.02, 0.18, 0x22252a, 0, 0.01, 0); WB.bx(g, 0.04, 0.24, 0.04, 0x22252a, 0, 0.13, -0.06, 0.25); WB.cy(g, 0.022, 0.022, 0.14, 0x22252a, 0, 0.27, 0.0, 10, 0.45); WB.bx(g, 0.1, 0.01, 0.1, 0x8a8e90, 0, 0.08, 0.03); this.scopeP = V(25.98, Y + 1.06, -39.1); }
-    { const g = WB.g(19.6, Y + 1.8, -33.35); WB.cy(g, 0.012, 0.012, 0.06, wood, 0, 0.03, 0, 6); WB.sp(g, 0.11, 0x6a5038, 0, 0.16, 0).scale.set(0.9, 1.2, 0.9); const h = new THREE.Group(); h.position.set(0, 0.32, 0); g.add(h); WB.sp(h, 0.085, 0x7a5a40, 0, 0, 0); for (const s of [-1, 1]) { WB.sp(h, 0.026, 0xd8a020, s * 0.035, 0.01, 0.07); WB.sp(h, 0.012, 0x050505, s * 0.035, 0.01, 0.092); WB.bx(h, 0.02, 0.05, 0.02, 0x5a4030, s * 0.05, 0.08, 0.02, 0, 0, s * 0.4); } WB.bx(h, 0.015, 0.025, 0.02, 0x3a3020, 0, -0.02, 0.085); h.rotation.y = Math.PI; this.owlH = h; this.owlP = V(19.6, Y + 2.12, -33.35); }
+    { /* 2026-12-20 本人の指示：フクロウの剥製の作りを上げる（台・止まり木・羽の模様・顔の皿・耳の羽・ガラスの目・爪）。顔は部屋の中（-z）へ向く */
+      const g = WB.g(19.6, Y + 1.8, -33.35);
+      const fx = (w, h, fn) => { const c = document.createElement('canvas'); c.width = w; c.height = h; fn(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+      const R = (a, b) => a + Math.random() * (b - a);
+      const back = fx(128, 128, (x, w, h) => { x.fillStyle = '#5b4330'; x.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { const px = R(0, w), py = R(0, h), s = R(3, 7); x.fillStyle = `rgba(${R(30, 60) | 0},${R(22, 40) | 0},${R(14, 26) | 0},.55)`; x.beginPath(); x.moveTo(px - s, py - s * .5); x.lineTo(px, py + s * .6); x.lineTo(px + s, py - s * .5); x.lineTo(px, py); x.fill(); if (i % 3 === 0) { x.fillStyle = 'rgba(200,170,120,.5)'; x.fillRect(px - 1, py - 1, 2, 2); } } });
+      const belly = fx(128, 128, (x, w, h) => { x.fillStyle = '#a3845c'; x.fillRect(0, 0, w, h); for (let y = 4; y < h; y += 9) for (let k = 0; k < 7; k++) { const px = R(0, w); x.strokeStyle = 'rgba(60,40,24,.7)'; x.lineWidth = R(1.2, 2.4); x.beginPath(); x.moveTo(px - R(4, 8), y + R(-2, 2)); x.quadraticCurveTo(px, y + 3, px + R(4, 8), y + R(-2, 2)); x.stroke(); } x.fillStyle = 'rgba(70,46,26,.6)'; for (let i = 0; i < 18; i++) x.fillRect(R(0, w), R(0, h), 1.5, R(6, 12)); });
+      const wingT = fx(128, 128, (x, w, h) => { x.fillStyle = '#4a3626'; x.fillRect(0, 0, w, h); for (let r = 0; r < 6; r++) for (let k = 0; k < 6; k++) { x.fillStyle = 'rgba(214,186,138,.75)'; x.beginPath(); x.ellipse(k * 22 + (r % 2) * 11 + 6, r * 22 + 10, 4, 2.5, 0, 0, 7); x.fill(); } x.strokeStyle = 'rgba(25,16,10,.6)'; for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(0, i * 15 + 8); x.lineTo(w, i * 15 + 2); x.stroke(); } });
+      const disc = fx(64, 64, (x, w, h) => { const gr = x.createRadialGradient(32, 32, 4, 32, 32, 32); gr.addColorStop(0, '#2a1c12'); gr.addColorStop(.35, '#c8945a'); gr.addColorStop(.85, '#a8743f'); gr.addColorStop(1, '#2b1d12'); x.fillStyle = gr; x.fillRect(0, 0, w, h); x.strokeStyle = 'rgba(60,36,18,.55)'; for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; x.beginPath(); x.moveTo(32 + Math.cos(t) * 9, 32 + Math.sin(t) * 9); x.lineTo(32 + Math.cos(t) * 30, 32 + Math.sin(t) * 30); x.stroke(); } });
+      const M = (o) => new THREE.MeshLambertMaterial(o);
+      const add = (p, geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
+      /* 台（ニス塗りの板）と止まり木 */
+      add(g, new THREE.BoxGeometry(0.24, 0.028, 0.16), M({ color: 0x3a2516 }), 0, 0.014, 0);
+      add(g, new THREE.BoxGeometry(0.2, 0.012, 0.13), M({ color: 0x4c3220 }), 0, 0.034, 0);
+      const br = M({ color: 0x5a4632 }); const st = add(g, new THREE.CylinderGeometry(0.018, 0.024, 0.07, 8), br, 0.03, 0.075, 0.01); st.rotation.z = -0.25;
+      const perch = add(g, new THREE.CylinderGeometry(0.017, 0.02, 0.2, 8), br, 0, 0.11, 0); perch.rotation.z = Math.PI / 2 + 0.06;
+      const bw = M({ map: back }), bl = M({ map: belly }), wg = M({ map: wingT });
+      /* 胴（たまご形）・胸・尾 */
+      const prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push(new THREE.Vector2(Math.max(0.001, Math.sin(Math.PI * Math.pow(t, 0.85)) * 0.082 * (1 - 0.25 * t)), t * 0.23)); }
+      const body = add(g, new THREE.LatheGeometry(prof, 16), bw, 0, 0.115, 0); body.scale.set(1, 1, 0.86);
+      const chest = add(g, new THREE.SphereGeometry(0.072, 14, 12), bl, 0, 0.2, -0.026); chest.scale.set(0.78, 1.18, 0.62);
+      const tail = add(g, new THREE.BoxGeometry(0.07, 0.07, 0.012), wg, 0, 0.1, 0.06); tail.rotation.x = 0.55;
+      /* たたんだ翼 */
+      for (const s of [-1, 1]) { const w = add(g, new THREE.SphereGeometry(0.06, 12, 10), wg, s * 0.062, 0.2, 0.012); w.scale.set(0.38, 1.55, 0.95); w.rotation.set(-0.18, 0, s * 0.12); }
+      /* 足：止まり木をつかむ爪 */
+      const claw = M({ color: 0x1e1a16 }), leg = M({ color: 0x9a8058 });
+      for (const s of [-1, 1]) { add(g, new THREE.CylinderGeometry(0.011, 0.013, 0.03, 6), leg, s * 0.028, 0.128, -0.008); for (const a of [-0.5, 0, 0.5]) { const c = add(g, new THREE.ConeGeometry(0.0045, 0.028, 5), claw, s * 0.028 + Math.sin(a) * 0.012, 0.112, -0.012 - Math.cos(a) * 0.006); c.rotation.set(-2.2, a, 0); } }
+      /* 頭（顔は +z に作り、いつものとおり半回転させて部屋の中へ向ける） */
+      const h = new THREE.Group(); h.position.set(0, 0.335, -0.008); g.add(h);
+      const hd = add(h, new THREE.SphereGeometry(0.07, 16, 14), bw, 0, 0, 0); hd.scale.set(1.08, 0.92, 0.95);
+      const dm = M({ map: disc });
+      for (const s of [-1, 1]) {
+        const d = add(h, new THREE.CircleGeometry(0.036, 20), dm, s * 0.031, 0.004, 0.058); d.rotation.y = s * 0.32;
+        const eye = add(h, new THREE.SphereGeometry(0.016, 14, 12), new THREE.MeshPhongMaterial({ color: 0xe09a18, emissive: 0x2a1400, specular: 0xffffff, shininess: 90 }), s * 0.03, 0.007, 0.062); eye.scale.z = 0.6;
+        const pu = add(h, new THREE.SphereGeometry(0.0085, 10, 8), new THREE.MeshPhongMaterial({ color: 0x050403, specular: 0xffffff, shininess: 120 }), s * 0.03, 0.007, 0.0715); pu.scale.z = 0.4;
+        const brow = add(h, new THREE.BoxGeometry(0.04, 0.008, 0.012), M({ color: 0x2a1c12 }), s * 0.026, 0.03, 0.06); brow.rotation.z = -s * 0.38;
+        const tuft = add(h, new THREE.ConeGeometry(0.014, 0.06, 6), bw, s * 0.047, 0.07, 0.008); tuft.rotation.set(-0.15, 0, -s * 0.35);
+      }
+      const beak = add(h, new THREE.ConeGeometry(0.009, 0.026, 6), M({ color: 0x2e2a26 }), 0, -0.012, 0.072); beak.rotation.x = Math.PI + 0.5;
+      h.rotation.y = Math.PI; this.owlH = h; this.owlP = V(19.6, Y + 2.16, -33.35);
+      g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.receiveShadow = false; } }); }
   },
   /* 予備バッテリー：実験台の引き出し・薬品棚（80%の周で1個） */
   /* 2026-11-20 骸骨が崩れ落ちる：骨の形は1つのかたまりなので、小さなマスごとに分けて、マスごとに床へ落とす（骨がばらけて見える）。頭とあごは転がる */
@@ -23868,7 +23916,7 @@ const ROOMDECO = {
         g.fillStyle = 'rgba(235,235,225,.85)'; g.font = 'bold 30px sans-serif'; g.fillText('静物デッサン', 26, 46); g.font = '18px sans-serif'; g.fillText('モチーフ：りんご・びん・布', 30, 82); g.fillText('影をよく見て', 250, 110); g.fillStyle = 'rgba(235,235,225,.5)'; g.fillText('11/15', 300, 30); }), 3.6, 1.6, -33.11, S);
       b.material.transparent=false; }
     /* 掲示物：作品展のポスター・絵の具の色の表・生徒の版画 */
-    poster(0.5, 0.7, 100, 140, (g, W, H) => { g.fillStyle = '#c8402a'; g.fillRect(0, 0, W, 40); g.fillStyle = '#fff'; g.font = 'bold 20px sans-serif'; g.textAlign = 'center'; g.fillText('作品展', 50, 28); g.fillStyle = '#333'; g.font = '11px sans-serif'; g.fillText('11月20日〜', 50, 60); g.fillText('体育館にて', 50, 78); g.fillStyle = '#5a7ac8'; g.beginPath(); g.arc(50, 112, 18, 0, 7); g.fill(); g.textAlign = 'left'; }, 8.3, 1.5, -33.11, S);
+    /* 2026-12-20 本人の指示：「作品展 11月20日〜 体育館にて」のポスターはなくす */
     poster(0.7, 0.45, 140, 90, (g, W, H) => { title(g, W, '絵の具の色', 12); const C = ['#c82020', '#e87a20', '#e8c820', '#40a040', '#2060c0', '#6040a0', '#8a5a3a', '#202020', '#f0f0f0', '#e890a8']; C.forEach((c, i) => { g.fillStyle = c; g.fillRect(10 + (i % 5) * 25, 30 + Math.floor(i / 5) * 28, 20, 20); }); }, 10.0, 1.9, -33.11, S);
     for (let i = 0; i < 4; i++) poster(0.26, 0.34, 52, 68, (g, W, H) => { g.fillStyle = '#e8e4d8'; g.fillRect(0, 0, W, H); g.fillStyle = '#1a1a1a'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(10 + ((k * 13 + i * 7) % 34), 12 + ((k * 17 + i * 5) % 44), 5 + (k % 3) * 3, 3 + (k % 2) * 4, k, 0, 7); g.fill(); } }, 6.05 + i * 0.36, 2.15, -33.11, S);
     /* 作品を入れた棚（北の窓の下・西の隅） */
@@ -23903,8 +23951,15 @@ const NWX = {
   build() {
     if (this.built) return; this.built = true;
     /* 理科室の前の扉：内側から机・椅子・実験用の箱を積んでふさいである（開かない・壊せない） */
-    const g = WB.g(16.7, LH, -33.85, 0); for (const [x, ry] of [[-0.45, 0.1], [0.45, -0.12]]) { WB.desk(g, x, 0.0, ry); WB.chair(g, x, 0.1, ry + 0.3, true).position.y = 0.76; }
-    WB.desk(g, 0.0, -0.05, 0.25).position.y = 1.15; for (const [x, y, c] of [[-0.55, 0.0, 0x5a6a7a], [0.6, 0.0, 0x7a6a50]]) WB.bx(g, 0.5, 0.36, 0.4, c, x, y + 0.18, 0.35, 0, rnd(-0.3, 0.3));   /* 2026-11-17 上に積んだ青い箱・白い箱はなくした */
+    /* 2026-12-20 本人の指示：浮いて見えるので、教室と同じ新しい机・椅子で、下の机の天板に上の机の脚が乗るように積み直す */
+    const g = WB.g(16.7, LH, -33.85, 0), pieces = [];
+    const sdesk = (x, z, ry, y = 0) => { const d = WB.desk(g, x, z, ry); d.position.y = y; pieces.push(['StudentDesk', d]); return d; };
+    const schair = (x, z, ry, y = 0, flip = false) => { const c = WB.chair(g, x, z, ry, flip); c.position.y = y; const q = c.children[0]; pieces.push(['StudentChair', q]); return q; };
+    sdesk(-0.36, 0.03, 0.02); sdesk(0.36, 0.035, -0.018);
+    sdesk(0.0, 0.035, 0.03, 0.742); schair(0.0, -0.06, 0.06, 1.484, true).position.y = 0.4445;
+    schair(0.02, 0.3, Math.PI + 0.15);   // 手前に1脚（両わきの箱のあいだ）
+    schoolFurnitureBatch(g, pieces);
+    for (const [x, y, c] of [[-0.55, 0.0, 0x5a6a7a], [0.6, 0.0, 0x7a6a50]]) WB.bx(g, 0.5, 0.36, 0.4, c, x, y + 0.18, 0.35, 0, rnd(-0.3, 0.3));   /* 2026-11-17 上に積んだ青い箱・白い箱はなくした */
     WB.bake(g); WB.col(15.95, 17.45, -34.35, -33.15, false);
   },
   stag() { return world.t < (world.staggerUntil || 0) ? 0.45 : 1; },
@@ -29784,7 +29839,7 @@ addEventListener('keydown',e=>{
 Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might be good footage beyond here.', '壊す方法を探ってもいいかもしれない。': 'Maybe I should look for a way to break through.', 'タップで進む': 'Tap to continue', 'クリックで進む': 'Click to continue' });
 { const P0=PAD.press.bind(PAD);PAD.press=function(a){const o=heldStory();if(o){dismissStory(o);return;}return P0(a);}; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
@@ -32328,7 +32383,7 @@ const TORCH = {
   /* 109番：光（照らす向き・広がり・距離）に入っていれば、気づくまでの時間を短く */
   k(p) { try { if (!p || !this.L || !(this.L.intensity > 0)) return 1; const cp = camera.position, d = cp.distanceTo(p); if (d > this.CFG.hitDist) return 1; const f = camFwd(), v = p.clone().sub(cp).normalize(); return f.angleTo(v) <= this.CFG.angle * 1.3 ? this.CFG.detK : 1; } catch (e) { return 1; } },
   update() { this.init(); const on = HAND.item === 'torch' && HAND.tOn && !HAND.hiding() && !world.dark && (world.state === 'play' || world.state === 'paused');
-    this.L.intensity = on ? this.CFG.int : 0; if (this.lens) this.lens.material.color.setHex(on ? 0xfff6d8 : 0x55534c); },
+    const fk = on ? CHFLK.k : 1; this.L.intensity = on ? this.CFG.int * fk : 0; if (this.lens) this.lens.material.color.setHex(on && fk > 0.5 ? 0xfff6d8 : 0x55534c); },
 };
 TORCH.init();
 ITEM.defs.torch = { name: '懐中電灯', desc: '前方を明るく照らせるが、怪異に気づかれる危険性も高まる。', size: 0.2, act: '使う' };
