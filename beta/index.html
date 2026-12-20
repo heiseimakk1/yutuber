@@ -20586,7 +20586,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.54';
+const VERSION = '1.0.55';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -33115,7 +33115,7 @@ window.KSH = (() => {
       this.web = []; for (let i = 0; i < 26; i++) this.web.push([R(), R(), R(), R(), R()]);
     },
     ovSet(kind, a = 0, b = 0) {
-      this.ovInit(); const key = kind + '|' + a.toFixed(2) + '|' + b.toFixed(2); this.ov.visible = !!kind && a > 0.001; if (!this.ov.visible || key === this.ovKey) return; this.ovKey = key;
+      this.ovInit(); const key = kind + '|' + a.toFixed(2) + '|' + b.toFixed(2); this.ov.visible = !!kind && a > 0.001; if (this.ov.visible) this.ov.material.opacity = kind === 'white' ? Math.min(1, a) : 1; if (!this.ov.visible || key === this.ovKey) return; this.ovKey = key;
       const x = this.ox, W = 270, H = 480; x.clearRect(0, 0, W, H);
       if (kind === 'hair') {   // a：覆う量 b：真ん中の隙間
         for (const [u, v, w, z] of this.hair) { if (u > a) continue; let px = v * W; const g = b * W * 0.55 * (1 - Math.abs(v - 0.5) * 1.2); px += px < W / 2 ? -g : g;
@@ -33135,6 +33135,7 @@ window.KSH = (() => {
         for (let y = H * 0.82; y >= H * 0.18; y -= 12) x.lineTo(cx + g * Math.sin((y - H * 0.18) / (H * 0.64) * 3.14) + (y % 24 ? 3 : -3) * b, y); x.fill();
         x.strokeStyle = `rgba(30,18,16,${a})`; x.lineWidth = 2.2; for (let y = H * 0.2; y < H * 0.8; y += 16) { const sg = g * Math.sin((y - H * 0.18) / (H * 0.64) * 3.14); x.beginPath(); x.moveTo(cx - sg - 9, y - 5); x.lineTo(cx + sg + 9, y + 5); x.stroke(); }
         if (b > 0.45) { const e = (b - 0.45) / 0.55, ey = H * 0.47; x.fillStyle = `rgba(225,220,205,${e})`; x.beginPath(); x.ellipse(cx, ey, 12 * e + 2, 8, 0, 0, 6.28); x.fill(); x.fillStyle = `rgba(0,0,0,${e})`; x.beginPath(); x.arc(cx + 2, ey, 4.5, 0, 6.28); x.fill(); }
+      } else if (kind === 'white') { x.fillStyle = 'rgba(255,248,235,1)'; x.fillRect(0, 0, W, H);
       } else if (kind === 'black') { x.fillStyle = '#000'; x.fillRect(0, 0, W, H);
       } else if (kind === 'finger') {   // a：伸び（0〜1）b：0＝四隅から（クモ女）／1＝下から白い手（ナカヨシ）
         const F = b ? [[-0.03, 0.74, -0.12, 0], [-0.03, 0.8, -0.05, 0.08], [-0.03, 0.86, 0.02, 0.16], [-0.03, 0.92, 0.1, 0.24], [1.03, 0.83, 3.3, 0.3]] : [[-0.02, -0.02, 0.85, 0], [1.02, -0.02, 2.3, 0.18], [1.02, 1.02, -2.4, 0.36], [-0.02, 1.02, -0.75, 0.54]];
@@ -33152,8 +33153,11 @@ window.KSH = (() => {
     /* ---------- 怪異ごとの置き方 ---------- */
     M: {
       woman: {
-        show(a) { if (a) { if (!WD.borrowed) WD.borrow(); world.mannRun = false; sgSetOpacity(1); sgEmissive(K.who === 'naka' ? 0x4a1010 : 0x3a2424); sgPlay('Walk', 0); } else { SG.ovYaw = SG.ovPitch = SG.ovRoll = 0; if (WD.borrowed) WD.release(true); sgSetOpacity(0); SG.root.rotation.z = 0; } },
-        at(p, o = {}) { SG.root.rotation.x = 0; SG.root.rotation.z = o.flip ? Math.PI : 0; sgPlaceHead(p); SG.root.updateMatrixWorld(true); SG.ovRoll = o.roll || 0; SG.ovYaw = o.yaw || 0; SG.ovPitch = o.pitch || 0; },
+        show(a) { const nk = K.who === 'naka';
+          if (a) { if (!WD.borrowed) WD.borrow(); world.mannRun = false; sgSetOpacity(1); sgEmissive(0x3a2424); sgPlay('Walk', 0); if (nk) { K.phan0 = { on: PHAN.on, run: world.phanRun, mode: PHAN.mode, tk: PHAN.tintK }; PHAN.on = true; world.phanRun = true; PHAN.mode = 'idle'; PHAN.tintK = 1; SP.st = 'preyed'; } }
+          else { K.jaw(0); SG.ovYaw = SG.ovPitch = SG.ovRoll = 0; if (WD.borrowed) WD.release(true); sgSetOpacity(0); SG.root.rotation.z = 0;
+            if (nk && K.phan0) { const o = K.phan0; K.phan0 = null; try { PHAN.partsOff(); } catch (e) { } PHAN.on = o.on; world.phanRun = o.run; PHAN.mode = o.mode; PHAN.tintK = o.tk; PHAN.tk = 0; try { postMat.uniforms.tint.value.set(1, 1, 1); } catch (e) { } SP.wrap.visible = false; SP.st = 'none'; MANN.setOp(0); if (SG.bones.Head && PHAN.h0) SG.bones.Head.position.copy(PHAN.h0); } } },
+        at(p, o = {}) { SG.root.rotation.x = 0; SG.root.rotation.z = o.flip ? Math.PI : 0; sgPlaceHead(p); if (o.spin) { SG.root.rotation.y += o.spin; SG.root.updateMatrixWorld(true); const h = sgHead(V()); SG.root.position.add(p.clone().sub(h)); } SG.root.updateMatrixWorld(true); SG.ovRoll = o.roll || 0; SG.ovYaw = o.yaw || 0; SG.ovPitch = o.pitch || 0; },
         head() { return sgHead(V()); }, vis(a) { sgSetOpacity(a ? 1 : 0); },
       },
       spider: {
@@ -33178,18 +33182,26 @@ window.KSH = (() => {
       },
     },
     HY: Math.PI, MCY: -0.45,   // 般若の顔が体のどちら側にあるか（確かめてから決める）
+    JAW: [0.55, 0, 0],
+    jaw(k) { const jb = SG.bones && SG.bones.Jaw; if (!jb) return; if (!this.jq) { if (k <= 0) return; this.jq = jb.quaternion.clone(); } jb.quaternion.copy(this.jq); if (k > 0) jb.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.JAW[0] * k, this.JAW[1] * k, this.JAW[2] * k))); },
     once(k) { if (this.f[k]) return false; this.f[k] = 1; return true; },
     sfx(id, o) { try { return playSfx(id, o); } catch (e) { return null; } },
     sting() { if (!this.once('sting')) return; try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); world.vhs = Math.max(world.vhs, 0.7); postMat.uniforms.tear.value = 0.35; },
     model() { return this.who === 'naka' ? 'woman' : this.who === 'noh' || this.who === 'hannya' ? 'urah' : this.who; },
     face(d, x = 0, y = 0, o = {}) { const m = this.model(); if (m === 'woman' && !o.flip) y += 0.04 - 0.24 * d * NEAR_K;   /* 逆さ女の捕獲と同じ：近いほど下げて、鼻のあたりを画面の中心に */ const p = this.pt(d, x, y, o.base || 0); if (m === 'urah') this.M.urah.at(p, this.side, o); else this.M[m].at(p, o); },
     /* ---------- 再生 ---------- */
+    /* カットの切り替え先：その階の廊下のまっすぐな所（怪異が壁にめり込まない） */
+    SPOTS: [[0, -15.5, 0], [0, -21.5, Math.PI], [0, -12.5, 0]],
+    spot() { const lv = player.lv | 0, c = this.SPOTS.map(s => [s, Math.hypot(player.x - s[0], player.z - s[1])]).sort((a, b) => a[1] - b[1]); const s = c[c.length > 1 && c[0][1] < 1 ? 1 : 0][0]; return { x: s[0], z: s[1], yaw: s[2], lv }; },
     start(who, pat) {
       if (this.on) this.stop(true); if (world.state !== 'play') return;
       const P = this.P[who + pat]; if (!P) return;
       this.on = true; this.who = who; this.pat = pat; this.P1 = P; this.t = -0.8; this.f = {}; this.side = who === 'hannya' ? 'hannya' : 'noh';
-      this.yaw0 = player.yaw; this.pitch0 = 0; this.dy = this.dp = this.dr = 0; this.extraYaw = 0; this.trem = 1; this.hold = 0; this.tr = { y: 0, p: 0, r: 0, ty: 0, tp: 0, tr: 0, n: 0 };
-      this.cam = { y: player.yaw, p: player.pitch }; world.capture = 0.0001; $('#hud').classList.add('off');
+      this.yaw0 = player.yaw; this.pitch0 = 0; this.dy = this.dp = this.dr = 0; this.extraYaw = 0; this.trem = 1; this.panic = P.panic ?? 1; this.hold = 0; this.fl = 1; this.flT = 0;
+      this.tr = { y: 0, p: 0, r: 0, ty: 0, tp: 0, tr: 0, n: 0 }; this.sj = { y: 0, p: 0, r: 0, vy: 0, vp: 0, vr: 0, n: 0.2 }; this.lu = { x: 0, y: 0, r: 0, tx: 0, ty: 0, tr: 0, n: 0 }; this.pj = V();
+      this.home = { x: player.x, z: player.z, lv: player.lv, y: player.y, yaw: player.yaw };
+      if (this.model() === 'woman' && !this.jq && SG.bones && SG.bones.Jaw) this.jq = SG.bones.Jaw.quaternion.clone();   // 顎の元の向き（口を開く動きの前に取る）
+      world.capture = 0.0001; $('#hud').classList.add('off');
       this.gain0 = A.ctx ? A.master.gain.value : 1;
       this.M[this.model()].show(true); this.face(1.9, 0, -0.05); if (P.pre) P.pre.call(this);
     },
@@ -33197,37 +33209,60 @@ window.KSH = (() => {
       if (!this.on) return; this.on = false; const U = postMat.uniforms; U.black.value = 0; U.stat.value = 0; U.tear.value = 0; focus.override = null;
       try { this.M[this.model()].show(false); } catch (e) { } this.ovSet('', 0);
       if (A.ctx) { const c = A.ctx.currentTime; A.master.gain.cancelScheduledValues(c); A.master.gain.setValueAtTime(this.gain0 || 1, c + 0.02); }
-      world.capture = 0; world.vhs = 0.2; $('#hud').classList.remove('off'); look.yaw = this.yaw0 + (this.extraYaw || 0); look.pitch = 0;
+      const h = this.home; if (h) { player.x = h.x; player.z = h.z; player.lv = h.lv; player.y = h.y; look.yaw = player.yaw = h.yaw; } look.pitch = 0;
+      world.capture = 0; world.vhs = 0.2; $('#hud').classList.remove('off');
     },
     mute(on, sec = 0.02) { if (!A.ctx) return; const c = A.ctx.currentTime, g = A.master.gain; g.cancelScheduledValues(c); g.setValueAtTime(g.value, c); g.linearRampToValueAtTime(on ? (typeof on === 'number' ? on : 0) : this.gain0, c + sec); },
+    /* カットの瞬間：場所を切り替え、派手な音と声 */
+    doCut() {
+      const s = this.spot(), dx = s.x - player.x, dz = s.z - player.z, dy = s.lv * LH - (player.y || 0);
+      player.x = s.x; player.z = s.z; player.lv = s.lv; player.y = s.lv * LH; camera.position.x += dx; camera.position.z += dz; camera.position.y += dy; camera.updateMatrixWorld(true);
+      this.yaw0 = s.yaw; const U = postMat.uniforms; U.stat.value = 0.9; U.tear.value = 0.6; world.vhs = 1; PAD.hit(1);
+      const P = this.P1; if (P.cutSfx) P.cutSfx.call(this); else this.cutSfx();
+    },
+    cutSfx() { const m = this.who; try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); this.sfx('kehai_whoosh', { ear: 0, gain: 0.9 });
+      if (m === 'woman') wdScream(0, 1, 2.2);
+      else if (m === 'naka') { wdScream(0, 1, 2); this.sfx('laugh_possessed', { ear: 0, gain: 0.8 }); }
+      else if (m === 'spider') { this.sfx('capture_scream', { ear: 0, gain: 0.9 }); this.sfx('sp_hiss', { ear: 0, gain: 1 }); }
+      else if (m === 'mann') { wdScream(0, 1.15, 2.4, 0.6); this.sfx('psycho_scream', { ear: 0, gain: 0.55, rate: 0.48, lowpass: 1200, dur: 2.4 }); }
+      else URAH.scream(this.side, true); },
+    /* 顔を素早く不規則に動かす（参考動画のように、ガクガクと迫る）。amp：幅 rate：速さ */
+    lurch(dt, amp, rate = 1) { const L = this.lu; L.n -= dt; if (L.n <= 0) { L.n = rnd(0.05, 0.11) / rate; L.tx = rnd(-1, 1) * amp; L.ty = rnd(-1, 1) * amp * 0.7; L.tr = rnd(-1, 1) * amp * 3; } const r = 1 - Math.exp(-dt * 30); L.x += (L.tx - L.x) * r; L.y += (L.ty - L.y) * r; L.r += (L.tr - L.r) * r; return L; },
     update(dt) {
       if (!this.on) return; if (world.state !== 'play') { this.stop(true); return; }
-      this.t += dt; const t = this.t, U = postMat.uniforms, P = this.P1;
+      this.t += dt; const t = this.t, U = postMat.uniforms, P = this.P1, CUT = 0.12;
       if (this.hold > 0) { this.hold -= dt; this.applyCam(); this.ovFollow(); return; }   // コマ落ち：すべて止まる
       /* 捕まる前：正面から迫ってくる */
       if (t < 0) { const k = clamp((t + 0.8) / 0.8, 0, 1); if (!P.noPre) this.face(lerp(1.9, 1.05, k), 0, -0.03); this.dy = 0; this.applyCam(); return; }
-      if (this.once('hit')) { SND.hit(); PAD.hit(1); try { playSfx('capture_dropout', { gain: 0.3 }); } catch (e) { } world.vhs = 0.6; }
-      /* ① 右へ弾かれる → ② 左へ振り戻す（勢い優先） */
+      if (this.once('hit')) { SND.hit(); PAD.hit(1); world.vhs = 0.6; }
+      /* ① 右へ弾かれる（光が壁をなめて白く飛ぶ）→ ブレの最中にカット → 同じ向きの流れのまま、別の場所で顔の前に止まる → 小さく振り戻す */
       if (!P.noSwing) {
-        if (t < 0.14) { const k = eOut(t / 0.14); this.dy = -1.25 * k; this.dr = -0.13 * k; this.dp = 0.05 * k; U.tear.value = 0.25; }
-        else if (t < 0.42) { const k = ease((t - 0.14) / 0.28); this.dy = lerp(-1.25, 0.07, k); this.dr = lerp(-0.13, 0.05, k); this.dp = lerp(0.05, -0.01, k); U.tear.value = 0.18 * (1 - k); }
-        else if (t < 0.62) { const k = ease((t - 0.42) / 0.2); this.dy = lerp(0.07, 0, k); this.dr = lerp(0.05, 0, k); this.dp = lerp(-0.01, 0, k); }
+        if (t < CUT) { const k = t / CUT; this.dy = -0.95 * k * k; this.dr = -0.12 * k; this.dp = 0.04 * k; U.tear.value = 0.15 + 0.35 * k; this.ovSet('white', 0.55 * k * k); }
+        else if (t < 0.3) { const k = eOut((t - CUT) / (0.3 - CUT)); this.dy = lerp(0.8, -0.1, k); this.dr = lerp(0.1, -0.04, k); this.dp = lerp(-0.03, 0.01, k); U.tear.value = 0.4 * (1 - k); if (!P.ovKeep) this.ovSet('white', 0.5 * (1 - k) * (1 - k)); }
+        else if (t < 0.42) { const k = ease((t - 0.3) / 0.12); this.dy = lerp(-0.1, 0, k); this.dr = lerp(-0.04, 0, k); this.dp = lerp(0.01, 0, k); }
         else { this.dy = 0; this.dr = 0; this.dp = 0; }
-        if (t > 0.08 && t < 0.3) this.M[this.model()].vis(false);   // 画面の外にいる間に、目の前へ
+      } else if (t < CUT) { U.tear.value = 0.4; }
+      if (t >= CUT && this.once('cut0')) this.doCut();
+      if (t > 0.06 && t < CUT) this.M[this.model()].vis(false);
+      /* ③ スマホを持つ手：あわてて震える（小刻みの震え＋不規則にガクッとぶれる＋ライトがそれる） */
+      if (t >= CUT) {
+        const T = this.tr, pk = this.panic; T.n -= dt; if (T.n <= 0) { T.n = rnd(0.025, 0.08); const A2 = 0.009 * this.trem + 0.007 * pk; T.ty = rnd(-1, 1) * A2; T.tp = rnd(-1, 1) * A2 * 0.8; T.tr = rnd(-1, 1) * A2 * 1.6; }
+        const r = 1 - Math.exp(-dt * 32); T.y += (T.ty - T.y) * r; T.p += (T.tp - T.p) * r; T.r += (T.tr - T.r) * r;
+        const S = this.sj; S.n -= dt; if (S.n <= 0 && pk > 0) { S.n = rnd(0.14, 0.42) / Math.max(0.5, pk); S.vy += rnd(-1, 1) * 1.7 * pk; S.vp += rnd(-1, 1) * 1.2 * pk; S.vr += rnd(-1, 1) * 2.2 * pk; }
+        for (let left = Math.min(dt, 0.1); left > 1e-4; left -= 0.008) { const h = Math.min(0.008, left); for (const a of ['y', 'p', 'r']) { const v = 'v' + a; S[v] += (-260 * S[a] - 20 * S[v]) * h; S[a] += S[v] * h; } }
+        const j = 0.012 * pk; this.pj.lerp(V(rnd(-j, j), rnd(-j, j), rnd(-j, j) * 0.5), 1 - Math.exp(-dt * 25));
+        this.flT -= dt; if (this.flT <= 0) { const dip = Math.random() < 0.35 * pk; this.fl = dip ? rnd(0.05, 0.3) : 1; this.flT = dip ? rnd(0.06, 0.18) : rnd(0.15, 0.5); }
       }
-      /* ③ 手の震え（顔が見えたあとずっと。小さく、不規則に） */
-      const T = this.tr; if (t > 0.42) { T.n -= dt; if (T.n <= 0) { T.n = rnd(0.035, 0.14); const A2 = 0.011 * this.trem; T.ty = rnd(-1, 1) * A2; T.tp = rnd(-1, 1) * A2 * 0.8; T.tr = rnd(-1, 1) * A2 * 0.9; } const r = 1 - Math.exp(-dt * 28); T.y += (T.ty - T.y) * r; T.p += (T.tp - T.p) * r; T.r += (T.tr - T.r) * r; }
-      if (t > 0.45) U.tear.value = Math.max(0, U.tear.value - dt * 1.5);
+      if (t > 0.42) U.tear.value = Math.max(0, U.tear.value - dt * 1.5);
+      if (t > CUT + 0.05) U.stat.value = Math.max(0, U.stat.value - dt * 6);
       if (P.step) P.step.call(this, t, dt);
-      /* 顔が画面に入った瞬間に、びっくり音（案によっては自分で鳴らす） */
-      if (!P.noSting && t > 0.3 && !this.f.sting) { try { const n = this.M[this.model()].head().project(camera); if (n.z < 1 && Math.abs(n.x) < 0.9 && Math.abs(n.y) < 0.9) this.sting(); } catch (e) { } }
       const end = P.end || 2.8;
       if (t > end - 0.2 && t < end) { U.tear.value = 0.7; U.stat.value = Math.random() < 0.4 ? 0.8 : 0; }
       if (t >= end && this.once('cut')) { U.black.value = 1; U.stat.value = 0; U.tear.value = 0; this.M[this.model()].vis(false); this.ovSet('', 0); this.mute(true); }
       if (t >= end + 1.1) { this.stop(); return; }
       this.applyCam(); this.ovFollow();
     },
-    applyCam() { const T = this.tr, y = this.yaw0 + this.extraYaw + this.dy + T.y, p = this.pitch0 + this.dp + T.p, r = this.dr + T.r; player.yaw = look.yaw = y; player.pitch = look.pitch = p; camera.rotation.set(p, y, r); camera.updateMatrixWorld(true); },
+    applyCam() { const T = this.tr, S = this.sj, y = this.yaw0 + this.extraYaw + this.dy + T.y + S.y * 0.6, p = this.pitch0 + this.dp + T.p + S.p * 0.6, r = this.dr + T.r + S.r * 0.5; player.yaw = look.yaw = y; player.pitch = look.pitch = p; camera.rotation.set(p, y, r); camera.position.add(this.pj); camera.updateMatrixWorld(true); try { flash.intensity *= this.fl; } catch (e) { } },
     P: {},
   };
   /* =========================================================
@@ -33239,103 +33274,102 @@ window.KSH = (() => {
     if (t < 1.15) { this.M.woman.vis(false); if (t > 0.45 && this.once('hush')) { hush(1.4, 0.02, 0.05); this.mute(0.25, 0.3); } return; }
     this.M.woman.vis(true); if (this.once('down')) { this.mute(false, 0.4); this.sfx('drop_air', { ear: 0, gain: 0.7 }); }
     const k = ease(clamp((t - 1.15) / 0.75, 0, 1)); this.face(0.6, 0, lerp(0.62, 0.0, k), { flip: true });
-    if (t > 1.75) this.sting(); if (t > 1.95 && this.once('mo')) { sgPlay('Scare_MouthOpen', 0.05); wdScream(0, 1, 1.6); }
+    if (t > 1.75) this.sting(); if (t > 1.95 && this.once('mo')) wdScream(0, 1, 1.6); this.jaw(t > 1.95 ? ease(clamp((t - 1.95) / 0.12, 0, 1)) : 0);
     if (t > 2.05) this.ovSet('hair', clamp((t - 2.05) / 0.5, 0, 1), 0);
   } };
-  P.womanB = { noSting: true, end: 2.8, step(t) {   // 髪の中：画面いっぱいの髪 → 隙間から目 → 口が裂ける
-    if (t < 0.3) return; this.M.woman.vis(true); const k = clamp((t - 0.5) / 1.1, 0, 1); this.face(lerp(0.62, 0.5, k), 0, 0.02, { roll: Math.sin(t * 3) * 0.05 });
-    this.ovSet('hair', 1, t < 0.5 ? 0 : 0.42 * ease(k)); if (t > 0.42) this.sting();
-    if (t > 0.9 && this.once('br')) this.sfx('throat_rasp', { ear: 0, gain: 0.6 });
-    if (t > 1.6 && this.once('mo')) { sgPlay('Scare_MouthOpen', 0.05); wdScream(0, 1, 1.6); this.ovSet('hair', 1, 0.6); }
+  P.womanB = { end: 2.5, panic: 1.2, step(t, dt) {   // 髪の中：髪がばっと開いて、顔がガクガク高速で迫る → 口が裂ける
+    if (t < 0.12) return; this.M.woman.vis(true); const k = ease(clamp((t - 0.35) / 0.55, 0, 1)), L = this.lurch(dt, 0.05 + 0.04 * k, 1.4);
+    this.face(lerp(0.7, 0.5, k) + L.y * 0.6, L.x, 0.02 + L.y * 0.4, { roll: L.r * 0.5 });
+    this.ovSet('hair', 1, t < 0.3 ? 0 : 0.6 * eOut(clamp((t - 0.3) / 0.22, 0, 1)));
+    if (t > 0.32 && this.once('op')) { this.sfx('kehai_whoosh', { ear: 0, gain: 0.7, rate: 1.4 }); this.sfx('throat_rasp', { ear: 0, gain: 0.7 }); }
+    if (t > 0.75 && this.once('mo')) wdScream(0, 1, 1.6);
+    this.jaw(t > 0.75 ? ease(clamp((t - 0.75) / 0.12, 0, 1)) * (0.85 + 0.15 * Math.sin(t * 40)) : 0);   // 顎は縦に開く（以前の動きは横に裂けて見えた）
   } };
   P.womanC = { end: 2.9, step(t) {   // 覗き込み：首をかしげてスマホの画面を覗き込む → 笑い声 → コマ落ち
-    if (t < 0.3) return; this.M.woman.vis(true); const k = ease(clamp((t - 0.55) / 1.1, 0, 1));
+    if (t < 0.12) return; this.M.woman.vis(true); const k = ease(clamp((t - 0.55) / 1.1, 0, 1));
     this.face(lerp(0.66, 0.48, k), lerp(0.04, 0, k), lerp(0.0, -0.05, k), { roll: 0.55 * k, pitch: 0.18 * k }); this.dp = -0.03 * k;
     if (t > 1.0 && this.once('lf')) this.sfx('laugh_close', { ear: 0, gain: 0.9 });
     if (t > 1.5 && t < 2.6 && Math.random() < dt2(this) * 6) { this.hold = rnd(0.08, 0.2); postMat.uniforms.stat.value = 0.35; world.vhs = 0.8; SND.glitch(0.05); } else if (t > 1.5) postMat.uniforms.stat.value = 0;
   } };
   /* ── クモ女 ── */
-  P.spiderA = { end: 2.7, step(t) {   // 指が先：四隅から長い指 → スマホをつかんで、ぐいっと引き寄せる
-    if (t < 0.3) return; this.M.spider.vis(true); if (this.once('sp')) spPlay('DropSpread', 0.05);
-    const pull = ease(clamp((t - 1.2) / 0.16, 0, 1)); this.face(lerp(1.5, 0.82, pull), 0, 0);
-    this.ovSet('finger', clamp((t - 0.45) / 0.75, 0, 1) + pull * 0.15, 0); if (t > 0.6 && this.once('fs')) this.sfx('spider_steps', { ear: 0, gain: 0.6 });
-    if (t > 1.2 && this.once('pull')) { this.sfx('sp_hiss', { ear: 0, gain: 1 }); spPlay('FaceLatch', 0.05); }
-    if (t > 1.2 && t < 1.4) this.dp = 0.06 * Math.sin((t - 1.2) / 0.2 * 3.14);
-    if (t > 1.36 && this.once('hit')) { this.sfx('latch_hit', { ear: 0, gain: 1 }); this.sfx('throat_rasp', { ear: 0, gain: 0.9, delay: 0.06, dur: 0.9 }); focus.override = 0.4; this.trem = 1.8; }
+  P.spiderA = { end: 2.7, panic: 1.6, step(t, dt) {   // 指が先：四隅から長い指 → スマホをつかんで、ぐいっと引き寄せる。頭は虫のように小刻みにカクッカクッと回る
+    if (t < 0.12) return; this.M.spider.vis(true); if (this.once('sp')) spPlay('DropSpread', 0.05);
+    const pull = ease(clamp((t - 1.05) / 0.16, 0, 1)); this.hr = this.hr || 0; this.hrN = (this.hrN || 0) - dt;
+    if (this.hrN <= 0) { this.hrN = rnd(0.06, 0.16); this.hr = clamp(this.hr + rnd(-0.45, 0.45), -0.7, 0.7); if (Math.random() < 0.5) this.sfx('rap_ka', { ear: rnd(-0.3, 0.3), gain: 0.35, rate: rnd(1.6, 2.2) }); }
+    this.face(lerp(1.5, 0.82, pull), 0, 0, { roll: this.hr });
+    this.ovSet('finger', clamp((t - 0.25) / 0.65, 0, 1) + pull * 0.15, 0); if (t > 0.4 && this.once('fs')) this.sfx('spider_steps', { ear: 0, gain: 0.7 });
+    if (t > 1.05 && this.once('pull')) { this.sfx('sp_hiss', { ear: 0, gain: 1 }); spPlay('FaceLatch', 0.05); this.sj.vp += 3; }
+    if (t > 1.2 && this.once('hit')) { this.sfx('latch_hit', { ear: 0, gain: 1 }); this.sfx('throat_rasp', { ear: 0, gain: 0.9, delay: 0.06, dur: 0.9 }); focus.override = 0.4; this.panic = 2.2; }
   } };
   P.spiderB = { end: 2.8, step(t) {   // 真上から：天井から逆さに、首だけで顔が落ちてくる
-    if (t < 0.3) return; this.M.spider.vis(true); if (this.once('sp')) spPlay('HangListen', 0);
+    if (t < 0.12) return; this.M.spider.vis(true); if (this.once('sp')) spPlay('HangListen', 0);
     const k = ease(clamp((t - 0.6) / 0.8, 0, 1)), k2 = ease(clamp((t - 1.5) / 0.5, 0, 1));
     this.face(lerp(1.25, 0.88, k2), 0, lerp(0.55, 0.0, k), { flip: true, roll: Math.sin(t * 2.2) * 0.12 * (1 - k2) }); this.dp = 0.06 * (1 - k);
     if (t > 1.45 && this.once('hs')) this.sfx('sp_hiss', { ear: 0, gain: 1 });
   } };
   P.spiderC = { noSting: true, end: 2.9, step(t) {   // 糸：画面に糸が張られて引っ張られる → 奥の暗闇で目が光る → 迫る
-    if (t < 0.3) return; this.M.spider.vis(t > 0.7); const st = [3.4, 3.4, 2.6, 1.9, 1.3, 0.88], i = clamp(Math.floor((t - 0.7) / 0.38), 0, st.length - 1);
+    if (t < 0.12) return; this.M.spider.vis(t > 0.7); const st = [3.4, 3.4, 2.6, 1.9, 1.3, 0.88], i = clamp(Math.floor((t - 0.7) / 0.38), 0, st.length - 1);
     this.face(st[i], 0, -0.02); this.ovSet('web', 0.6 * clamp((t - 0.42) / 1.4, 0.08, 1), clamp((t - 0.9) / 0.6, 0, 1) * (t < 2.2 ? 1 : 0.3));
     if (t > 0.42) this.sting();
     const j = Math.floor((t - 0.5) / 0.38); if (j >= 0 && this.once('jk' + j)) { this.jk = 0.16; this.sfx('rap_ka', { ear: 0, gain: 0.5, rate: 0.7 }); }
     if (this.jk > 0) { this.jk -= dt2(this); this.dp = Math.min(0, this.dp) - 0.12 * dt2(this); } this.dp = Math.max(this.dp, -0.12);
   } };
   /* ── 人体模型 ── */
-  P.mannA = { end: 3.0, step(t) {   // 中身：うつむいたまま、胸の中のパーツが1つずつ床へ落ちる → 顔を上げて、心臓をこちらへ差し出す
-    if (t < 0.3) return; this.M.mann.vis(true); const up = ease(clamp((t - 1.75) / 0.2, 0, 1)), k = ease(clamp((t - 1.85) / 0.55, 0, 1));
-    this.face(lerp(0.85, 0.6, k), 0, -0.02, { tilt: lerp(0.32, 0, up) });
-    const B = MANN.bones, fy = (player.lv ? LH : 0) + 0.04;
-    if (!this.org) { this.org = {}; for (const n of ['part_stomach', 'part_liver', 'part_colon', 'part_small_intestine', 'part_heart']) if (B[n]) this.org[n] = { p: B[n].position.clone() }; this.f.orgRestore = 1; }
-    const fall = [['part_stomach', 0.75], ['part_liver', 1.05], ['part_colon', 1.3], ['part_small_intestine', 1.5]];
-    for (const [n, t0] of fall) { const b = B[n], o = this.org[n]; if (!b || t < t0) continue;
-      if (!o.w) { b.parent.updateMatrixWorld(true); o.w = b.getWorldPosition(V()); }
-      const tt = t - t0, w = o.w.clone(); w.y = Math.max(fy, o.w.y - 4.9 * tt * tt); b.position.copy(b.parent.worldToLocal(w));
-      if (w.y <= fy && this.once('dp' + n)) this.sfx(n === 'part_liver' || n === 'part_colon' ? 'wet_impact' : 'drop_book', { pos: w, gain: 0.9, rate: rnd(0.8, 1) }); }
-    const h = B.part_heart; if (h && t > 1.85) { const o = this.org.part_heart; if (!o.w) { h.parent.updateMatrixWorld(true); o.w = h.getWorldPosition(V()); } const w = o.w.clone().lerp(this.pt(0.38, 0.03, -0.1), k); h.position.copy(h.parent.worldToLocal(w)); }
-    this.M.mann.bone('UpperR', lerp(0, -1.3, k), 0, 0.25); this.M.mann.bone('ForeR', lerp(0, -0.25, k), 0, 0);
-    if (t > 1.75 && this.once('rt')) { this.sfx('mann_rattle', { ear: 0, gain: 0.9 }); wdScream(0, 1.1, 1.8, 0.6); this.f.sting = 0; this.sting(); }
-    if (t > 2.1 && this.once('hb')) this.sfx('heartbeat', { ear: 0, gain: 1.1 });
+  P.mannA = { end: 2.9, panic: 1.5, step(t, dt) {   // 目の前に顔 → 頭がカクカク高速で回る → ガクッとこちらを向いて止まる → ヘッドバンギングで迫る。両手でスマホをつかまれている
+    if (t < 0.12) return; this.M.mann.vis(true); const B = this.M.mann.bone.bind(this.M.mann);
+    B('UpperL', -1.5 + Math.sin(t * 31) * 0.05, 0, -0.42); B('UpperR', -1.5 + Math.sin(t * 27) * 0.05, 0, 0.42); B('ForeL', -0.5, 0, 0); B('ForeR', -0.5, 0, 0);
+    let hy = 0, hp = 0, d = 0.5;
+    if (t < 0.85) { hy = Math.floor((t - 0.12) / 0.045) * 0.95; if (Math.floor((t - 0.12) / 0.045) !== this.hs) { this.hs = Math.floor((t - 0.12) / 0.045); if (this.hs % 2) this.sfx('rap_ka', { ear: 0, gain: 0.5, rate: rnd(0.8, 1.1) }); } }
+    else if (t < 1.15) { const k = clamp((t - 0.85) / 0.06, 0, 1); hp = lerp(0.45, 0.12, k); if (this.once('gk')) { this.sfx('bone_break1', { ear: 0, gain: 0.9 }); this.sj.vp += 4; } }
+    else { const ph = (t - 1.15) * 5.5, bang = Math.floor(ph), fr = ph - bang; hp = fr < 0.35 ? lerp(-0.35, 0.55, fr / 0.35) : lerp(0.55, -0.35, (fr - 0.35) / 0.65); d = Math.max(0.3, 0.5 - bang * 0.04 - (fr < 0.35 ? 0.05 * fr / 0.35 : 0.05 * (1 - (fr - 0.35) / 0.65)));
+      if (bang !== this.bg) { this.bg = bang; this.sfx('mann_rattle', { ear: 0, gain: 0.8, dur: 0.22 }); this.sj.vp += 1.6; } }
+    B('Head', hp, hy, 0); this.face(d, 0, 0.0);
   } };
   P.mannB = { noSting: false, end: 2.55, step(t) {   // だるまさんがころんだ：固まっている → まばたきのたびに近づく
-    if (t < 0.3) return; this.M.mann.vis(true); const bl = [0.95, 1.4, 1.82, 2.2], ds = [1.3, 0.95, 0.7, 0.5, 0.32]; let i = 0; for (const b of bl) if (t > b + 0.09) i++;
+    if (t < 0.12) return; this.M.mann.vis(true); const bl = [0.95, 1.4, 1.82, 2.2], ds = [1.3, 0.95, 0.7, 0.5, 0.32]; let i = 0; for (const b of bl) if (t > b + 0.09) i++;
     const blink = bl.some(b => t > b && t < b + 0.09); this.ovSet(blink ? 'black' : '', 1);
     if (this.fi !== i) { this.fi = i; this.hr = [rnd(-0.35, 0.35), rnd(-0.5, 0.5), rnd(-0.3, 0.3)]; if (i) this.sfx('mann_rattle', { ear: 0, gain: 0.35 + i * 0.12, dur: 0.25 }); if (i === 4) { wdScream(0, 1.1, 1.4, 0.6); this.sting2 = 1; } }
     this.face(ds[i], 0, 0); this.M.mann.bone('Head', this.hr[0], this.hr[1], this.hr[2]);
     if (t > 0.9 && this.once('hb')) this.sfx('heartbeat', { ear: 0, gain: 0.9 });
   } };
   P.mannC = { end: 2.8, step(t) {   // 半分の顔：筋肉側の顔がレンズに張り付き、目玉だけが追ってくる
-    if (t < 0.3) return; this.M.mann.vis(true); this.face(0.34, -0.05, 0.0, { yaw: this.MCY });
+    if (t < 0.12) return; this.M.mann.vis(true); this.face(0.34, -0.05, 0.0, { yaw: this.MCY });
     const T = this.tr; this.M.mann.bone('Head', -T.p * 6, -T.y * 9 + Math.sin(t * 7) * 0.05, 0);
     if (t > 0.6 && this.once('br')) this.sfx('throat_rasp', { ear: 0, gain: 1, rate: 0.7 }); if (t > 1.4 && this.once('br2')) this.sfx('throat_rasp', { ear: 0, gain: 1.1, rate: 0.6 });
     if (t > 0.9 && this.once('hb')) this.sfx('heartbeat', { ear: 0, gain: 0.8 });
   } };
   /* ── オフタリサマ（前から＝能面） ── */
   P.nohA = { end: 2.55, step(t) {   // 面がずれる：ずれ落ちても、下にまた同じ面 → 素顔が見えそうな所で切れる
-    if (t < 0.3) return; this.M.urah.vis(true); const b = URAH.bones.KoOmote, rp = URAH.rp.KoOmote; if (b && rp) b.position.copy(rp);
+    if (t < 0.12) return; this.M.urah.vis(true); const b = URAH.bones.KoOmote, rp = URAH.rp.KoOmote; if (b && rp) b.position.copy(rp);
     this.face(0.85, 0, 0.02); URAH.root.updateMatrixWorld(true);
     const segs = [[0.6, 1.2], [1.3, 1.85], [1.95, 2.5]]; let off = 0, rl = 0; for (const [a, z] of segs) if (t > a && t < z) { const e = ease((t - a) / (z - a)); off = e * 0.2; rl = e * 0.25; }
     if (b && rp) { const w = b.getWorldPosition(V()); w.y -= off; b.position.copy(b.parent.worldToLocal(w)); b.rotation.z = rl; }
     for (const [i, z] of [[0, 1.2], [1, 1.85]]) if (t > z && this.once('rs' + i)) { postMat.uniforms.stat.value = 0.6; setTimeout(() => postMat.uniforms.stat.value = 0, 70); SND.glitch(0.08); this.sfx('rap_kotsun', { ear: 0, gain: 0.7 }); }
   } };
-  P.nohB = { end: 2.6, step(t) {   // 無音：音が消え、震えだけ → 少しずつ傾いて、笑って見える角度で止まる → 音が戻ると同時に暗転
-    if (t < 0.3) return; this.M.urah.vis(true); const k = ease(clamp((t - 0.8) / 1.2, 0, 1)); this.face(lerp(0.85, 0.75, k), 0, 0.02, { roll: 0.34 * k });
-    if (t > 0.55 && this.once('m')) { this.mute(0.03, 0.5); hush(3, 0.012, 0.3); }
-    if (t > 2.38 && this.once('back')) { this.mute(false, 0.03); URAH.scream('noh', true); }
+  P.nohB = { end: 2.75, panic: 1.3, cutSfx() { try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); }, step(t, dt) {   // 無音：びっくり音のあと血の気が引くように音が消え、震えだけ → 傾いて、笑って見える角度で止まる → 叫び声と同時に迫って暗転
+    if (t < 0.12) return; this.M.urah.vis(true); const k = ease(clamp((t - 0.9) / 1.1, 0, 1)), lu = t > 2.3 ? ease(clamp((t - 2.3) / 0.12, 0, 1)) : 0;
+    this.face(lerp(0.85, 0.78, k) - lu * 0.3, 0, 0.02, { roll: 0.34 * k });
+    if (t > 0.6 && this.once('m')) { this.mute(0.02, 0.6); hush(3, 0.012, 0.6); }
+    if (t > 2.3 && this.once('back')) { this.mute(false, 0.02); URAH.scream('noh', true); this.sfx('jump_a', { ear: 0, gain: 1 }); this.panic = 2.2; this.sj.vp += 3; }
   } };
   P.nohC = { end: 2.8, step(t) {   // 囁き：口は動いていないのに、声だけが耳元へ近づく
-    if (t < 0.3) return; this.M.urah.vis(true); const k = ease(clamp((t - 0.6) / 1.9, 0, 1)); this.face(lerp(0.95, 0.68, k), 0, 0.02);
+    if (t < 0.12) return; this.M.urah.vis(true); const k = ease(clamp((t - 0.6) / 1.9, 0, 1)); this.face(lerp(0.95, 0.68, k), 0, 0.02);
     if (t > 0.5 && this.once('h')) { hush(3, 0.02, 0.3); this.mute(0.6, 0.4); }
     const W = [[0.7, 'kn_mi', -0.9], [0.95, 'kn_tsu', -0.7], [1.2, 'kn_ke', -0.5], [1.45, 'kn_ta', -0.3], [1.9, 'kn_mi', 0.9], [2.1, 'kn_tsu', 0.8], [2.3, 'kn_ke', 0.6], [2.5, 'kn_ta', 0.2]];
     for (const [tt, id, e] of W) if (t > tt && this.once(id + tt)) this.sfx(id, { ear: e, gain: 0.35 + (tt - 0.7) * 0.4, rate: 0.82, lowpass: 2600, highpass: 300 });
     if (t > 2.55 && this.once('sc')) URAH.scream('noh', true);
   } };
   /* ── オフタリサマ（後ろから＝般若） ── */
-  P.hannyaA = { noSting: true, end: 2.75, step(t) {   // 背中合わせ：戻した先に能面 → 体ごとぐるっと回される → 真後ろで般若が口を開けている
-    if (t < 0.3) return; this.M.urah.vis(true);
-    if (t < 1.15) { this.side = 'noh'; this.face(0.85, 0, 0.02); if (t > 0.42) this.sting(); return; }
-    const k = ease(clamp((t - 1.0) / 0.35, 0, 1)); this.extraYaw = Math.PI * k; this.dr = Math.sin(k * 3.14) * 0.25; postMat.uniforms.tear.value = k < 1 ? 0.3 : postMat.uniforms.tear.value;
-    if (t > 1.15) { this.side = 'hannya'; this.face(0.72, 0, -0.02, { base: Math.PI }); URAH.mouthSet(clamp(0.6 + (t - 1.3) * 1.2, 0, 1.6)); }
-    if (t > 1.35 && this.once('h')) { this.f.sting = 0; this.sting(); URAH.once('Hannya_GrabBite', 1); URAH.scream('hannya', true); }
-    if (t > 1.05 && this.once('w')) this.sfx('kehai_whoosh', { ear: 0, gain: 0.9 });
+  P.hannyaA = { end: 2.75, panic: 1.6, step(t, dt) {   // 背中合わせ：目の前に能面 → 体ごとぐるっと回される → 真後ろで般若が口を開けている（ずっと、あわてた手ブレ）
+    if (t < 0.12) return; this.M.urah.vis(true);
+    if (t < 1.0) { this.side = 'noh'; const L = this.lurch(dt, 0.025, 1); this.face(0.85 + L.y, L.x, 0.02, { roll: L.r * 0.3 }); return; }
+    const k = ease(clamp((t - 0.95) / 0.35, 0, 1)); this.extraYaw = Math.PI * k; this.dr = Math.sin(k * 3.14) * 0.3; postMat.uniforms.tear.value = k < 1 ? 0.35 : postMat.uniforms.tear.value;
+    if (t > 1.12) { this.side = 'hannya'; const L = this.lurch(dt, 0.04, 1.3); this.face(0.72 - ease(clamp((t - 1.3) / 0.8, 0, 1)) * 0.15 + L.y, L.x, -0.02, { base: Math.PI, roll: L.r * 0.3 }); URAH.mouthSet(clamp(0.6 + (t - 1.3) * 1.2, 0, 1.6)); }
+    if (t > 1.3 && this.once('h')) { this.f.sting = 0; this.sting(); URAH.once('Hannya_GrabBite', 1); URAH.scream('hannya', true); this.panic = 2.3; this.sj.vy += 3; }
+    if (t > 0.98 && this.once('w')) this.sfx('kehai_whoosh', { ear: 0, gain: 0.9 });
   } };
   P.hannyaB = { end: 2.55, step(t) {   // 噛みつき：口が画面いっぱい → 歯がレンズに当たる → ひび
-    if (t < 0.3) return; this.M.urah.vis(true); const k = ease(clamp((t - 0.55) / 0.65, 0, 1)); this.face(lerp(0.8, 0.5, k), 0, -0.03);
+    if (t < 0.12) return; this.M.urah.vis(true); const k = ease(clamp((t - 0.55) / 0.65, 0, 1)); this.face(lerp(0.8, 0.5, k), 0, -0.03);
     URAH.mouthSet(clamp(0.5 + (t - 0.45) * 1.4, 0, 1.6)); if (t > 0.5 && this.once('gb')) { URAH.once('Hannya_GrabBite', 1); URAH.scream('hannya', true); }
     if (t > 1.22 && this.once('cr')) { this.sfx('bone_break1', { ear: 0, gain: 1 }); this.sfx('vase_break', { ear: 0, gain: 0.5, rate: 1.3 }); this.trem = 2.2; this.dp = 0.04; postMat.uniforms.tear.value = 0.6; }
     if (t > 1.22) this.ovSet('crack', clamp((t - 1.22) / 0.08, 0, 1), 0);
@@ -33349,31 +33383,32 @@ window.KSH = (() => {
     for (const [i, tt] of [[0, 0.4], [1, 1.0], [2, 1.55]]) if (t > tt && this.once('br' + i)) this.sfx('throat_rasp', { ear: 0.75, gain: 0.7 + i * 0.15, rate: 0.75 });
     if (t > 1.98 && this.once('sc')) { URAH.scream('hannya', true); URAH.mouthSet(1.4); }
   } };
-  /* ── ナカヨシ（継ぎ接ぎ） ── */
-  P.nakaA = { end: 2.8, step(t) {   // 縫い目：縫い目がほどけて、中から別の目がのぞく
-    if (t < 0.3) return; this.M.woman.vis(true); this.face(0.55, 0, 0.0); const k = clamp((t - 0.9) / 0.9, 0, 1);
-    this.ovSet('seam', clamp((t - 0.45) / 0.3, 0, 1), ease(k)); if (t > 0.9 && t < 1.8 && Math.random() < 0.12) this.sfx('rap_ka', { ear: 0, gain: 0.25, rate: rnd(1.3, 1.8) });
-    if (t > 1.85 && this.once('mo')) { sgPlay('Scare_MouthOpen', 0.05); this.sfx('laugh_possessed', { ear: 0, gain: 0.9 }); }
+  /* ── ナカヨシ（継ぎ接ぎ）：逆さ女の体に、クモ女の顔と人体模型の手足・頭（ゲーム中と同じ組み立て） ── */
+  P.nakaA = { end: 2.7, panic: 1.5, step(t, dt) {   // 二つの顔：クモ女の顔と逆さ女の顔が、代わる代わるガクッと迫ってくる
+    if (t < 0.12) return; this.M.woman.vis(true); const n = Math.floor((t - 0.12) / 0.38), L = this.lurch(dt, 0.04, 1.3);
+    if (n !== this.na) { this.na = n; if (n > 0) { this.sfx(n % 2 ? 'laugh_possessed' : 'sp_hiss', { ear: n % 2 ? -0.4 : 0.4, gain: 0.8 }); this.sj.vy += 2; } }
+    const sx = n % 2 ? 0.1 : -0.06, sy = n % 2 ? -0.12 : 0.06; this.face(Math.max(0.5, 0.78 - n * 0.04), sx + L.x, sy + L.y, { roll: L.r * 0.4 });
+    if (t > 2.1 && this.once('mo')) { sgPlay('Scare_MouthOpen', 0); wdScream(0, 1, 1.2); }
   } };
-  P.nakaB = { end: 2.5, step(t) {   // 手をつなぐ：下から手が伸びて、スマホを持つ手を握る → 震えがぴたりと止まる → 引っ張られる
-    if (t < 0.3) return; this.M.woman.vis(true); const k = ease(clamp((t - 1.75) / 0.25, 0, 1)); this.face(lerp(0.62, 0.47, k), 0, 0);
-    this.ovSet('finger', clamp((t - 0.55) / 0.5, 0, 1), 1); if (t > 1.05) this.trem = 0;
-    if (t > 1.05 && this.once('h')) { hush(1.2, 0.012, 0.05); this.mute(0.04, 0.05); }
-    if (t > 1.75 && this.once('y')) { this.mute(false, 0.02); this.trem = 2; sgPlay('Scare_MouthOpen', 0.05); wdScream(0, 1, 1.4); }
-    if (t > 1.75) this.dp = -0.1 * k;
+  P.nakaB = { end: 2.5, panic: 1.4, step(t, dt) {   // 手をつなぐ：手がスマホを持つ手を握る → 震えがぴたりと止まる → 引っ張られる
+    if (t < 0.12) return; this.M.woman.vis(true); const k = ease(clamp((t - 1.65) / 0.25, 0, 1)); this.face(lerp(0.78, 0.55, k), 0, 0);
+    this.ovSet('finger', clamp((t - 0.35) / 0.5, 0, 1), 1); if (t > 0.95 && t < 1.65) { this.trem = 0; this.panic = 0; this.sj.y = this.sj.p = this.sj.r = this.sj.vy = this.sj.vp = this.sj.vr = 0; this.fl = 1; }
+    if (t > 0.95 && this.once('h')) { hush(1.2, 0.012, 0.05); this.mute(0.04, 0.05); }
+    if (t > 1.65 && this.once('y')) { this.mute(false, 0.02); this.trem = 2; this.panic = 2.2; this.sj.vp -= 4; sgPlay('Scare_MouthOpen', 0); wdScream(0, 1, 1.4); }
+    if (t > 1.65) this.dp = -0.12 * k;
   } };
-  P.nakaC = { end: 2.8, step(t) {   // 友だち紹介：目の前の顔が横へずれると、後ろにも同じ顔
-    if (t < 0.3) return; this.M.woman.vis(true);
-    const seq = [[0.3, 0.95, 0, 0], [0.95, 1.25, 0, 0.42], [1.25, 1.3, -0.42, -0.42], [1.3, 1.6, -0.42, 0], [1.6, 1.85, 0, 0], [1.85, 2.1, 0, -0.42], [2.1, 2.15, 0.42, 0.42], [2.15, 2.4, 0.42, 0], [2.4, 3, 0, 0]];
-    let x = 0, d = 0.62; for (const [a, b, x0, x1] of seq) if (t >= a && t < b) x = lerp(x0, x1, ease((t - a) / (b - a)));
-    if (t > 1.6) d = 0.5; this.face(d, x * 0.55, 0, { yaw: x * 0.6 });
-    for (const tt of [1.25, 2.1]) if (t > tt && this.once('j' + tt)) { postMat.uniforms.stat.value = 0.5; setTimeout(() => postMat.uniforms.stat.value = 0, 60); this.sfx('laugh_possessed', { ear: tt < 2 ? -0.7 : 0.7, gain: 0.7 }); }
-    if (t > 2.4 && this.once('mo')) { sgPlay('Scare_MouthOpen', 0.05); wdScream(0, 1, 1.2); }
+  P.nakaC = { end: 2.8, panic: 1.3, step(t, dt) {   // 背中の顔：カクカク回って背中を向ける（背中にも人体模型の顔）→ ガクッと正面に戻って迫る
+    if (t < 0.12) return; this.M.woman.vis(true); let yw = 0;
+    if (t > 0.6 && t < 1.5) yw = Math.min(Math.PI, Math.floor((t - 0.6) / 0.07) * 0.42); else if (t >= 1.5 && t < 1.9) yw = Math.PI; else if (t >= 1.9) yw = 0;
+    if (t > 1.9 && this.once('bk')) { this.sfx('bone_break2', { ear: 0, gain: 0.9 }); wdScream(0, 1, 1.4); this.sj.vp += 3; this.panic = 2; }
+    if (t > 0.6 && t < 1.5 && Math.floor((t - 0.6) / 0.07) !== this.ns) { this.ns = Math.floor((t - 0.6) / 0.07); this.sfx('rap_ka', { ear: 0, gain: 0.4, rate: rnd(0.9, 1.3) }); }
+    const L = this.lurch(dt, 0.03, 1); this.face(t < 1.9 ? 0.85 : 0.6, L.x, L.y, { spin: yw, roll: L.r * 0.3 });
   } };
   function dt2(k) { return k._dt || 0.016; }
   { const u0 = K.update.bind(K); K.update = function (dt) { this._dt = dt; return u0(dt); }; }
   /* 怪異のふだんの動きを、再生中だけ止める（動きのアニメだけ進める） */
   { const u = URAH.update.bind(URAH); URAH.update = function (dt) { if (K.on && K.model() === 'urah') { if (this.mixer) this.mixer.update(dt); for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].scale.setScalar(0.001); return; } return u(dt); }; }
+  { const u = PHAN.update.bind(PHAN); PHAN.update = function (dt) { if (K.on && K.who === 'naka') return; return u(dt); }; }
   { const u = MANN.update.bind(MANN); MANN.update = function (dt) { if (K.on && K.model() === 'mann') return; return u(dt); }; }
   /* ---------- 確認用の一覧（試し版の ?ksh） ---------- */
   const q = location.search, m0 = (q.match(/[?&]ksh=(\w+)/) || [])[1];
