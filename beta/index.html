@@ -20586,7 +20586,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.63';
+const VERSION = '1.0.64';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -33194,6 +33194,13 @@ window.KSH = (() => {
     JAW: [0.55, 0, 0],
     jaw(k) { const jb = SG.bones && SG.bones.Jaw; if (!jb) return; if (!this.jq) { if (k <= 0) return; this.jq = jb.quaternion.clone(); } jb.quaternion.copy(this.jq); if (k > 0) jb.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.JAW[0] * k, this.JAW[1] * k, this.JAW[2] * k))); },
     tick(dt) { if (this.model() === 'mann' && MANN.mixer) MANN.mixer.update(dt); this.update(dt); },
+    /* ドン！：重い打撃音をその場で作る（低い音が一気に下がる＋短いノイズのアタック） */
+    don(gain = 1) { if (!A.ctx) return; const c = A.ctx, t = c.currentTime, out = c.createGain(); out.gain.value = gain; out.connect(A.master);
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(38, t + 0.28);
+      const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.6, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); o.connect(g); g.connect(out); o.start(t); o.stop(t + 0.5);
+      const n = c.createBufferSource(), L = Math.floor(c.sampleRate * 0.09), b = c.createBuffer(1, L, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 3);
+      n.buffer = b; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200; const ng = c.createGain(); ng.gain.value = 1.1; n.connect(lp); lp.connect(ng); ng.connect(out); n.start(t);
+      setTimeout(() => { try { out.disconnect(); } catch (e) { } }, 900); },
     once(k) { if (this.f[k]) return false; this.f[k] = 1; return true; },
     sfx(id, o) { try { return playSfx(id, o); } catch (e) { return null; } },
     sting() { if (!this.once('sting')) return; try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); world.vhs = Math.max(world.vhs, 0.7); postMat.uniforms.tear.value = 0.35; },
@@ -33323,7 +33330,7 @@ window.KSH = (() => {
     this.face(lerp(1.5, 0.82, pull), 0, 0, { roll: this.hr });
     this.ovSet('finger', clamp((t - 0.25) / 0.65, 0, 1) + pull * 0.15, 0); if (t > 0.4 && this.once('fs')) this.sfx('spider_steps', { ear: 0, gain: 0.7 });
     if (t > 1.05 && this.once('pull')) { this.sfx('sp_hiss', { ear: 0, gain: 1 }); spPlay('FaceLatch', 0.05); this.sj.vp += 3; }
-    if (t > 1.2 && this.once('hit')) { this.sfx('latch_hit', { ear: 0, gain: 1 }); this.sfx('throat_rasp', { ear: 0, gain: 0.9, delay: 0.06, dur: 0.9 }); focus.override = 0.4; this.panic = 2.2; }
+    if (t > 1.2 && this.once('latch')) { this.sfx('latch_hit', { ear: 0, gain: 1 }); this.sfx('throat_rasp', { ear: 0, gain: 0.9, delay: 0.06, dur: 0.9 }); focus.override = 0.4; this.panic = 2.2; }
   } };
   P.spiderB = { end: 2.8, step(t) {   // 真上から：天井から逆さに、首だけで顔が落ちてくる
     if (t < 0.12) return; this.M.spider.vis(true); if (this.once('sp')) spPlay('HangListen', 0);
@@ -33349,7 +33356,7 @@ window.KSH = (() => {
       if (bang !== this.bg) { this.bg = bang; this.sfx('mann_rattle', { ear: 0, gain: 0.8, dur: 0.22 }); this.sj.vp += 1.6; } }
     B('Head', hp, hy, 0); this.face(d, 0, 0.0);
   } };
-  P.mannB = { end: 2.5, panic: 1.6, cutSfx() { try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); this.sfx('kehai_whoosh', { ear: 0, gain: 0.9 }); }, step(t, dt) {   /* 本人の指示：跳ね飛ばす所では鳴き声を控え、足音と打撃音で見せる */
+  P.mannB = { end: 2.68, panic: 1.6, cutSfx() { try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); this.sfx('kehai_whoosh', { ear: 0, gain: 0.9 }); }, step(t, dt) {   /* 本人の指示：跳ね飛ばす所では鳴き声を控え、足音と打撃音で見せる */
     /* 2026-12-21 本人の案：目の前に顔 → 腕で突き飛ばされて距離があく（後ろへよろけながらカメラがバッとぶれる）
        → 前を向くと、少し離れた所から助走してくる → 飛び上がって両足をこちらへ（ここだけ少しスロー）→ 足が当たってガチャガチャと暗転 */
     if (t < 0.12) return; this.M.mann.vis(true); const B = this.M.mann.bone.bind(this.M.mann), U = postMat.uniforms;
@@ -33390,7 +33397,7 @@ window.KSH = (() => {
     const want = this.eye().addScaledVector(f, d * NEAR_K).addScaledVector(V(-f.z, 0, f.x), 0.1 * (1 - k3));
     want.y += -1.52 + 0.06 * (1 - crouch) + 0.75 * k2 + 0.55 * k3a + 0.16 * k4;   // 足の高さ：床 → 跳んで上がる → 空中で目の高さへ
     R.position.add(want.sub(ft)); R.updateMatrixWorld(true); MANN.pos.copy(R.position);
-    if (k3 >= 1 && this.once('hit')) { this.sfx('palm_impact', { ear: 0, gain: 1.2, rate: 0.7 }); this.sfx('door_pound', { ear: 0, gain: 1 }); this.sfx('wet_impact', { ear: 0, gain: 0.9 }); this.sfx('bone_break1', { ear: 0, gain: 0.9 }); this.sfx('vase_break', { ear: 0, gain: 0.5 }); this.sfx('static_raw', { ear: 0, gain: 0.6, delay: 0.04 });   /* 打撃音 */ PAD.hit(1); this.sj.vp -= 9; this.sj.vr += 8; this.ovSet('white', 0.9); this.hitT = t; }
+    if (k3 >= 1 && this.once('kickhit')) { this.don();   /* 2026-12-21 'hit' は捕まった瞬間の印と名前がかぶり、当たった音が一度も鳴っていなかった */ this.sfx('palm_impact', { ear: 0, gain: 1.2, rate: 0.7 }); this.sfx('door_pound', { ear: 0, gain: 1 }); this.sfx('wet_impact', { ear: 0, gain: 0.9 }); this.sfx('bone_break1', { ear: 0, gain: 0.9 }); this.sfx('vase_break', { ear: 0, gain: 0.5 }); this.sfx('static_raw', { ear: 0, gain: 0.6, delay: 0.04 });   /* 打撃音 */ PAD.hit(1); this.sj.vp -= 9; this.sj.vr += 8; this.ovSet('white', 0.9); this.hitT = t; }
     if (this.hitT) { const e = t - this.hitT; if (e < 0.1) this.ovSet('white', 0.95 - e * 4); else this.ovSet('crack', 1, 0); U.stat.value = Math.random() < 0.6 ? 0.9 : 0.2; U.tear.value = rnd(0.4, 1); world.vhs = 1; }   // ガチャガチャ
   } };
   P.mannC = { end: 2.8, step(t) {   // 半分の顔：筋肉側の顔がレンズに張り付き、目玉だけが追ってくる
