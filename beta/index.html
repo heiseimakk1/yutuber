@@ -7493,7 +7493,7 @@ function chaseAudioStop() { try { if (CBGM.src) { try { CBGM.src.stop(); } catch
     if (HEART.g) { try { HEART.g.gain.cancelScheduledValues(0); HEART.g.gain.value = 0; } catch (e) { } } HEART.next = 0; HEART.k = 0; } catch (e) { } }
 /* 2026-12-21 本人の指示：怪異が出た瞬間、およそ半分の確率で「バチン」とブレーカーが落ちたような音（少し響く）がして、
    非常口の緑の光以外の校内の蛍光灯がすべて消える。環境音もさーっと静かになる。
-   ・1周に2回まで。怪異がいなくなってから 8〜14秒たつと、蛍光灯が何度かまたたいて戻る
+   ・1周に1回まで。怪異がいなくなってから 8〜14秒たつと、蛍光灯が何度かまたたいて戻る
    ・確認用：?breaker（必ず起きる） */
 const BREAKER = { off: false, n: 0, was: false, back: 0,
   reset() { if (this.off) this.restore(true); this.n = 0; this.was = false; this.back = 0; },
@@ -7511,7 +7511,7 @@ const BREAKER = { off: false, n: 0, was: false, back: 0,
   update(dt, act) {
     if (world.state !== 'play') { this.was = act; return; }
     const force = /[?&]breaker\b/.test(location.search);
-    if (act && !this.was && !this.off && !world.blackout && !world.dark && this.n < 2 && (force || Math.random() < 0.5)) this.cut();
+    if (act && !this.was && !this.off && !world.blackout && !world.dark && this.n < 1 && (force || Math.random() < 0.5)) this.cut();   /* 2026-12-21 本人の指示：1周に1回まで */
     this.was = act;
     if (this.off) { if (act) this.back = 0; else { this.back += dt; if (this.back > (this.wait || (this.wait = 8 + Math.random() * 6))) { this.wait = 0; this.restore(false); } }
       if (world.t >= world.hushUntil - 0.5) hush(2, 0.0, 0.9); }   // 消えている間は静かなまま
@@ -20585,7 +20585,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.52';
+const VERSION = '1.0.53';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -30377,9 +30377,28 @@ const TUBEDAY = {
       if (camera.position.distanceTo(t.pos) < 12) playSfx('fl_chin', { pos: t.pos.clone(), ref: 1.0, roll: 3.0, gain: 0.7 }); }
   },
 };
+/* 2026-12-21 本人の指示：時間がたつほど、蛍光灯が1本ずつ切れていき、早めにほぼ全部消える。
+   ・始まって35秒から、7〜12秒ごとに1本（切れる前に数回チカチカして、ジジッと鳴る）。玄関まわり（z>0.5）は最後まで残す
+   ・だいたい3分で、玄関まわり以外のほぼ全部が消える。ブレーカーで全部つけ直しても、切れた物は消えたまま。確認用 ?tubefade=速さの倍率（例 4） */
+const TUBEFADE = { next: 35, dying: [],
+  reset() { this.next = 35; this.dying = []; },
+  update(dt) {
+    if (world.state !== 'play') return; const sp = (TEST || BETA) ? +((location.search.match(/[?&]tubefade=([\d.]+)/) || [])[1] || 1) : 1;
+    for (const d of this.dying) { d.t -= dt; if (d.t > 0) continue; const t = d.tube; d.k++;
+      if (d.k >= d.seq.length) { t.on = false; t.dayOff = true; t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); if (t.hum) t.hum.gain.value = 0; if (!TUBEDAY.off.includes(t)) TUBEDAY.off.push(t); d.done = true; continue; }
+      if (!world.blackout && !world.dark) { const on = d.k % 2 === 0; t.light.intensity = on ? t.base : 0.05; for (const m of t.meshes) m.material.color.setScalar(on ? 1 : 0.15); }
+      d.t = d.seq[d.k]; }
+    this.dying = this.dying.filter(d => !d.done);
+    this.next -= dt * sp; if (this.next > 0) return; this.next = rnd(7, 12);
+    const cand = tubes.filter(t => t.on && !t.dayOff && !t.manual && t.light && t.pos.z <= 0.5 && !STAIR_LAMPS.includes(t) && !this.dying.some(d => d.tube === t));
+    if (!cand.length) return; const t = pick(cand);
+    this.dying.push({ tube: t, k: 0, t: 0, seq: [0.07, 0.12, 0.05, 0.3, 0.06, 0.08] });
+    if (camera.position.distanceTo(t.pos) < 14) { try { playSfx('fl_chin', { pos: t.pos.clone(), ref: 1.0, roll: 3.0, gain: 0.8 }); } catch (e) { } }
+  },
+};
 { const S0 = setTubes; setTubes = function (on) { S0(on); if (on) for (const t of TUBEDAY.off) { if (t.blink && t.blink.on > 0) continue; t.on = false; t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); } }; }
-{ const R0 = CMX.reset.bind(CMX), U0 = CMX.update.bind(CMX); CMX.reset = function () { R0(); try { TUBEDAY.reset(); } catch (e) { console.warn('TUBEDAY', e); } }; CMX.update = function (dt) { U0(dt); try { TUBEDAY.update(dt); } catch (e) { } }; }
-if (TEST && window.__G) window.__G.TUBEDAY = TUBEDAY;
+{ const R0 = CMX.reset.bind(CMX), U0 = CMX.update.bind(CMX); CMX.reset = function () { R0(); try { TUBEDAY.reset(); TUBEFADE.reset(); } catch (e) { console.warn('TUBEDAY', e); } }; CMX.update = function (dt) { U0(dt); try { TUBEDAY.update(dt); } catch (e) { } try { TUBEFADE.update(dt); } catch (e) { if (TEST) console.warn('TUBEFADE', e); } }; }
+if (TEST && window.__G) { window.__G.TUBEDAY = TUBEDAY; window.__G.TUBEFADE = TUBEFADE; }
 
 /* =========================================================
    2026-11-17 徘徊中の怪異が、通りかかった部屋をのぞく（逆さ女・オフタリサマ・内田くん。クモ女は除く）
