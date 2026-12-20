@@ -769,7 +769,7 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #over p{color:#9a958c;font-size:14px;margin:6px 0 26px;text-align:center;line-height:1.8}
 #loading,.lytScreen{position:fixed;inset:0;z-index:20;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#dedbd3;font:600 12px/1.5 system-ui,sans-serif;letter-spacing:.08em;text-align:center}
 #sceneLoading{z-index:100124;touch-action:none}
-.lytTitle{margin-top:15px;font-weight:700;letter-spacing:.19em}.lytStep{margin-top:4px;color:#aaa79e;min-height:18px;letter-spacing:.04em}
+.lytTitle{margin-top:15px;font-weight:700;letter-spacing:.19em}.lytStep{margin-top:4px;color:#aaa79e;min-height:18px;letter-spacing:.04em}.lytStep:not(.warn){visibility:hidden}/* 2026-12-21 本人の指示：何を読み込んでいるかの説明は出さない（遅い・失敗の知らせだけ出す） */
 .lytTrack{width:min(168px,55%);height:3px;margin-top:12px;border-radius:3px;overflow:hidden;background:#29282a}
 .lytTrack i{display:block;transform:scaleX(0);transform-origin:left center;width:100%;height:100%;background:#dedbd3;transition:transform .14s ease-out}
 .lytPct{margin-top:6px;color:#d8d4cd;min-height:18px;font:500 11px/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.08em}
@@ -1035,6 +1035,7 @@ body>.heroSp{position:fixed;z-index:70}
       <div class="opt col" id="setGodRow"><div class="optTop"><div>神回の動画を端末に残す<small>動画はこの端末の中だけに保存され、外部には送られません。<span style="white-space:nowrap">1本あたり最大で約50MBです。</span></small></div></div><div class="seg" id="godSeg"><button data-g="3">上位3位まで</button><button data-g="1">1位だけ</button><button data-g="0">残さない</button></div><div id="godUse"></div></div>
       <div class="opt" id="setResRow"><div><span id="resTitleOpt">3D解像度</span><small id="resHintOpt">画面の文字は変わりません</small></div><div class="seg" id="resSeg" role="group" aria-label="3D解像度"><button data-rq="low">低</button><button data-rq="std">標準</button><button data-rq="high">高</button></div></div>
       <div class="opt" id="setLookRow"><div><span id="lookTitleOpt">カメラ加工</span><small id="lookHintOpt">モザイク・色ズレなどを外して見比べる</small></div><div class="seg" id="lookSeg" role="group" aria-label="カメラ加工"><button data-look="film">撮影風</button><button data-look="clean">クリア</button></div></div>
+      <div class="opt" id="setDevLook" style="display:none"><div>見え方の調整（開発用）<small>試し版だけ。カメラ加工の重なりと、蛍光灯を消す</small></div><div class="val">開く ›</div></div>
       <div class="opt" id="setBright"><div>明るさ<small>入口の景色を見ながら合わせます</small></div><div class="val"><span id="brightVal">0</span> ›</div></div>
       <div class="opt" id="setRet"><div>レティクル<small>画面の真ん中に小さな点を出します（録画には映りません）</small></div><div class="sw"></div></div>
       <div id="setPC">
@@ -1191,8 +1192,8 @@ const { F2GLB, SPGLB, PROP3D_B64, GHOST_B64, PROT_B64 } = await import(BETA ? '.
    __A('指紋')：起動前に読み終える素材。今までの base64 の文字列とまったく同じに使える。
    __AD('指紋')：後から読む素材（長い効果音・怪異のモデル）。読み終わる前は目印の入れ物が入るので、使う所で await __AW(値) で待つ。
    __AALL()：後から読む素材が全部そろうまで待つ（校舎に入る前に待つ） */
-const __AL = ['880705015ecd','ea802de241e9','3ac5436d9825','ea61b0f1d961','4eb12c66efc5','8ba4559368ee','66e15498dc95','e110e98e9c91','2e5918e467d5','1c505052ba71','60021e4d0616','30e31b26b474','727abefedad7','50474a333924','01b4f89c54a6','61ccf43388b2','b0667f63e593','0f104445fa72','31903329d8f0','ae708019bb5b','5b153c3c4588','d8213be9bea4','bf52ef4bd1e6','adb6ba66958e','896e984948af','d4b9e1ef65bb','0facbc1cc3c8','39edd8664d45','7dae5599dd4c','7d6e1263e971','cb217ff9e184','3e03512553c7','41e5c3b19b5b','3013af1830eb','2d1f5e5cd17b','acfaf5ab2214','c1b54e68715d','e4c24f77fd9f','b566548d5957','a88395e28c45','e17b809ac6db','5dba90d7cafc','305b688f1d85','c1d3a0aae04e','a031b267cf1e','9494bd1c4c1b','1fe17745ad8a','8899a35dbdb5','9761fa7a7050','3ea955e9305a','03426c302395','53ee04ea6599','cd8011990ce0','56cd1d88bb55','3154105ec44d','73be3faf8499','c4fb33a74a2b','36a5589a5086','61d40406f700','cd61ac168f05','eee9a91f900a','7bee7ef33730','cc026b7bafd4','11be267c2846','b3369b68c420','ac75a0e4d2a3','be85207c3c8e','f2a188cbb01c','1912c1bfa2cf','42a453b7d06c','5fc11eddb448','94ed44a89403','ad68380593d1','2b7cd040cfcf','94098337af5b','487119df72e6','671299ac4a36','07e724a5c7b9','23b569cb603e','d769c83e2c7a','b00e041f1aba','1fec7d05afdc','1ff9ada38221','f2947b4f7815','4ca89e7c69bb','fe351c582be3','6f439e7fa657','bf348e30413f','c59979a1cf07','24ac06d5dd00','54ab52fd32a9','399aeb49fe44','3942836395b9','931f6d15d3c7','6541699551f9','cae0b61fed85','e699b1ca8e54','a637a11d62b1','38fed66afb45','9cfcf7562798','902209c8d0a9','97ad8564cc49','cb05a8fc3ec8','15de4f70f783','f5390dded636','e3be68c35698','3a6dcd146a79','aa42cc351af2','fdaeddcfb78f'];
-const __ALD = ['cef89f685745','6e6eef64ad94','fbffdcc8fe55','72b88a979da4','3c61cf458bdf','e7b72a485e40','8e671a48cc26','65de5482b12a','3ce71feb40ea','fd022ccf8eb0','0b4104c5462b','84f7abd1fef4','56b6cd49c75b','d665cfed1fc6','7f35a8f3560f','caaea0b831d8','5f3ca5f20c28','2d2eef48c9dc','3b7894a48a5b','8b9fe595614b','e115646a9f35','67c741bd5cd6','acb49387907a','4cb02e838bde','21b3d90735f5','1adacd9a66cf','f5858fb8b223','c8975a333264','cdbf030da5cc','1ae5a3b90e1d','988388b59033','4499eb9118cd','5947fd58f9c0','a822c9d4af04','7f3a6dc513f1','6cdf24635094','9b7c58f2c482','1107f33b380e','549086bde723','c88f452a95da','f11f2f0d5524','879238b37de6','3917d5224366','dcede36867d4','6e32a21a14de','f42b8c97ddc9','5cf5dc9f8c8c','00496f4769cd','2b19a4c18508','a5237daa9190','4b97c92fff73','e05f0930ab3e','8d7401d385f9','a4adbf7dbf51','0c30f5dc3dfd','3f23eb6cc87d','e0b9d74a1035','ea6ae2698ebf','5607a2835cda','80e54897e341','eebdcf705e3a','02921675307e','c650f6363db5','bff26a904c25','9f37d496714e','b68e980705d2','e1a561074d91','b8b57f0f492b','894adf8ea80f','d31fe0c65939','452a3e664be4','d91811ddb99b','b75296c751f7','e57034a7d609','92831ca29f2e','78831e7591c7','73a28ee91b8e','0deac383002b','1176d4c96c7a','b94362f348e3','7b5ae2629e01','aee154fd950e','9e9d7d1ec430','e2190d9bd529','e291cfcb633d','9165ce9f62a4','64874066e926','5b3622adfe1a','1fee7321bd8a','134fe23cb451','ff3b1bd380b3','7536dafa4c1e','7291b4768fe7','7bc37bb50b05','bbd93c164ff9','a6904c2d3711','1c4e9c1d7542','45918a7dbfe8','84c2e4af7ca7','92c079e999fe','8fbbff582eec','ddec1e999248','467bfa57c0f4','c4b13f5b8284','0858ea52f283','5a8901a59924','92f61cc5d863','6f945b936b1a','5a9b4a75ef40','9bc0d916ba44','fa0cec68cdbf','b74543173bad','73c772f2b9cd','19bb6587e8aa','93d7b6fe8a53','70b35a579a67','984406a63df9','59ca37fa8724','347f980d864f','5ed252f5fcf2','3ef8c11fd81f','19592f3af1d3','f9d69153e407','5ed59470b1a2','67f0f241baa6','81999281a5d6','a6753660666c','1675b31d8126','957d8d2b056a','8354706b2046','26f8e6ee5471','c5d42e7d51bf','cdd7d9346cd5','3eaadf63c007','7f4347b7baff','2adfad2f4d57','5535a4fd7a22','38d7c70b46a4','8b92dcbcec54','6e2fa36f8dd9','96fcee392bbd','5ce483bcfd8a','9a2800624f45','09216bb50647','1a3397f23df0','81c6a457d2c8','c48867e1b8f3','cb6abf836170','542f102caf01','87f36dde2779','8e9fe2e93144','f0d01d3a6fd3','32a710dd6882','56285c996a39','cd6d3d5d2b3b','7daa2e2187bd','9cd875b71db5','1886b30ad35a','4ef82beeeeb1','766dce4b8d7b','6e92638b3355','4aa61d679256','be3f11ddba22','39dd6b641036','bd6c901f8ba8','3d8ee5b94cf1','a95de3fd9bed','1d3dcd9c742b','f9415128e095','1199db93c44e','179802d2b667','06a9b5f44b52','b3df23175ef1','c69de64f1ab3','32f582789902','0da60b57fa7a','1d83d7cabe96','08af0d9badcb','da6bdc7f36d8','1b715c280769','3f3ab93ea563','eee6e1949ff2','96efa0a40ef0','5210b1506fb2','c1300d749078','cce86ac2bcde','d544760a0ba5','e3dde3493bd6','d8f6a9d9d362','1bd645093022','25a432186101','e2d13f2a0620','551a43fc9ea9','c9e34d1c0ecd','9d9b69b5ae0d','057522fc285e','f3ec32d372d3','b9807a74f976','63dce46683e5','85aebbff75e3','e4cf15db92c4','2100cd442e1f','5012e4e3f144','98f238979fc7','d81247f39eb0','4c5f71be6006','162694b40853','d0483f631dfb','67acf1c9782e','269cf2f8fc2c','ed9a3cb5e63f','61f90837c914','6325a1445f33','c13626fea29b','669ba5aeef37','8ac0056ad985','e3c9174662d1','f2fc56b7f7bc','511e828f426e','dbe8afbe0166','daa255a7cce4','eb77fc8509f9','fcc693edb754','6b4469de7867','7e83c9bdd1d9','fd579fb18c83','7eda5efc1444','9e08d556379a','e221f201ada4','39a62bffe71f','e848f3cbbade','c3dcc0694871','367189cfc5c4','1cb2d715909b','ad2b8a5559b6','af259494b076','ace597dea88d','e25bd938449e','d5315305fcd8','a9527aed37e8','4e42ea05ec17','9f4a2f4b3027','d458f11e12a0','afd7d1343097','11158bf68d14'];
+const __AL = ['880705015ecd','ea802de241e9','3ac5436d9825','ea61b0f1d961','4eb12c66efc5','8ba4559368ee','66e15498dc95','e110e98e9c91','2e5918e467d5','1c505052ba71','60021e4d0616','30e31b26b474','727abefedad7','50474a333924','01b4f89c54a6','61ccf43388b2','b0667f63e593','0f104445fa72','31903329d8f0','ae708019bb5b','5b153c3c4588','d8213be9bea4','bf52ef4bd1e6','adb6ba66958e','d4b9e1ef65bb','896e984948af','0facbc1cc3c8','39edd8664d45','7dae5599dd4c','7d6e1263e971','cb217ff9e184','3e03512553c7','41e5c3b19b5b','3013af1830eb','2d1f5e5cd17b','acfaf5ab2214','e4c24f77fd9f','c1b54e68715d','b566548d5957','a88395e28c45','e17b809ac6db','5dba90d7cafc','305b688f1d85','c1d3a0aae04e','a031b267cf1e','9494bd1c4c1b','1fe17745ad8a','8899a35dbdb5','9761fa7a7050','3ea955e9305a','03426c302395','53ee04ea6599','cd8011990ce0','56cd1d88bb55','3154105ec44d','73be3faf8499','c4fb33a74a2b','36a5589a5086','61d40406f700','cd61ac168f05','eee9a91f900a','7bee7ef33730','cc026b7bafd4','11be267c2846','b3369b68c420','ac75a0e4d2a3','be85207c3c8e','f2a188cbb01c','1912c1bfa2cf','42a453b7d06c','5fc11eddb448','94ed44a89403','ad68380593d1','2b7cd040cfcf','94098337af5b','487119df72e6','671299ac4a36','07e724a5c7b9','23b569cb603e','d769c83e2c7a','b00e041f1aba','1fec7d05afdc','1ff9ada38221','f2947b4f7815','4ca89e7c69bb','fe351c582be3','6f439e7fa657','bf348e30413f','c59979a1cf07','24ac06d5dd00','54ab52fd32a9','399aeb49fe44','3942836395b9','931f6d15d3c7','6541699551f9','cae0b61fed85','e699b1ca8e54','a637a11d62b1','38fed66afb45','9cfcf7562798','902209c8d0a9','97ad8564cc49','cb05a8fc3ec8','15de4f70f783','f5390dded636','e3be68c35698','3a6dcd146a79','aa42cc351af2','fdaeddcfb78f'];
+const __ALD = ['cef89f685745','6e6eef64ad94','fbffdcc8fe55','72b88a979da4','e7b72a485e40','3c61cf458bdf','0b4104c5462b','56b6cd49c75b','7f35a8f3560f','8e671a48cc26','d665cfed1fc6','84f7abd1fef4','5f3ca5f20c28','3ce71feb40ea','65de5482b12a','fd022ccf8eb0','caaea0b831d8','cdbf030da5cc','988388b59033','a822c9d4af04','acb49387907a','3b7894a48a5b','5947fd58f9c0','e115646a9f35','6cdf24635094','2d2eef48c9dc','67c741bd5cd6','8b9fe595614b','4499eb9118cd','549086bde723','1107f33b380e','c8975a333264','7f3a6dc513f1','f5858fb8b223','9b7c58f2c482','1adacd9a66cf','21b3d90735f5','4cb02e838bde','1ae5a3b90e1d','a5237daa9190','2b19a4c18508','4b97c92fff73','0c30f5dc3dfd','dcede36867d4','c88f452a95da','f11f2f0d5524','8d7401d385f9','f42b8c97ddc9','a4adbf7dbf51','00496f4769cd','3917d5224366','e05f0930ab3e','5cf5dc9f8c8c','6e32a21a14de','879238b37de6','d31fe0c65939','e1a561074d91','bff26a904c25','c650f6363db5','894adf8ea80f','b68e980705d2','80e54897e341','5607a2835cda','3f23eb6cc87d','02921675307e','ea6ae2698ebf','b8b57f0f492b','eebdcf705e3a','452a3e664be4','9f37d496714e','e0b9d74a1035','b75296c751f7','e2190d9bd529','0deac383002b','e291cfcb633d','78831e7591c7','9165ce9f62a4','aee154fd950e','92831ca29f2e','e57034a7d609','b94362f348e3','7b5ae2629e01','73a28ee91b8e','1176d4c96c7a','9e9d7d1ec430','d91811ddb99b','5b3622adfe1a','64874066e926','7bc37bb50b05','bbd93c164ff9','ff3b1bd380b3','134fe23cb451','7291b4768fe7','1fee7321bd8a','7536dafa4c1e','45918a7dbfe8','1c4e9c1d7542','a6904c2d3711','84c2e4af7ca7','92c079e999fe','8fbbff582eec','0858ea52f283','c4b13f5b8284','5a8901a59924','467bfa57c0f4','ddec1e999248','6f945b936b1a','92f61cc5d863','5a9b4a75ef40','9bc0d916ba44','b74543173bad','fa0cec68cdbf','73c772f2b9cd','19bb6587e8aa','93d7b6fe8a53','70b35a579a67','984406a63df9','59ca37fa8724','347f980d864f','5ed252f5fcf2','3ef8c11fd81f','19592f3af1d3','5ed59470b1a2','f9d69153e407','67f0f241baa6','81999281a5d6','a6753660666c','1675b31d8126','957d8d2b056a','8354706b2046','26f8e6ee5471','c5d42e7d51bf','cdd7d9346cd5','3eaadf63c007','7f4347b7baff','2adfad2f4d57','5535a4fd7a22','38d7c70b46a4','8b92dcbcec54','6e2fa36f8dd9','96fcee392bbd','5ce483bcfd8a','9a2800624f45','09216bb50647','1a3397f23df0','81c6a457d2c8','c48867e1b8f3','cb6abf836170','542f102caf01','87f36dde2779','8e9fe2e93144','f0d01d3a6fd3','32a710dd6882','56285c996a39','cd6d3d5d2b3b','7daa2e2187bd','1886b30ad35a','9cd875b71db5','4ef82beeeeb1','766dce4b8d7b','6e92638b3355','3d8ee5b94cf1','06a9b5f44b52','bd6c901f8ba8','f9415128e095','179802d2b667','4aa61d679256','b3df23175ef1','a95de3fd9bed','1199db93c44e','39dd6b641036','be3f11ddba22','1d3dcd9c742b','c69de64f1ab3','32f582789902','0da60b57fa7a','1d83d7cabe96','5210b1506fb2','3f3ab93ea563','c1300d749078','1b715c280769','da6bdc7f36d8','08af0d9badcb','96efa0a40ef0','eee6e1949ff2','cce86ac2bcde','d544760a0ba5','e3dde3493bd6','1bd645093022','d8f6a9d9d362','25a432186101','e2d13f2a0620','551a43fc9ea9','c9e34d1c0ecd','9d9b69b5ae0d','057522fc285e','f3ec32d372d3','b9807a74f976','63dce46683e5','85aebbff75e3','e4cf15db92c4','2100cd442e1f','5012e4e3f144','98f238979fc7','d81247f39eb0','4c5f71be6006','162694b40853','d0483f631dfb','67acf1c9782e','269cf2f8fc2c','ed9a3cb5e63f','61f90837c914','6325a1445f33','c13626fea29b','669ba5aeef37','8ac0056ad985','e3c9174662d1','f2fc56b7f7bc','511e828f426e','dbe8afbe0166','daa255a7cce4','eb77fc8509f9','fcc693edb754','6b4469de7867','7e83c9bdd1d9','fd579fb18c83','7eda5efc1444','9e08d556379a','e221f201ada4','39a62bffe71f','e848f3cbbade','c3dcc0694871','367189cfc5c4','1cb2d715909b','ad2b8a5559b6','af259494b076','ace597dea88d','e25bd938449e','d5315305fcd8','a9527aed37e8','4e42ea05ec17','9f4a2f4b3027','d458f11e12a0','afd7d1343097','11158bf68d14'];
 const __AM = new Map(), __AP = new Map(), __ABASE = BETA ? '../assets/' : './assets/';
 const __AF = h => { if (__AM.has(h)) return Promise.resolve(__AM.get(h)); if (__AP.has(h)) return __AP.get(h);
   const p = (async () => { for (let t = 0; ; t++) { try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000); let r; try { r = await fetch(__ABASE + h + '.txt', { signal: ac.signal }); } finally { clearTimeout(tm); } if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.text(); __AM.set(h, v); window.__ytAlive = Date.now(); return v; } catch (e) { if (t >= 3) { __AP.delete(h); throw new Error('素材を読み込めませんでした ' + h + ' ' + e.message); } await new Promise(z => setTimeout(z, 700 * (t + 1))); } } })();
@@ -1446,7 +1447,7 @@ const postMat = new THREE.ShaderMaterial({
 });
 const postScene = new THREE.Scene();
 const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat));
+postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), postMat)); postScene.children[postScene.children.length - 1].onBeforeRender = () => { if (typeof DEVLOOK !== 'undefined') DEVLOOK.post(); };
 function renderSchoolCamera(cam) {
   const u=postMat.uniforms;
   u.tCeilDepth.value=u.tDepth.value;
@@ -1693,7 +1694,108 @@ TX.smudge = ctex(64, 128, (g, w, h) => {
   const xs = [14, 26, 37, 48, 56], ys = [40, 22, 18, 24, 66];
   for (let i = 0; i < 5; i++) { const gr = g.createRadialGradient(xs[i], ys[i], 0, xs[i], ys[i], 9); gr.addColorStop(0, 'rgba(200,200,190,.55)'); gr.addColorStop(1, 'rgba(200,200,190,0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(xs[i], ys[i] + 8, 6, 14, 0, 0, 7); g.fill(); }
 }, { rep: false, nearest: false });
-TX.foot = ctex(32, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(20,28,30,.75)'; g.beginPath(); g.ellipse(16, 20, 9, 15, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(16, 48, 8, 10, 0, 0, 7); g.fill(); }, { rep: false, nearest: false });
+/* 2026-12-21 本人の指示：避難経路図は、実際の校舎の間取りどおりに作る。きれいすぎるとAIっぽいので、
+   小さく描いてから引き伸ばし（ふちが少しぼける）、紙の黄ばみ・コピーのかすれを足す */
+function drawEvacMap(G, W, H) {
+  const lw = 210, lh = 280, c = document.createElement('canvas'); c.width = lw; c.height = lh; const g = c.getContext('2d');
+  let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  g.fillStyle = '#ece6d4'; g.fillRect(0, 0, lw, lh);
+  g.fillStyle = '#2a2622'; g.textAlign = 'center'; g.font = 'bold 15px sans-serif'; g.fillText('避難経路図', lw / 2, 17);
+  const ink = '#3a3530', K = 2.6;
+  const floor = (y0, z0, z1, label, rooms, corr, routes, here) => {
+    const x0 = (lw - 41.1 * K) / 2, P = (x, z) => [x0 + (x + 9.5) * K, y0 + (z - z0) * K];
+    const rect = (a, b, z2, z3, fill) => { const [px, py] = P(a, z2), [qx, qy] = P(b, z3); g.fillStyle = fill; g.fillRect(px, py, qx - px, qy - py); g.strokeStyle = ink; g.lineWidth = 0.9; g.strokeRect(px, py, qx - px, qy - py); return [(px + qx) / 2, (py + qy) / 2]; };
+    g.fillStyle = '#2a2622'; g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.fillText(label, 6, y0 + 10);
+    for (const c2 of corr) rect(...c2, '#ddd6c2');
+    g.font = '6.5px sans-serif'; g.textAlign = 'center';
+    for (const [a, b, z2, z3, t] of rooms) { const [cx, cy] = rect(a, b, z2, z3, '#f4efe0'); g.fillStyle = '#2a2622'; if (t) g.fillText(t, cx, cy + 2.5); }
+    g.strokeStyle = '#c0201c'; g.fillStyle = '#c0201c'; g.lineWidth = 2; g.setLineDash([4, 2.5]);
+    for (const r of routes) { g.beginPath(); r.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+      const [ax, ay] = P(...r[r.length - 1]), [bx, by] = P(...r[r.length - 2]), an = Math.atan2(ay - by, ax - bx);
+      g.setLineDash([]); g.beginPath(); g.moveTo(ax + Math.cos(an) * 4, ay + Math.sin(an) * 4); g.lineTo(ax + Math.cos(an + 2.4) * 5, ay + Math.sin(an + 2.4) * 5); g.lineTo(ax + Math.cos(an - 2.4) * 5, ay + Math.sin(an - 2.4) * 5); g.fill(); g.setLineDash([4, 2.5]); }
+    g.setLineDash([]);
+    if (here) { const [hx, hy] = P(...here); g.fillStyle = '#c0201c'; g.beginPath(); g.arc(hx, hy, 3.2, 0, 7); g.fill(); g.font = 'bold 7px sans-serif'; g.fillText('現在地', hx + 13, hy + 2.5); }
+    return P;
+  };
+  /* 2階：図書室・音楽室・2-A・2-B・美術室・理科室・階段2つ・非常口 */
+  const P2 = floor(30, -40.5, -3, '2階',
+    [[-9.5, -1.6, -17, -9, '図書室'], [-9.5, -1.6, -25, -18, '音楽室'], [1.6, 13.5, -18, -8, '2-A'], [1.6, 13.5, -29, -19, '2-B'], [-1.6, 15, -40.5, -33, '美術室'], [15, 29.6, -40.5, -33, '理科室'], [-6, -1.6, -7.5, -3.3, '階段'], [-6, -1.6, -31, -26.8, '階段']],
+    [[-1.6, 1.6, -33, -3], [1.6, 29.6, -33, -30], [29.6, 31.6, -33, -30]],
+    [[[0, -19.4], [0, -5.4], [-3.4, -5.4]], [[0, -21], [0, -31.5], [31.2, -31.5]]], [-1.2, -19.4]);
+  { const [x, y] = P2(30.6, -29.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 7px sans-serif'; g.fillText('非常口', x - 2, y - 1); }
+  /* 1階：保健室・2-2・2-3・トイレ・放送室・昇降口・階段2つ・こわれた東階段 */
+  const P1 = floor(142, -33.2, 6.2, '1階',
+    [[-8, -1.6, -17, -10, '保健室'], [1.6, 13.5, -18, -8, '2-2'], [1.6, 13.5, -30, -18, '2-3'], [3, 12.2, -4.95, 1.2, 'トイレ'], [26.2, 29.6, -33, -30, '放送室'], [-3, 3, -1, 6.2, '昇降口'], [-6, -1.6, -7.5, -3.3, '階段'], [-6, -1.6, -31, -26.8, '階段'], [22, 26, -29.9, -25.5, '×']],
+    [[-1.6, 1.6, -33.2, -1], [1.6, 26.2, -33.2, -29.9], [1.6, 22.2, -8, -4.95], [18.9, 22.2, -30, -8]],
+    [[[-3.4, -5.4], [0, -5.4], [0, 7.6]]], null);
+  { const [x, y] = P1(0, 6.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 8px sans-serif'; g.fillText('出口', x + 13, y + 7); }
+  g.fillStyle = '#2a2622'; g.font = '6px sans-serif'; g.textAlign = 'right'; g.fillText('〇〇小学校', lw - 6, lh - 5);
+  /* コピーのかすれ・黄ばみ */
+  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,250,235' : '90,80,60'},${.05 + R() * .12})`; g.fillRect(R() * lw, R() * lh, 1 + R() * 2, 1); }
+  const gr = g.createRadialGradient(lw / 2, lh / 2, lh * .3, lw / 2, lh / 2, lh * .75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(120,95,40,.22)'); g.fillStyle = gr; g.fillRect(0, 0, lw, lh);
+  G.imageSmoothingEnabled = true; G.drawImage(c, 0, 0, W, H);
+}
+/* 2026-12-21 本人の指示：濡れた足跡は「裸足」に（かかと・土踏まずのくびれ・指5本）。濡れて水が散った跡も。色は今まで通りの黒っぽい水
+   右足を上から見た形（上がつま先・左が親指側）。左足は板を左右反転して使う */
+function drawBarefoot(g, w, h) {
+  g.clearRect(0, 0, w, h); const sx = w / 128, sy = h / 256; g.save(); g.scale(sx, sy);
+  let sd = 7; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const col = a => `rgba(20,28,30,${a})`;
+  g.shadowColor = col(.6); g.shadowBlur = 4;
+  g.fillStyle = col(.78);
+  const ell = (x, y, rx, ry, r = 0) => { g.beginPath(); g.ellipse(x, y, rx, ry, r, 0, 7); g.fill(); };
+  /* 足の裏（かかと〜外側のふち〜指の付け根）を一つの形で。内側（左）は土踏まずで大きくへこむ */
+  g.beginPath(); g.moveTo(62, 238);
+  g.bezierCurveTo(84, 238, 94, 222, 93, 200);      // かかとの外側
+  g.bezierCurveTo(92, 176, 96, 150, 99, 124);      // 外側のふち（細く長く）
+  g.bezierCurveTo(102, 104, 104, 92, 98, 80);      // 小指の付け根へ
+  g.bezierCurveTo(86, 68, 52, 66, 34, 76);         // 指の付け根のふくらみ（上）
+  g.bezierCurveTo(22, 84, 24, 102, 36, 108);       // 親指の付け根
+  g.bezierCurveTo(54, 116, 70, 128, 72, 150);      // 土踏まずのへこみ（内側へ大きく入る）
+  g.bezierCurveTo(73, 168, 56, 176, 46, 192);      // かかとの内側へ戻る
+  g.bezierCurveTo(36, 212, 42, 238, 62, 238); g.closePath(); g.fill();
+  ell(40, 50, 11.5, 15.5, -0.18);                   // 親指
+  ell(61, 41, 7, 9.5, -0.05); ell(76, 44, 6.5, 8.5, 0.12); ell(89, 52, 5.8, 7.5, 0.28); ell(99, 63, 5, 6.5, 0.45);   // ほかの指
+  g.shadowBlur = 0;
+  g.globalCompositeOperation = 'destination-out';            // 濡れむら・かすれ（細かく）
+  for (let i = 0; i < 140; i++) { g.fillStyle = `rgba(0,0,0,${.08 + R() * .22})`; g.beginPath(); g.ellipse(26 + R() * 80, 30 + R() * 210, .5 + R() * 1.3, .4 + R() * .9, R() * 3, 0, 7); g.fill(); }
+  g.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 26; i++) {                               // 水しぶき（指先とふちのまわりに散る）
+    const a = R() * Math.PI * 2, cx = R() < .6 ? 64 : 68, cy = R() < .6 ? 60 : 200, d = 28 + R() * 34;
+    const x = cx + Math.cos(a) * d * 1.1, y = cy + Math.sin(a) * d * .9; if (x < 3 || x > 125 || y < 3 || y > 253) continue;
+    g.fillStyle = col(.45 + R() * .35); g.beginPath(); g.ellipse(x, y, .8 + R() * 2.6, .8 + R() * 1.8, a, 0, 7); g.fill();
+    if (R() < .3) { g.strokeStyle = col(.4); g.lineWidth = .8 + R(); g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.cos(a) * (4 + R() * 7), y - Math.sin(a) * (4 + R() * 7)); g.stroke(); }
+  }
+  g.restore();
+}
+/* 2026-12-21 本人の指示：美術室の赤い手形を、図形ではなく生々しい血の手形に（掌のふくらみ・指の関節・かすれ・垂れ） */
+function drawBloodHand(x, W, H) {
+  x.clearRect(0, 0, W, H); x.save(); x.scale(W / 128, H / 128);
+  let sd = 11; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const red = a => `rgba(${110 + (R() * 40 | 0)},${6 + (R() * 10 | 0)},${8 + (R() * 8 | 0)},${a})`;
+  x.shadowColor = 'rgba(80,0,0,.65)'; x.shadowBlur = 2.5;
+  const cap = (bx, by, len, wd, ang, a = .9) => { x.save(); x.translate(bx, by); x.rotate(ang); x.fillStyle = red(a); const r = wd / 2;
+    x.beginPath(); x.moveTo(-r, 0); x.lineTo(-r * .92, -len + r); x.quadraticCurveTo(0, -len - r * .6, r * .92, -len + r); x.lineTo(r, 0); x.closePath(); x.fill();
+    x.save(); x.globalCompositeOperation = 'destination-out'; x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = .8;   // 指の関節のしわ
+    for (const k of [.36, .68]) { x.beginPath(); x.moveTo(-r, -len * k); x.quadraticCurveTo(0, -len * k + 1.5, r, -len * k); x.stroke(); } x.restore(); x.restore(); };
+  /* 掌（親指の付け根のふくらみ込み） */
+  x.fillStyle = red(.9); x.beginPath(); x.moveTo(45, 66); x.bezierCurveTo(38, 80, 36, 98, 46, 110); x.bezierCurveTo(56, 121, 78, 121, 87, 108); x.bezierCurveTo(93, 96, 92, 78, 86, 66); x.bezierCurveTo(74, 60, 56, 60, 45, 66); x.closePath(); x.fill();
+  cap(50, 68, 34, 10, -0.2); cap(61, 64, 41, 10.5, -0.06); cap(72, 64, 38, 10.5, 0.07); cap(82, 68, 29, 9, 0.22);   // 人差し指〜小指
+  cap(55, 101, 38, 11.5, -1.0);                                                                                    // 親指（掌につながる）
+  x.shadowBlur = 0;
+  x.globalCompositeOperation = 'destination-out';            // 手のひらのしわ・かすれ（点ではなく、こすれた筋）
+  x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = .9;
+  x.beginPath(); x.moveTo(46, 78); x.quadraticCurveTo(64, 72, 86, 76); x.stroke();
+  x.beginPath(); x.moveTo(47, 88); x.quadraticCurveTo(62, 84, 80, 94); x.stroke();
+  x.beginPath(); x.moveTo(52, 100); x.quadraticCurveTo(54, 86, 62, 72); x.stroke();
+  for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${.05 + R() * .22})`; x.fillRect(34 + R() * 60, 24 + R() * 96, .4 + R() * .9, .4 + R() * .9); }   // 皮膚のきめ（細かいかすれ）
+  x.globalCompositeOperation = 'source-over';
+  for (let i = 0; i < 5; i++) { const px = 50 + R() * 32, py = 78 + R() * 30, r = 4 + R() * 7, gr = x.createRadialGradient(px, py, 0, px, py, r); gr.addColorStop(0, 'rgba(55,0,0,.35)'); gr.addColorStop(1, 'rgba(55,0,0,0)'); x.fillStyle = gr; x.fillRect(px - r, py - r, r * 2, r * 2); }   // 濃くたまった所（ふんわり）
+  for (let i = 0; i < 3; i++) { const sx = 52 + R() * 30, len = 6 + R() * 14; x.fillStyle = red(.8); x.fillRect(sx, 113, 1.6 + R() * 1.6, len); x.beginPath(); x.arc(sx + 1.2, 113 + len, 1.8, 0, 7); x.fill(); }   // 下へ垂れた跡
+  for (let i = 0; i < 10; i++) { const a = R() * 7, d = 50 + R() * 12; x.fillStyle = red(.55 + R() * .3); x.beginPath(); x.arc(64 + Math.cos(a) * d * .8, 74 + Math.sin(a) * d * .8, .5 + R() * 1.4, 0, 7); x.fill(); }   // 小さな飛び散り
+  x.restore();
+}
+TX.foot = ctex(128, 256, drawBarefoot, { rep: false, nearest: false });
 TX.runner = ctex(32, 64, (g, w, h) => {
   g.clearRect(0, 0, w, h); g.fillStyle = '#4a463f';
   g.beginPath(); g.arc(16, 9, 5, 0, 7); g.fill(); g.fillRect(12, 14, 8, 20);
@@ -4315,7 +4417,7 @@ const LOADFLOW=(()=>{
         if(!owns(t))return;
         const now=performance.now();if(document.hidden)t.last=now;
         if(now-t.last>=45000){this.fail(t,true);return;}
-        if(now-t.last>=12000)el.querySelector('.lytStep').textContent=en()?'Taking a little longer…':'読み込みに時間がかかっています…';
+        if(now-t.last>=12000)el.querySelector('.lytStep').classList.add('warn'),el.querySelector('.lytStep').textContent=en()?'Taking a little longer…':'読み込みに時間がかかっています…';
         t.timer=setTimeout(watch,3000);
       };
       t.timer=setTimeout(watch,3000);
@@ -4334,7 +4436,7 @@ const LOADFLOW=(()=>{
     fail(t,timeout=false){
       if(!owns(t))return;
       t.failed=true;clearTimeout(t.timer);const el=t.el;
-      el.querySelector('.lytStep').textContent=timeout?(en()?'The school is taking too long.':'校舎の読み込みが終わりませんでした。'):
+      el.querySelector('.lytStep').classList.add('warn');el.querySelector('.lytStep').textContent=timeout?(en()?'The school is taking too long.':'校舎の読み込みが終わりませんでした。'):
         (en()?'Could not enter the school.':'校舎に入れませんでした。');
       el.querySelector('.lytTrack').hidden=true;el.querySelector('.lytPct').hidden=true;
       const b=document.createElement('button');b.type='button';b.textContent=en()?'Back to title':'タイトルに戻る';
@@ -4507,6 +4609,45 @@ box(0.26, 0.05, 7.8, M.concrete, -9.73, 0.975, -13);
 const F2BUILT = scene.children.slice(F2I0);
 await LOADFLOW.boot(42,'部屋と廊下を整えています','Furnishing the rooms');
 BUILD_Y = 0; BUILD_LV = 0;
+/* 2026-12-21 本人の指示：気味の悪い汚れを散りばめる。指でひっかいたような壁の傷を3か所、
+   血のような・ただの汚れのような、赤すぎない染みを3か所（壁や床）。ずっとそこにあるだけ（音も撮れ高もなし） */
+{
+  let sd = 23; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  const scratchTex = () => ctex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h);
+    for (let set = 0; set < 2; set++) { const ox = 50 + set * 80 + R() * 30, oy = 30 + R() * 30, ang = -0.15 + R() * 0.3, len = 130 + R() * 70;
+      for (let f = 0; f < 4; f++) { const x0 = ox + f * (12 + R() * 4), bend = (R() - .5) * 26;
+        for (const [lw, col] of [[4.2, 'rgba(225,218,200,.55)'], [1.6, 'rgba(40,32,26,.85)']]) { g.strokeStyle = col; g.lineWidth = lw * (1 - f * .08); g.lineCap = 'round';
+          g.beginPath(); g.moveTo(x0, oy + f * 4); g.quadraticCurveTo(x0 + Math.sin(ang) * len * .5 + bend, oy + len * .5, x0 + Math.sin(ang) * len, oy + len * (0.85 + R() * .2)); g.stroke(); }
+        for (let k = 0; k < 5; k++) { g.fillStyle = 'rgba(230,224,206,.5)'; g.fillRect(x0 + (R() - .5) * 6 + Math.sin(ang) * k * 25, oy + k * 28 + R() * 10, 2 + R() * 3, 1 + R() * 2); }
+      } }
+    g.fillStyle = 'rgba(60,35,28,.35)'; for (let i = 0; i < 20; i++) { g.beginPath(); g.arc(60 + R() * 140, 40 + R() * 40, .8 + R() * 2.2, 0, 7); g.fill(); }   // 爪の先の黒ずみ
+  }, { rep: false, nearest: false });
+  const stainTex = (floor) => ctex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h);
+    const base = () => `rgba(${70 + (R() * 30 | 0)},${28 + (R() * 14 | 0)},${22 + (R() * 10 | 0)},`;
+    for (let i = 0; i < 7; i++) { const x = 128 + (R() - .5) * 70, y = 128 + (R() - .5) * 70, r = 18 + R() * 34; const gr = g.createRadialGradient(x, y, r * .2, x, y, r); const b = base(); gr.addColorStop(0, b + '.55)'); gr.addColorStop(.7, b + '.35)'); gr.addColorStop(1, b + '0)'); g.fillStyle = gr; g.beginPath(); g.ellipse(x, y, r, r * (.6 + R() * .5), R() * 3, 0, 7); g.fill(); }
+    for (let i = 0; i < 40; i++) { const a = R() * 7, d = 50 + R() * 70; g.fillStyle = base() + (.3 + R() * .4) + ')'; g.beginPath(); g.ellipse(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, 1 + R() * 4, 1 + R() * 2.5, a, 0, 7); g.fill(); }
+    if (!floor) for (let i = 0; i < 6; i++) { const x = 90 + R() * 80, y = 130 + R() * 30, l = 30 + R() * 80; g.fillStyle = base() + '.45)'; g.fillRect(x, y, 2 + R() * 3, l); g.beginPath(); g.arc(x + 2, y + l, 2.5, 0, 7); g.fill(); }   // 壁は下へ垂れる
+    g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 120; i++) { g.fillStyle = `rgba(0,0,0,${.2 + R() * .5})`; g.beginPath(); g.arc(R() * 256, R() * 256, .6 + R() * 2.4, 0, 7); g.fill(); }
+  }, { rep: false, nearest: false });
+  const mat = t => new THREE.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  const put = (w, h, t, x, y, z, ry, rx) => { const m = plane(w, h, mat(t), x, y, z, ry, rx); m.renderOrder = 2; (window.__GRIME = window.__GRIME || []).push(m); return m; };
+  /* ひっかき傷：1階の廊下（西の壁・低い所）／2階の廊下（東の壁）／1階の廊下B（突き当たり近くの北の壁） */
+  put(0.55, 0.55, scratchTex(), -1.49 + 0.105, 0.75, -14.6, Math.PI / 2);
+  put(0.6, 0.6, scratchTex(), 1.49 - 0.105, LH + 1.15, -27.6, -Math.PI / 2);
+  put(0.55, 0.55, scratchTex(), 18.0, 0.55, -30.115, Math.PI);
+  /* 赤すぎない染み：1階の廊下の床／2階の廊下の床／1階の廊下Bの南の壁（下へ垂れる） */
+  put(0.9, 0.9, stainTex(true), 0.55, 0.006, -21.6, 0, -Math.PI / 2);
+  put(0.8, 0.8, stainTex(true), -0.45, LH + 0.006, -11.8, 0.8, -Math.PI / 2);
+  put(0.7, 0.7, stainTex(false), 11.5, 0.6, -32.885, 0);
+  /* 2026-12-21 本人の指示（ほかにも同じような物を）：何かを引きずった跡（2階の廊下の奥）・天井の雨じみ（1階の廊下）・トイレの床の黒ずんだ染み */
+  const dragTex = ctex(128, 512, (g, w, h) => { g.clearRect(0, 0, w, h); for (let i = 0; i < 5; i++) { const x0 = 36 + i * 13 + R() * 6; g.strokeStyle = `rgba(${60 + (R() * 20 | 0)},30,24,${.18 + R() * .2})`; g.lineWidth = 3 + R() * 6; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, 20 + R() * 30); g.bezierCurveTo(x0 + (R() - .5) * 20, 180, x0 + (R() - .5) * 26, 330, x0 + (R() - .5) * 18, 480 - R() * 60); g.stroke(); }
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(.15, 'rgba(0,0,0,1)'); gr.addColorStop(.85, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.globalCompositeOperation = 'destination-in'; g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { rep: false, nearest: false });
+  put(0.5, 2.0, dragTex, 0.25, LH + 0.006, -29.6, 0.12, -Math.PI / 2);
+  const ceilTex = ctex(256, 256, (g, w, h) => { g.clearRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const r = 60 + k * 18 + R() * 8; g.strokeStyle = `rgba(110,85,50,${.22 - k * .04})`; g.lineWidth = 3 + R() * 3; g.beginPath(); for (let a = 0; a <= 6.3; a += .2) { const rr = r * (1 + (R() - .5) * .12); g.lineTo(128 + Math.cos(a) * rr, 128 + Math.sin(a) * rr * .85); } g.closePath(); g.stroke(); }
+    const gr = g.createRadialGradient(128, 128, 10, 128, 128, 120); gr.addColorStop(0, 'rgba(95,70,40,.25)'); gr.addColorStop(1, 'rgba(95,70,40,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }, { rep: false, nearest: false });
+  put(1.1, 1.1, ceilTex, 0.2, HT - 0.006, -24.2, 0.4, Math.PI / 2);
+  put(0.6, 0.6, stainTex(true), 7.6, 0.006, -1.4, 2.1, -Math.PI / 2);
+}
 { /* 2026-11-15 新しい棟の真下（1階）：壁と天井で囲った、入れない部屋 */
   for (const [w, d, x, z] of [[T, 7.5, -1.5, -36.75], [T, 7.5, 29.6, -36.75], [31.1, T, 14.05, -40.5]]) box(w, HT, d, M.concrete, x, HT / 2, z, { col: true });
   /* 廊下Bの北の壁：体育館の扉2枚（向こう側にバリケードがあって開かない。中は作らない） */
@@ -4975,7 +5116,7 @@ const FURN = {
     // 掃除用具入れ（1階だけ。2階は隅のロッカーがある）
     if (!lv) { const x = 1.98, z = bz - s * 0.26; const lk = makeLocker(x, s > 0 ? z - 0.225 : z + 0.225, s > 0 ? 0 : Math.PI, 0); lk.clean = true; }   /* 2026-11-17 見た目だけの箱をやめ、ほかのロッカーと同じく開けて隠れられるように */
     // 掲示物：時間割と日直の札（前の壁・黒板の左）、習字と絵（2階は後ろの壁、1階は前の壁の右）
-    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.56, 0.7, ML.time, 3.4, 1.62, fz, s); F.wallZ(g, 0.27, 0.36, ML.duty, 4.55, 1.38, fz, s);
+    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.56, 0.7, ML.time, 3.4, 1.62, fz, s);   /* 2026-12-21 本人の指示：日直の札はなくす */
       const sho = [0, 1, 2, 3, 4].map(() => shoT[Math.floor(Math.random() * (shoT.length - 1))]);
       if (lv) { for (let i = 0; i < 5; i++) { const m = L({ map: sho[i] }); const p = F.wallZ(g, 0.26, 0.36, m, 3.2 + i * 0.36 + jit(0.03), 1.72 + jit(0.03), R.b, -s); p.rotation.z = jit(0.04); } for (let i = 0; i < 3; i++) { const p = F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 6.0 + i * 0.52, 1.66 + jit(0.04), R.b, -s); p.rotation.z = jit(0.05); } }
       else { const W3 = ['友情', '努力', '勝利']; for (let i = 0; i < 3; i++) { const w = W3[s > 0 ? i : 2 - i], x = 10.43 + i * 0.36 + jit(0.03); const p = F.wallZ(g, 0.26, 0.36, L({ map: shoT[SHO.indexOf(w)] }), x, 1.72, fz, s); p.rotation.z = jit(0.04); (window.SHUJI_P || (window.SHUJI_P = [])).push(V(x, 1.72, fz)); }   /* 2026-11-18 1階の教室は「友情・努力・勝利」（見る人から左→右） */ for (let i = 0; i < 2; i++) F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 10.6 + i * 0.6, 1.15 + jit(0.03), fz, s); } }
@@ -5001,7 +5142,7 @@ const FURN = {
     bell(lv, -1.5, -19.6, 1);   /* 2026-11-15 -8.6 の非常ベルはロッカーに埋まっていたので外した */
     { const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.435, 0.58, ML.run, -1.5, 1.55, -10.4, 1); F.wallX(g, 0.435, 0.58, ML.hand, -1.5, 1.5, -22.4, 1); F.wallX(g, 0.435, 0.58, ML.tidy, 1.5, 1.5, -3.0, -1); F.wallX(g, 0.42, 0.56, posterMat('13_lost_found'), 1.5, 1.5, -2.2, -1); F.wallZ(g, 0.435, 0.58, ML.run, 16.5, 1.55, -4.95, -1); }
     /* 2026-12-20 GPTの第2稿：保健室の北の壁「はみがきカレンダー」・放送室の前「放送中は入室禁止」 */
-    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.42, 0.56, posterMat('10_brushing'), -3.3, 1.45, -10, -1); F.wallX(g, 0.26, 0.35, posterMat('15_broadcast'), 26.0, 1.5, -32.88, -1); }
+    { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.42, 0.56, posterMat('10_brushing'), -3.3, 1.45, -10, -1); F.wallZ(g, 0.3, 0.4, posterMat('15_broadcast'), 27.6, 1.55, -33, 1); }   /* 2026-12-21 本人の指示：廊下側は柱で見切れるので、放送室の中の左（南）の壁へ */
     // 落とし物箱（下駄箱の端）・傘立てと置き忘れの傘
     { const x = 2.15, z = -0.62, g = F.g('lostBox', lv, x, z, 0.2); campusFoundBox(g);F.meshes++;
       F.pl(g, .20, .061, L({ map: plateTex('おとしもの', '#d8cbb3', '#3b3530', 96, 26, 15) }),0,.158,.162);
@@ -5015,7 +5156,7 @@ const FURN = {
   }
   // 2階の廊下
   { const lv = 1; const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.435, 0.58, ML.run, -1.5, 1.55, -17.5, 1); F.wallX(g, 0.435, 0.58, ML.hand, 1.5, 1.5, -24.5, -1);
-    /* 2026-12-20 GPTの第2稿：図書室の戸の横「しずかに」・避難経路図 */ F.wallX(g, 0.42, 0.56, posterMat('09_library'), -1.5, 1.5, -15.0, 1); F.wallX(g, 0.42, 0.56, posterMat('14_evacuation'), -1.5, 1.5, -19.4, 1);
+    /* 2026-12-20 GPTの第2稿：図書室の戸の横「しずかに」・避難経路図 */ F.wallX(g, 0.42, 0.56, posterMat('09_library'), -1.5, 1.5, -15.0, 1); F.wallX(g, 0.42, 0.56, L({ map: ctex(420, 560, drawEvacMap, { rep: false, nearest: false }) }), -1.5, 1.5, -19.4, 1);
     F.wallX(g, 0.42, 0.56, posterMat('16_music'), -1.5, 1.5, -23.8, -1);   /* 2026-12-20 音楽室の中（東の壁）「今月の歌」 */
     const e=F.g('extinguisher',lv,1.3,-14.2,0);campusExt(e);F.col(lv,1.2,1.4,-14.3,-14.1);
     const b = F.g('fireBell', lv, -1.5, -26.6, 0); F.bx(b, 0.04, 0.32, 0.22, C(0x7a1a14), 0.13, 1.5, 0); F.cy(b, 0.045, 0.045, 0.03, C(0x3a0808), 0.16, 1.72, 0, 10, 0, Math.PI / 2); }
@@ -6806,7 +6947,9 @@ function tensionCut(quiet) {
   if (tension.sfx) { const t = A.ctx.currentTime, g = tension.sfx.g.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(0.0001, t + 0.03); try { tension.sfx.s.stop(t + 0.05); } catch (e) { } tension.sfx = null; }
   if (!tension.g) return; const t = A.ctx.currentTime; tension.g.gain.cancelScheduledValues(t); tension.g.gain.setValueAtTime(quiet ? 0.0001 : tension.g.gain.value, t); tension.g.gain.linearRampToValueAtTime(0.0001, t + 0.03); for (const s of tension.src) s.stop(t + 0.1); freeLater(0.3, tension.g); tension.g = null; }
 // 環境を静かにする（無音の時間）
-function hush(sec, level = 0.0) { world.hushUntil = Math.max(world.hushUntil, world.t + sec); world.hushLevel = level; }
+/* 2026-12-21 本人の指示：プツッと消えるのではなく、血の気が引くように「ふーっ」と遠くなる。完全な無音ではなく、ごく小さく残す。
+   fade：下がる速さ（秒の目安）。停電など一瞬で消したい時だけ小さい値を渡す */
+function hush(sec, level = 0.0, fade = 0.55) { world.hushUntil = Math.max(world.hushUntil, world.t + sec); world.hushLevel = Math.max(level, 0.012); world.hushFade = fade; }
 
 const amb = {};
 const AMB_HUM = 0.018;   /* 2026-11-17 蛍光灯の唸りなど、作った音をさらに小さく（0.03→0.018） */
@@ -9545,7 +9688,7 @@ defEvent('locker', {
 /* ⑨ 一斉消灯 */
 defEvent('blackout', {
   tier: 'mid', zones: ['A', 'B', 'L', 'W', 'R2', 'R3', 'T', '2D', 'ART'], weight: 0.7, minT: 40,
-  start() { this.variant = chance(0.55) ? 'face' : 'plain'; this.t = 0; this.ph = 0; world.blackout = true; setTubes(false); SND.thud(V(player.x, 2.6, player.z), 0.35); hush(10.5, 0); },
+  start() { this.variant = chance(0.55) ? 'face' : 'plain'; this.t = 0; this.ph = 0; world.blackout = true; setTubes(false); SND.thud(V(player.x, 2.6, player.z), 0.35); hush(10.5, 0, 0.05); },
   update(dt) {
     this.t += dt; const T0 = 10;
     if (this.t > T0 && this.ph === 0) { this.ph = 1; setTubes(true); if (this.variant === 'face') { borrowWoman(); placeHeadAt(facePos(1.25).setY(player.lv * LH + CONFIG.eyeHeight + 0.05)); woman.c.snap = true; setRedFace(woman, true, true); playSfx('capture_dropout', { gain: 0.6 }); jumpSting('jump_a', 1, 3); world.vhs = Math.max(world.vhs || 0, 0.5); } }   /* 2026-11-20 FB：顔は真っ赤・顔のパーツなし／びっくりさせる音 */
@@ -9833,7 +9976,7 @@ defEvent('footprints', {
     this.to = V(player.x, sci ? LH : 0, player.z).addScaledVector(f, 0.65);
     const dir = this.to.clone().sub(this.from); this.len = dir.length(); this.dir = dir.normalize(); this.n = Math.max(2, Math.floor(this.len / 0.45)); this.ph = 'walk';
   },
-  print(p, rotY, right) { const m = plane(0.16, 0.3, new THREE.MeshBasicMaterial({ map: TX.foot, transparent: true, depthWrite: false, opacity: 0.85 }), p.x, p.y + 0.008, p.z, rotY, -Math.PI / 2); m.renderOrder = 2; prints.push(m); return m; },
+  print(p, rotY, right) { const m = plane(0.17, 0.32, new THREE.MeshBasicMaterial({ map: TX.foot, transparent: true, depthWrite: false, opacity: 0.85, side: THREE.DoubleSide }), p.x, p.y + 0.008, p.z, rotY, -Math.PI / 2); if (!right) m.scale.x = -1; m.renderOrder = 2; prints.push(m); return m; },
   update(dt) {
     this.t += dt;
     if (this.ph === 'walk' && this.t > 0.5) {
@@ -13837,7 +13980,11 @@ const ITEM = {
     const cp = camera.position;
     for (const it of this.list) {
       const vis = this.shown(it) && !!this.tex[it.id]; it.s.visible = vis; if (!vis) { it.near = false; continue; }
-      it.s.material.opacity = 0.86 + Math.sin(world.t * 2.4 + it.pos.x) * 0.1;   // 少し明滅して光る
+      /* 2026-12-21 本人の指示：暗い所で遠くから光って見えると怖くないので、暗い所の物は2.5mより遠いと消えていく（4.5mで見えない）。
+         明るい所・懐中電灯の光の中は今まで通り */
+      { const d = Math.hypot(cp.x - it.pos.x, cp.y - it.pos.y, cp.z - it.pos.z); let lit = true; try { lit = !LUM.dark(it.pos) || inFlash(it.pos); } catch (e) { }
+        const want = lit ? 1 : Math.max(0, Math.min(1, 1 - (d - 2.5) / 2)); it.gk = it.gk === undefined ? want : it.gk + (want - it.gk) * Math.min(1, dt * 4); }
+      it.s.material.opacity = (0.86 + Math.sin(world.t * 2.4 + it.pos.x) * 0.1) * it.gk;   // 少し明滅して光る
       const near = it.lv === player.lv && Math.hypot(cp.x - it.pos.x, cp.z - it.pos.z) < 1.5 && Math.abs(cp.y - it.pos.y) < 1.8;   // 手の届く範囲
       if (near !== it.near) { it.near = near; this.skin(it); }
     }
@@ -16731,6 +16878,7 @@ Object.assign(MINOR, {
     this.curtRoom = null;   /* 2026-12-20 本人の指示：カーテンの撮れ高はなくし、血まみれの下駄箱の顔に置きかえる */ this.curtT = 0; this.curtDone = false; this.curtOn = 0; this.curtSeen = false; this.curtFilm = 0;
     BALL.visible = false; this.ball = null; this.ballPlan = chance(0.33); this.ballDone = false; this.ballAfter = rnd(30, 120);
     for (const p of shoeBlood) p.visible = false;
+    world.broadHush = chance(0.5);   /* 2026-12-21 放送室の前で静かになるかどうか（周ごと） */
     this.bloodPlan = chance(0.2) || /[?&]shoeblood\b/.test(location.search); SHOEFACE.reset(this.bloodPlan); this.bloodOn = false; this.bloodSeen = false; this.bloodDrip = false; this.leftE = null;
     this.reset2();
     RACK.reset(); CLK.reset();
@@ -17979,9 +18127,11 @@ function tick(now) {
   if (A.ctx) {
     const c = A.ctx.currentTime; const z = playerZone();
     const hushing = world.t < world.hushUntil;
-    const nearBroad = camera.position.x > 25.2 && z === 'B';   /* 2026-11-17 放送室の前だけ（東階段の前で環境音が消えていた） */
-    amb.vent.gain.setTargetAtTime(hushing ? world.hushLevel : (nearBroad || world.dark || world.blackout ? 0.0 : 0.1), c, hushing ? 0.05 : (nearBroad ? 0.08 : 0.6));
-    if (!world.blackout && !world.dark) amb.hum.gain.setTargetAtTime(hushing ? 0 : AMB_HUM, c, 0.08);
+    /* 2026-12-21 本人の指示：放送室の前で静かになるのは、周の半分だけ（world.broadHush。?broadhush で必ず）。プツッとではなく、ゆっくり遠のいて、ごく小さく残る */
+    const nearBroad = camera.position.x > 25.2 && z === 'B' && (world.broadHush || /[?&]broadhush\b/.test(location.search));
+    const hf = world.hushFade || 0.55;
+    amb.vent.gain.setTargetAtTime(hushing ? world.hushLevel : nearBroad ? 0.012 : (world.dark || world.blackout ? 0.0 : 0.1), c, hushing ? hf : (nearBroad ? 1.1 : 0.6));
+    if (!world.blackout && !world.dark) amb.hum.gain.setTargetAtTime(hushing ? AMB_HUM * 0.08 : nearBroad ? AMB_HUM * 0.25 : AMB_HUM, c, hushing ? hf : nearBroad ? 1.1 : 0.4);
     /* 2026-11-17 ホラー環境音ループに、長い周期でゆっくり大きさが変わる波（41秒と17秒の2つを重ねる。小さい時は半分）。敵とは無関係。電池が赤い時は静かな瞬間を作らない */
     if (amb.wave) { const x = 0.6 * Math.sin(c * 6.2832 / 41) + 0.4 * Math.sin(c * 6.2832 / 17 + 1.3), w = x >= 0 ? 0.75 + 0.25 * x : 0.75 + 0.25 * x - 0.3 * x * x;   /* 2026-11-18 静かな所をさらに深く（いちばん静かな時 0.5→0.2） */ amb.wave.gain.setTargetAtTime(Math.ceil(world.battery) < 20 ? 1 : w, c, 1.5); }
     if (nearBroad && Math.random() < dt * 1.3) SND.micClick();
@@ -18237,7 +18387,7 @@ const RING = {
 // Baseline glass is reproduced exactly during the story blackout.
 scene.onBeforeRender=(_r,_s,cam)=>{schoolWindowLight.value=world.dark?0:1;hallLookGate.value=world.dark||world.blackout?0:1;chooseSchoolSeatBatches(cam);};
 function render() {
-  updateLightPool(); updateFloorVis();
+  DEVLOOK.lights(); updateLightPool(); updateFloorVis();
   postMat.uniforms.time.value = performance.now() / 1000;
   let cam = camera; const av = avatar.root.visible;
   RING.update();   // 2026-11-14 リングライト（鏡に映る手元）
@@ -18711,6 +18861,37 @@ for(const b of document.querySelectorAll('#resSeg button')) b.addEventListener('
   resize();syncYResolution();
   if(recSizeLock) toast(TR('画面の細かさは、この回の録画が終わってから変わります'));
 });
+/* 2026-12-21 本人の指示：見え方の相談用（試し版だけ）。設定の「見え方の調整（開発用）」から開く。
+   ・カメラ加工の重なり（モザイク・色ズレ・にじみ・ぼけ・ノイズ・彩度・露出・明るさ・揺れ）を1つずつ調整。動かした項目だけ、ゲームの値より優先する
+   ・校内の蛍光灯をすべて消す */
+const DEVLOOK = {
+  on: false, off: false, ov: {},
+  P: [['pix', 'モザイクの粗さ', 1, 8, 0.1], ['caEdge', '色ズレ（端）', 0, 0.5, 0.005], ['caMid', '色ズレ（中央）', 0, 0.12, 0.002], ['caFlat', '横の色ずれ', 0, 8, 0.1], ['bleed', '色のにじみ', 0, 10, 0.1],
+       ['dof', 'ピントのぼけ', 0, 1.2, 0.01], ['grainK', 'ノイズの強さ', 0, 0.6, 0.005], ['sat', '彩度', 0, 1.4, 0.01], ['exposure', '露出', 0.3, 2.5, 0.01], ['bright', '明るさ（中間）', 0.5, 1.8, 0.01], ['vhs', 'ビデオの揺れ', 0, 1, 0.01]],
+  open() {
+    if (this.el) { this.el.style.display = 'block'; return; }
+    const d = document.createElement('div'); this.el = d;
+    d.style.cssText = 'position:fixed;left:6px;top:60px;z-index:99999;width:250px;max-height:70vh;overflow:auto;background:rgba(10,10,12,.82);color:#eee;font:12px sans-serif;padding:8px;border-radius:8px;touch-action:pan-y';
+    const U = postMat.uniforms;
+    let h = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b>見え方の調整（開発用）</b><button data-x="close" style="font-size:12px">閉じる</button></div>';
+    h += '<label style="display:block;margin:4px 0"><input type="checkbox" data-x="lights"> 蛍光灯をすべて消す</label>';
+    for (const [k, t, a, b, st] of this.P) h += `<div style="margin:6px 0"><div style="display:flex;justify-content:space-between"><span>${t}</span><span data-v="${k}">${(+U[k].value).toFixed(3)}</span></div><input type="range" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${U[k].value}" style="width:100%"></div>`;
+    h += '<div style="margin:6px 0"><button data-x="hush">「すーっと静かになる」を試す（6秒）</button></div>';
+    h += '<div style="display:flex;gap:6px;margin-top:8px"><button data-x="reset">元に戻す</button><button data-x="copy">今の値をコピー</button></div><div data-x="msg" style="margin-top:4px;color:#9c9"></div>';
+    d.innerHTML = h; document.body.appendChild(d);
+    for (const ev of ['pointerdown', 'touchstart', 'mousedown', 'wheel', 'keydown']) d.addEventListener(ev, e => e.stopPropagation(), { passive: true });
+    d.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', () => { const k = r.dataset.k; this.ov[k] = +r.value; d.querySelector(`[data-v="${k}"]`).textContent = (+r.value).toFixed(3); }));
+    d.querySelector('[data-x=lights]').addEventListener('change', e => { this.off = e.target.checked; if (!this.off) { try { setTubes(true); } catch (x) { } } });
+    d.querySelector('[data-x=close]').addEventListener('click', () => { d.style.display = 'none'; });
+    d.querySelector('[data-x=hush]').addEventListener('click', () => { try { hush(6, 0); } catch (x) { } });
+    d.querySelector('[data-x=reset]').addEventListener('click', () => { this.ov = {}; d.querySelectorAll('input[type=range]').forEach(r => { r.value = U[r.dataset.k].value; d.querySelector(`[data-v="${r.dataset.k}"]`).textContent = (+U[r.dataset.k].value).toFixed(3); }); });
+    d.querySelector('[data-x=copy]').addEventListener('click', () => { const t = JSON.stringify(Object.fromEntries(this.P.map(([k]) => [k, +(+U[k].value).toFixed(3)]))); const m = d.querySelector('[data-x=msg]'); try { navigator.clipboard.writeText(t).then(() => m.textContent = 'コピーしました', () => m.textContent = t); } catch (x) { m.textContent = t; } });
+  },
+  /* 毎フレーム：明かりの計算の前に蛍光灯を消す／画面加工の直前に、動かした項目を上書き */
+  lights() { if (!this.off) return; for (const t of tubes) { t.on = false; if (t.light) t.light.intensity = 0; if (t.meshes) for (const m of t.meshes) m.material.color.setScalar(0.08); if (t.glint && t.glint.m) t.glint.m.visible = false; } },
+  post() { const U = postMat.uniforms; for (const k in this.ov) if (U[k]) U[k].value = this.ov[k]; },
+};
+{ const r = document.getElementById('setDevLook'); if (r && (BETA || TEST)) { r.style.display = ''; r.addEventListener('click', e => { e.stopPropagation(); DEVLOOK.open(); }); } }
 let yLook='film';
 try {if(localStorage.getItem('yt_camera_look_v1')==='clean')yLook='clean';} catch{}
 postMat.uniforms.cleanLook.value=yLook==='clean'?1:0;
@@ -20372,7 +20553,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.46';
+const VERSION = '1.0.47';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -23790,7 +23971,7 @@ const ARTRM = {
     { const cP = this.canvG.localToWorld(V(0, 1.15, 0.1)), vis = onScreen(cP, 1.05) && clearLine(cP); if (!vis && this.canvOn && this.stage < 3 && nearLook(cP)) { this.cOff += dt; if (this.cOff > 4) { this.cOff = 0; this.stage++; this.canvasDraw(this.stage); } } else this.cOff = 0;
       if (this.stage >= 1 && vis && seen(cP, { maxD: 4, margin: 0.6 })) { this.cgT = (this.cgT || 0) + dt; if (this.cgT >= 0.6) award('canvasGrow', '描き足されていくキャンバス', 60); } }   /* 2026-11-20 描き足された後（途中でも・描き終わりでも）を、4m以内・画面のまん中寄りで0.6秒映した時だけ */
     /* 赤い絵の具の手形：床に、こちらへ向かって増えてくる */
-    if (this.handSt === 'wait' && this.handOn && this.stay > 6) { this.handSt = 'run'; this.handT = 0; const a = V(rnd(3, 4), 0, -39.9), b = V(player.x, 0, player.z); this.hA = a; this.hB = b; this.hN = 0; if (!this.hTex) this.hTex = WB.tex(64, 64, (x) => { x.fillStyle = 'rgba(170,16,16,.9)'; x.beginPath(); x.ellipse(32, 40, 13, 15, 0, 0, 7); x.fill(); for (let i = 0; i < 4; i++) { x.save(); x.translate(20 + i * 8, 26); x.rotate((i - 1.5) * 0.18); x.fillRect(-2.5, -18, 5, 18); x.restore(); } x.save(); x.translate(46, 40); x.rotate(0.9); x.fillRect(-2.5, -14, 5, 14); x.restore(); }); }
+    if (this.handSt === 'wait' && this.handOn && this.stay > 6) { this.handSt = 'run'; this.handT = 0; const a = V(rnd(3, 4), 0, -39.9), b = V(player.x, 0, player.z); this.hA = a; this.hB = b; this.hN = 0; if (!this.hTex) this.hTex = WB.tex(256, 256, drawBloodHand); }
     else if (this.handSt === 'run') { this.handT += dt; const L0 = this.hA.distanceTo(this.hB), n = Math.floor(this.handT / 0.7);
       while (this.hN < n && this.hN < 12) { const k = Math.min(1, (this.hN * 1.5) / Math.max(1, L0 - 1.4)); if (k >= 1) { this.handSt = 'done'; break; } const p = this.hA.clone().lerp(this.hB, k); const s = this.hN % 2 ? 0.36 : -0.36;   /* 2026-11-16 手形は3倍の大きさ・3倍の間隔 */ const ang = Math.atan2(this.hB.x - this.hA.x, this.hB.z - this.hA.z); const m = WB.pl(F2G, 0.48, 0.48, this.hTex, p.x + Math.cos(ang) * s, LH + 0.005, p.z - Math.sin(ang) * s, -Math.PI / 2, 0, ang + Math.PI); this.hands.push(m); if (A.ctx) nb(panAt(V(p.x, LH, p.z), 0.8, 1.2), { f: 700, q: 2, peak: 0.12, d: 0.05 }); this.hN++; }
     }
@@ -24019,8 +24200,9 @@ const ROOMDECO = {
     /* 2026-11-17 段ボール箱の山は、窓ぎわを歩けるようにするためなくした */
     /* ── 美術室：黒板（南の壁・流しの上）と書き残し */
     { const b = pl(3.0, 1.0, T(384, 128, (g, W, H) => { g.fillStyle = '#1f3428'; g.fillRect(0, 0, W, H); for(let j=0;j<48;j++){let x=(j*997)%380,w=49+(j*67)%75,y=11+(j*39)%104;g.strokeStyle='rgba(197,201,177,.035)';g.lineWidth=1+(j%4);g.beginPath();g.moveTo(x-34,y);g.quadraticCurveTo(x+w*.3,y-6,x+w,y+3);g.stroke();}
-        g.fillStyle = 'rgba(235,235,225,.85)'; g.font = 'bold 30px sans-serif'; g.fillText('静物デッサン', 26, 46); g.font = '18px sans-serif'; g.fillText('モチーフ：りんご・びん・布', 30, 82); g.fillText('影をよく見て', 250, 110); g.fillStyle = 'rgba(235,235,225,.5)'; g.fillText('11/15', 300, 30); }), 3.6, 1.6, -33.11, S);
-      b.material.transparent=false; }
+        /* 2026-12-21 本人の指示：黒板の書き込みは「静物デッサン」だけ。手書き風の字で小さめに */ const bbTxt = (g) => { g.fillStyle = 'rgba(235,235,225,.8)'; g.strokeStyle = 'rgba(235,235,225,.35)'; g.lineWidth = 1; g.font = '22px "Yomogi","Zen Kurenaido",sans-serif'; g.strokeText('静物デッサン', 30, 44); g.fillText('静物デッサン', 30, 44); }; bbTxt(g); window.__bbTxt = bbTxt; }), 3.6, 1.6, -33.11, S);
+      b.material.transparent=false;
+      if (document.fonts && document.fonts.load) document.fonts.load('22px "Yomogi"', '静物デッサン').then(() => { const mp = b.material.map, cv = mp && mp.image; if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), sx = cv.width / 384, sy = cv.height / 128; g.save(); g.scale(sx, sy); g.fillStyle = '#1f3428'; g.fillRect(20, 14, 200, 40); window.__bbTxt(g); g.restore(); mp.needsUpdate = true; }).catch(() => { }); }
     /* 掲示物：作品展のポスター・絵の具の色の表・生徒の版画 */
     /* 2026-12-20 本人の指示：「作品展 11月20日〜 体育館にて」のポスターはなくす */
     pl(0.69, 0.46, posterMat('05_colors'), 10.0, 1.9, -33.11, S);   /* 2026-12-20 絵の具の色：GPTの第2稿 */
@@ -29947,7 +30129,7 @@ addEventListener('keydown',e=>{
 Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might be good footage beyond here.', '壊す方法を探ってもいいかもしれない。': 'Maybe I should look for a way to break through.', 'タップで進む': 'Tap to continue', 'クリックで進む': 'Click to continue' });
 { const P0=PAD.press.bind(PAD);PAD.press=function(a){const o=heldStory();if(o){dismissStory(o);return;}return P0(a);}; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, SHOEFACE, shoeBlood, MYNAME, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, SHOEFACE, shoeBlood, MYNAME, drawBarefoot, drawBloodHand, drawEvacMap, DEVLOOK, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
