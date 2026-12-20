@@ -2561,8 +2561,7 @@ const FLOORS = [
 for (const [x0, x1, z0, z1, m] of FLOORS) {
  const hall=x0===-1.6&&x1===1.6&&z1===-1, teach=x0===1.5&&x1===13.5, wc=m===M.tile;
  rectPlane(x0,x1,z0,z1,hall?hallSurface(0):teach?hallSurface(4):wc?nightWashFinish(0):m,0,true,wc?1.5:1);
- const entry=x0===-3.1&&z0===-1;   /* 2026-12-20 玄関（下駄箱）の天井だけ古い色のままで、廊下との境目がくっきり見えていたので、廊下と同じ天井にする */
- rectPlane(x0,x1,z0,z1,hall||teach||wc||entry?hallSurface(3):M.ceil,HT,false,2);
+ rectPlane(x0,x1,z0,z1,wc?hallSurface(3):M.ceil,HT,false,2);   /* 2026-12-20 廊下・教室の天井は懐中電灯が当たっても暗いまま（模様が消えて見え、玄関との境目がくっきり出ていた）。ほかの天井と同じ M.ceil にそろえる */
 }
 rectPlane(13.6, 18.9, -30, -8, L({ color: 0x0c0d0c }), -0.05);           // 中庭
 rectPlane(22.1, 48, -42, 4, L({ color: 0x0b0c0b }), -0.05);              // 校庭
@@ -4369,7 +4368,7 @@ const F2RECTS = [[-1.5, 1.5, -32.1, -2.9, M.floor],   /* 廊下は部屋の床�
 for (const [x0,x1,z0,z1,m] of F2RECTS) {
  const teach=x0===1.5&&x1===13.5;
  rectPlane(x0,x1,z0,z1,teach?hallSurface(4):m,0,true,1);
- rectPlane(x0,x1,z0,z1,teach?hallSurface(3):M.ceil,HT,false,2);
+ rectPlane(x0,x1,z0,z1,M.ceil,HT,false,2);   /* 2026-12-20 天井をそろえる */
 }
 // 2階の床の厚み（1階の天井との間）
 BUILD_Y = HT; for (const [x0, x1, z0, z1] of F2RECTS) box(x1 - x0, LH - HT - 0.03, z1 - z0, M.concrete, (x0 + x1) / 2, (LH - HT) / 2, (z0 + z1) / 2, { recv: false }); BUILD_Y = LH;   /* 床の厚み：上面を2階の床、下面を1階の天井から少し離して重なりを無くす */
@@ -4411,7 +4410,7 @@ regBoard(plane(4.0, 1.2, L({ map: blankBoardTex() }), 7.5, 1.55, -28.875, 0), 1)
 regBoard(plane(4.0, 1.2, L({ map: blankBoardTex() }), 7.5, 1.55, -17.875, 0), 1);
 regBoard(plane(4.0, 1.2, L({ map: blankBoardTex() }), 7.5, 1.55, -19.125, Math.PI), 1);
 // 照明（2階は少なめ。教室は暗い）
-fixture(0, -10, true, 'on', ['2C']); fixture(0, -24, true, 'flicker', ['2C']); fixture(0, -5, true, 'off'); fixture(0, -17, true, 'off'); fixture(0, -30, true, 'off');
+{ const f = fixture(0, -10, true, 'on', ['2C']); if (f.light) { f.light.distance = 4.0; f.light.intensity = f.base = 3.8; } }   /* 2026-12-20 この灯りが壁を通りぬけて、2-Aの隅（ロッカーのあたり）を明るくしていたので、届く距離を短くし、そのぶん廊下の真下は明るく */ fixture(0, -24, true, 'flicker', ['2C']); fixture(0, -5, true, 'off'); fixture(0, -17, true, 'off'); fixture(0, -30, true, 'off');
 fixture(-5.5, -13, true, 'half', ['LIB']); fixture(-5.5, -21.5, true, 'on', ['MUS']);
 for (const [x, z] of [[4.5, -13], [10.5, -13], [4.5, -24], [10.5, -24]]) fixture(x, z, false, 'off');
 // 2-A・2-B の机（1階と同じモデルを共有）
@@ -4432,7 +4431,7 @@ box(0.26, 0.05, 7.8, M.concrete, -9.73, 0.975, -13);
   for (const [x0,x1,z0,z1] of R4) {
    const specialist=z0===-40.5;
    rectPlane(x0,x1,z0,z1,specialist?hallSurface(4):M.floor,0,true,1);
-   rectPlane(x0,x1,z0,z1,specialist?hallSurface(3):M.ceil,HT,false,2);
+   rectPlane(x0,x1,z0,z1,M.ceil,HT,false,2);   /* 2026-12-20 天井をそろえる */
   }
   BUILD_Y = HT; for (const [x0, x1, z0, z1] of R4.concat([[19, 22, -30, -8], [1.5, 22, -8, -5]])) box(x1 - x0, LH - HT - 0.03, z1 - z0, M.concrete, (x0 + x1) / 2, (LH - HT) / 2, (z0 + z1) / 2, { recv: false }); BUILD_Y = LH;
   /* 廊下の北の壁：美術室の扉②（x 12.3〜13.5）・理科室の前の扉（ふさがれている）・後ろの扉 */
@@ -14043,10 +14042,12 @@ const UWA = {
       const g = await new Promise((ok, ng) => new GLTFLoader().parse(u8.buffer, '', ok, ng));
       const root = new THREE.Group(); scene.add(root); this.root = root;
       for (const nm of ['Shoe_L', 'Shoe_R']) {
-        const src = g.scene.getObjectByName(nm); if (!src) continue;
+        const old = g.scene.getObjectByName(nm); if (!old) continue;
         const pv = new THREE.Group(); root.add(pv);   // 床の上の位置と向き
         const lift = new THREE.Group(); pv.add(lift);   // 持ち上げ（かかと側を支点に少し傾く）
-        src.position.set(0, 0, 0); lift.add(src);
+        /* 2026-12-20 本人の指示：前の青い上履きの3Dをやめ、戸口から覗く上履きと同じ新しい上履きにする（つま先を -z に向ける） */
+        const sd = nm === 'Shoe_L' ? -1 : 1, src = new THREE.Mesh(apparitionSchoolShoe(sd, false), L({ color: 0xffffff, vertexColors: true, emissive: 0x20201d, side: THREE.DoubleSide }));
+        src.rotation.y = Math.PI; src.position.set(0, 0.001, 0); lift.add(src);
         src.traverse(o => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = false; o.receiveShadow = true; if (o.material && o.material.emissive) { o.material = o.material.clone(); o.material.emissive.copy(o.material.color).multiplyScalar(0.2); } } });   // 暗い廊下でも白い布地がうっすら読める程度
         this.feet.push({ name: nm, pv, lift, side: nm === 'Shoe_L' ? -1 : 1, p: V(), y: 0, act: false, landT: -9, meshes: [] });
         src.traverse(o => { if (o.isMesh) this.feet[this.feet.length - 1].meshes.push(o); });
@@ -14830,7 +14831,10 @@ const PACALL = {
 };
 // 字幕（画面の中央）
 const PASUB = {
-  show(t, low) { const el = $('#paSub'); el.classList.remove('glitch'); el.classList.toggle('low', !!low); el.textContent = t; el.classList.add('show'); },
+  /* 2026-12-20 本人の指示：声で呼ばれる方が怖いので、字幕はふだん出さない。ゲームの音量が小さい（25%未満）か、音が鳴っていない時だけ出す。
+     ※スマホ本体の消音・音量はブラウザから分からないので、そこには反応しない */
+  quiet() { try { if (!A.ctx || A.ctx.state !== 'running') return true; const v = (typeof opt !== 'undefined' && typeof opt.vol === 'number') ? opt.vol : 1; let fx = 1; try { fx = VOLX.get('fx'); } catch (e) { } return v * fx < 0.25; } catch (e) { return true; } },
+  show(t, low) { if (!this.quiet()) return; const el = $('#paSub'); el.classList.remove('glitch'); el.classList.toggle('low', !!low); el.textContent = t; el.classList.add('show'); },
   glitch() { const el = $('#paSub'); el.classList.add('glitch'); setTimeout(() => this.hide(), 520); },
   hide() { const el = $('#paSub'); el.classList.remove('show', 'glitch', 'low'); },
 };
@@ -20253,7 +20257,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.38';
+const VERSION = '1.0.39';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -22109,9 +22113,10 @@ const MYNAME = {
     const heart = (hx, hy, r) => chalk(Array.from({ length: 26 }, (_, i) => { const t = i / 25 * Math.PI * 2; return [hx + r * 16 * Math.pow(Math.sin(t), 3) / 16, hy - r * (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) / 16]; }), 3);
     heart(160, 24, 14);
     // 左：プレイヤーの名前（縦書き。長ければ小さく・2列）
-    { const A = Array.from(this.name()), maxH = 200, colW = 70; let cols = A.length > 9 ? 2 : 1, per = Math.ceil(A.length / cols), px = Math.min(34, maxH / per, cols === 2 ? 30 : 40);
-      x.fillStyle = ch(0.85); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${px}px "Yomogi","Klee","Hiragino Maru Gothic ProN",sans-serif`;
-      for (let i = 0; i < A.length; i++) { const col = Math.floor(i / per), r = i % per; const cx = 105 + (cols === 2 ? (col === 0 ? 18 : -18) : 0), cy = 150 + (r + 0.5) * Math.min(px * 1.05, maxH / per); x.save(); x.translate(cx, cy); x.rotate((Math.random() - 0.5) * 0.12); if ('ーー〜（）「」'.includes(A[i])) x.rotate(Math.PI / 2); x.fillText(A[i], 0, 0); x.restore(); } }
+    const drawName = () => { const A = Array.from(this.name()), maxH = 200, colW = 70; let cols = A.length > 9 ? 2 : 1, per = Math.ceil(A.length / cols), px = Math.min(34, maxH / per, cols === 2 ? 30 : 40);
+      x.fillStyle = ch(0.85); x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${px}px "Zen Kurenaido","Yomogi","Klee","Hiragino Maru Gothic ProN",sans-serif`;   /* 2026-12-20 本人の指示：名前を手書き風に（読み込み済みの Zen Kurenaido） */
+      for (let i = 0; i < A.length; i++) { const col = Math.floor(i / per), r = i % per; const cx = 105 + (cols === 2 ? (col === 0 ? 18 : -18) : 0), cy = 150 + (r + 0.5) * Math.min(px * 1.05, maxH / per); x.save(); x.translate(cx, cy); x.rotate((Math.random() - 0.5) * 0.12); if ('ーー〜（）「」'.includes(A[i])) x.rotate(Math.PI / 2); x.fillText(A[i], 0, 0); x.restore(); } };
+    drawName(); const nmFont = `34px "Zen Kurenaido"`, nmTxt = this.name();
     // 右：相手の名前は、ぐちゃぐちゃに殴り書かれて読めない
     for (let k = 0; k < 3; k++) { const cy = 172 + k * 58; for (let n = 0; n < 3; n++) { const pts = []; let px = 196 + Math.random() * 10, py = cy - 20; for (let i = 0; i < 14; i++) { px = 192 + Math.random() * 46; py = cy - 22 + i * 3.2 + (Math.random() - 0.5) * 10; pts.push([px, py]); } chalk(pts, 3.2); } }
     // まわりの小さな落書き：ハート・星・顔
@@ -22120,6 +22125,7 @@ const MYNAME = {
     x.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 900; i++) { x.fillStyle = `rgba(0,0,0,${Math.random() * 0.6})`; x.fillRect(Math.random() * W, Math.random() * H, 2, 2); }   // かすれ
     x.globalCompositeOperation = 'source-over'; x.fillStyle = ch(0.05); for (let i = 0; i < 6; i++) { x.beginPath(); x.ellipse(Math.random() * W, 120 + Math.random() * 240, 30 + Math.random() * 40, 8, Math.random(), 0, 7); x.fill(); }   // 粉
     const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+    try { if (document.fonts && !document.fonts.check(nmFont, nmTxt)) document.fonts.load(nmFont, nmTxt).then(() => { x.clearRect(58, 138, 96, 224); drawName(); tx.needsUpdate = true; }).catch(() => { }); } catch (e) { }   /* 手書き風の文字がまだ届いていなければ、届いたら名前だけ書き直す */
     const m = new THREE.Mesh(new THREE.PlaneGeometry(0.64, 0.8), new THREE.MeshLambertMaterial({ map: tx, transparent: true, depthWrite: false })); g.add(m);
     const n = V(0, 0, s);
     this.add('nameUmb', '黒板の相合傘', 25, g, () => g.localToWorld(V(0, 0.05, 0)), () => n).cv = c;
