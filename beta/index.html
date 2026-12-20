@@ -20586,7 +20586,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.58';
+const VERSION = '1.0.60';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -33182,13 +33182,19 @@ window.KSH = (() => {
       },
     },
     HY: Math.PI, MCY: -0.45,   // 般若の顔が体のどちら側にあるか（確かめてから決める）
+    /* クモ女の足を1本ずつ、ばらばらにカクカク動かす（本人の指示：気持ち悪く、足ごとに） */
+    legs(dt, amt = 0.45) { if (!this.legB) { this.legB = []; SP.wrap.traverse(o => { if (o.isBone && /_(Femur|Tibia)$/.test(o.name)) this.legB.push({ b: o, q0: o.quaternion.clone(), n: 0, e: new THREE.Euler() }); }); }
+      const own = this.who === 'naka', q = new THREE.Quaternion();
+      for (const L of this.legB) { L.n -= dt; if (L.n <= 0) { L.n = rnd(0.04, 0.15); const a = /Tibia/.test(L.b.name) ? amt * 1.3 : amt; L.e.set(rnd(-a, a), rnd(-a, a) * 0.6, rnd(-a, a)); if (Math.random() < 0.08) this.sfx('rap_ka', { ear: rnd(-0.6, 0.6), gain: 0.18, rate: rnd(1.8, 2.6) }); }
+        if (own) L.b.quaternion.copy(L.q0); L.b.quaternion.multiply(q.setFromEuler(L.e)); } },
+    legsOff() { if (this.legB) for (const L of this.legB) L.b.quaternion.copy(L.q0); },
     JAW: [0.55, 0, 0],
     jaw(k) { const jb = SG.bones && SG.bones.Jaw; if (!jb) return; if (!this.jq) { if (k <= 0) return; this.jq = jb.quaternion.clone(); } jb.quaternion.copy(this.jq); if (k > 0) jb.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(this.JAW[0] * k, this.JAW[1] * k, this.JAW[2] * k))); },
     once(k) { if (this.f[k]) return false; this.f[k] = 1; return true; },
     sfx(id, o) { try { return playSfx(id, o); } catch (e) { return null; } },
     sting() { if (!this.once('sting')) return; try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); world.vhs = Math.max(world.vhs, 0.7); postMat.uniforms.tear.value = 0.35; },
     model() { return this.who === 'naka' ? 'woman' : this.who === 'noh' || this.who === 'hannya' ? 'urah' : this.who; },
-    face(d, x = 0, y = 0, o = {}) { const m = this.model(); if (m === 'woman' && !o.flip) y += 0.04 - 0.24 * d * NEAR_K;   /* 逆さ女の捕獲と同じ：近いほど下げて、鼻のあたりを画面の中心に */ const p = this.pt(d, x, y, o.base || 0); if (m === 'urah') this.M.urah.at(p, this.side, o); else this.M[m].at(p, o); },
+    face(d, x = 0, y = 0, o = {}) { const m = this.model(); if (m === 'woman' && !o.flip) y += 0.04 - 0.24 * d * NEAR_K; if (m === 'woman' && o.flip) y += 0.06 + 0.4 * d * NEAR_K;   /* 逆さに吊るした時は、顔が頭の点より下に来るので持ち上げる */   /* 逆さ女の捕獲と同じ：近いほど下げて、鼻のあたりを画面の中心に */ const p = this.pt(d, x, y, o.base || 0); if (m === 'urah') this.M.urah.at(p, this.side, o); else this.M[m].at(p, o); },
     /* ---------- 再生 ---------- */
     /* カットの切り替え先：その階の廊下のまっすぐな所（怪異が壁にめり込まない） */
     SPOTS: [[0, -15.5, 0], [0, -21.5, Math.PI], [0, -12.5, 0]],
@@ -33207,7 +33213,7 @@ window.KSH = (() => {
     },
     stop(quick) {
       if (!this.on) return; this.on = false; const U = postMat.uniforms; U.black.value = 0; U.stat.value = 0; U.tear.value = 0; focus.override = null;
-      try { this.M[this.model()].show(false); } catch (e) { } this.ovSet('', 0);
+      try { this.legsOff(); this.M[this.model()].show(false); } catch (e) { } this.ovSet('', 0);
       if (A.ctx) { const c = A.ctx.currentTime, g = A.master.gain; g.cancelScheduledValues(c); g.setValueAtTime(g.value, c); g.setValueAtTime(g.value, c + 0.3); g.linearRampToValueAtTime(this.gain0 || 1, c + 0.9); }
       const h = this.home; if (h) { player.x = h.x; player.z = h.z; player.lv = h.lv; player.y = h.y; look.yaw = player.yaw = h.yaw; } look.pitch = 0;
       world.capture = 0; world.vhs = 0.2; $('#hud').classList.remove('off');
@@ -33227,7 +33233,7 @@ window.KSH = (() => {
       else if (m === 'mann') { wdScream(0, 1.15, 2.4, 0.6); this.sfx('psycho_scream', { ear: 0, gain: 0.55, rate: 0.48, lowpass: 1200, dur: 2.4 }); }
       else URAH.scream(this.side, true); },
     /* 顔を素早く不規則に動かす（参考動画のように、ガクガクと迫る）。amp：幅 rate：速さ */
-    lurch(dt, amp, rate = 1) { const L = this.lu; L.n -= dt; if (L.n <= 0) { L.n = rnd(0.05, 0.11) / rate; L.tx = rnd(-1, 1) * amp; L.ty = rnd(-1, 1) * amp * 0.7; L.tr = rnd(-1, 1) * amp * 3; } const r = 1 - Math.exp(-dt * 30); L.x += (L.tx - L.x) * r; L.y += (L.ty - L.y) * r; L.r += (L.tr - L.r) * r; return L; },
+    lurch(dt, amp, rate = 1, snap = false) { const L = this.lu; L.n -= dt; if (L.n <= 0) { L.n = rnd(0.05, 0.11) / rate; L.tx = rnd(-1, 1) * amp; L.ty = rnd(-1, 1) * amp * 0.7; L.tr = rnd(-1, 1) * amp * 3; } const r = snap ? 1 : 1 - Math.exp(-dt * 30); L.x += (L.tx - L.x) * r; L.y += (L.ty - L.y) * r; L.r += (L.tr - L.r) * r; return L; },
     update(dt) {
       if (!this.on) return; if (world.state !== 'play') { this.stop(true); return; }
       this.t += dt; const t = this.t, U = postMat.uniforms, P = this.P1, CUT = 0.12;
@@ -33262,8 +33268,9 @@ window.KSH = (() => {
       if (P.step) P.step.call(this, t, dt);
       const end = P.end || 2.8;
       if (t > end - 0.2 && t < end) { U.tear.value = 0.7; U.stat.value = Math.random() < 0.4 ? 0.8 : 0; }
-      if (t >= end && this.once('cut')) { U.black.value = 1; U.stat.value = 0; U.tear.value = 0; this.M[this.model()].vis(false); this.ovSet('', 0); this.mute(true); }
-      if (t >= end + 1.1) { this.stop(); return; }
+      if (t >= end && this.once('cut')) { U.black.value = 1; U.stat.value = 0; U.tear.value = 0; this.M[this.model()].vis(false); this.mute(true); }
+      if (t >= end) this.ovSet('black', 1);   // 2026-12-21 暗転のあと最後の絵がうっすら残って「止まって」見えたので、画面の前に黒い板を置いて確実に真っ暗に
+      if (t >= end + 0.6) { this.stop(); return; }
       this.applyCam(); this.ovFollow();
     },
     applyCam() { const T = this.tr, S = this.sj, y = this.yaw0 + this.extraYaw + this.dy + T.y + S.y * 0.6, p = this.pitch0 + this.dp + T.p + S.p * 0.6, r = this.dr + T.r + S.r * 0.5; player.yaw = look.yaw = y; player.pitch = look.pitch = p; camera.rotation.set(p, y, r); camera.position.add(this.pj); camera.updateMatrixWorld(true); try { flash.intensity *= this.fl; } catch (e) { } },
@@ -33274,12 +33281,19 @@ window.KSH = (() => {
      ========================================================= */
   const P = K.P;
   /* ── 逆さ女 ── */
-  P.womanA = { noSting: true, end: 2.9, step(t) {   // 天井から：戻した先に誰もいない → 上から逆さの顔が降りてくる → 髪が覆う
-    if (t < 1.15) { this.M.woman.vis(false); if (t > 0.45 && this.once('hush')) { hush(1.4, 0.02, 0.05); this.mute(0.25, 0.3); } return; }
-    this.M.woman.vis(true); if (this.once('down')) { this.mute(false, 0.4); this.sfx('drop_air', { ear: 0, gain: 0.7 }); }
-    const k = ease(clamp((t - 1.15) / 0.75, 0, 1)); this.face(0.6, 0, lerp(0.62, 0.0, k), { flip: true });
-    if (t > 1.75) this.sting(); if (t > 1.95 && this.once('mo')) wdScream(0, 1, 1.6); this.jaw(t > 1.95 ? ease(clamp((t - 1.95) / 0.12, 0, 1)) : 0);
-    if (t > 2.05) this.ovSet('hair', clamp((t - 2.05) / 0.5, 0, 1), 0);
+  P.womanA = { end: 2.55, panic: 1.4, cutSfx() { try { jumpSting('jump_b', 1, 4); } catch (e) { } SND.hit(); this.sfx('kehai_whoosh', { ear: 0, gain: 0.9 }); }, step(t, dt) {
+    /* 天井から（2026-12-21 本人の指示で作り直し）：戻した先に誰もいない → 上から一気に降りてきて、画面の真ん中で大きく止まる
+       → 参考動画のようにカクカク細かく動く → 顔がバーンと前に飛び出す（叫び・顎が開く）→ 髪が覆う */
+    if (t < 0.12) return; const U = postMat.uniforms;
+    if (t < 0.68) { this.M.woman.vis(false); if (t > 0.3 && this.once('hush')) { hush(0.6, 0.02, 0.15); this.mute(0.35, 0.2); } return; }
+    this.M.woman.vis(true); if (this.once('down')) { this.mute(false, 0.05); this.sfx('drop_air', { ear: 0, gain: 1 }); this.sfx('kehai_whoosh', { ear: 0, gain: 0.8, rate: 1.3 }); }
+    const k = eOut(clamp((t - 0.68) / 0.16, 0, 1)), bang = t > 1.55 ? eOut(clamp((t - 1.55) / 0.07, 0, 1)) : 0;
+    const L = t > 0.84 ? this.lurch(dt, 0.035 + 0.02 * bang, 1.8, true) : { x: 0, y: 0, r: 0 };
+    this.face(lerp(0.66, 0.42, bang) + L.y * 0.5, L.x, lerp(0.75, 0.0, k) + L.y * 0.4, { flip: true, roll: L.r * 0.6 });
+    if (t > 0.84 && this.once('stop')) { this.sting(); this.sj.vp -= 3.5; this.sfx('throat_rasp', { ear: 0, gain: 0.8 }); }   // 真ん中でガクッと止まる
+    if (t > 1.55 && this.once('bang')) { try { jumpSting('jump_a', 1, 3); } catch (e) { } wdScream(0, 1.35, 1.8); this.sfx('capture_scream', { ear: 0, gain: 1 });   /* 本人の指示：飛び出すのと一緒に「ギャー」 */ this.sj.vp += 4.5; this.panic = 2.3; U.tear.value = 0.5; U.stat.value = 0.5; }
+    this.jaw(t > 1.55 ? ease(clamp((t - 1.55) / 0.08, 0, 1)) * (0.85 + 0.15 * Math.sin(t * 40)) : 0);
+    if (t > 2.15) this.ovSet('hair', clamp((t - 2.15) / 0.25, 0, 1), 0);
   } };
   P.womanB = { end: 2.5, panic: 1.2, step(t, dt) {   // 髪の中：髪がばっと開いて、顔がガクガク高速で迫る → 口が裂ける
     if (t < 0.12) return; this.M.woman.vis(true); const k = ease(clamp((t - 0.35) / 0.55, 0, 1)), L = this.lurch(dt, 0.05 + 0.04 * k, 1.4);
@@ -33297,7 +33311,7 @@ window.KSH = (() => {
   } };
   /* ── クモ女 ── */
   P.spiderA = { end: 2.7, panic: 1.6, step(t, dt) {   // 指が先：四隅から長い指 → スマホをつかんで、ぐいっと引き寄せる。頭は虫のように小刻みにカクッカクッと回る
-    if (t < 0.12) return; this.M.spider.vis(true); if (this.once('sp')) spPlay('DropSpread', 0.05);
+    if (t < 0.12) return; this.legs(dt); this.M.spider.vis(true); if (this.once('sp')) spPlay('DropSpread', 0.05);
     const pull = ease(clamp((t - 1.05) / 0.16, 0, 1)); this.hr = this.hr || 0; this.hrN = (this.hrN || 0) - dt;
     if (this.hrN <= 0) { this.hrN = rnd(0.06, 0.16); this.hr = clamp(this.hr + rnd(-0.45, 0.45), -0.7, 0.7); if (Math.random() < 0.5) this.sfx('rap_ka', { ear: rnd(-0.3, 0.3), gain: 0.35, rate: rnd(1.6, 2.2) }); }
     this.face(lerp(1.5, 0.82, pull), 0, 0, { roll: this.hr });
@@ -33389,13 +33403,13 @@ window.KSH = (() => {
   } };
   /* ── ナカヨシ（継ぎ接ぎ）：逆さ女の体に、クモ女の顔と人体模型の手足・頭（ゲーム中と同じ組み立て） ── */
   P.nakaA = { end: 2.7, panic: 1.5, step(t, dt) {   // 二つの顔：クモ女の顔と逆さ女の顔が、代わる代わるガクッと迫ってくる
-    if (t < 0.12) return; this.M.woman.vis(true); const n = Math.floor((t - 0.12) / 0.38), L = this.lurch(dt, 0.04, 1.3);
+    if (t < 0.12) return; this.legs(dt); this.M.woman.vis(true); const n = Math.floor((t - 0.12) / 0.38), L = this.lurch(dt, 0.04, 1.3);
     if (n !== this.na) { this.na = n; if (n > 0) { this.sfx(n % 2 ? 'laugh_possessed' : 'sp_hiss', { ear: n % 2 ? -0.4 : 0.4, gain: 0.8 }); this.sj.vy += 2; } }
     const sx = n % 2 ? 0.1 : -0.06, sy = n % 2 ? -0.12 : 0.06; this.face(Math.max(0.5, 0.78 - n * 0.04), sx + L.x, sy + L.y, { roll: L.r * 0.4 });
     if (t > 2.1 && this.once('mo')) { sgPlay('Scare_MouthOpen', 0); wdScream(0, 1, 1.2); }
   } };
   P.nakaB = { end: 2.5, panic: 1.4, step(t, dt) {   // 手をつなぐ：手がスマホを持つ手を握る → 震えがぴたりと止まる → 引っ張られる
-    if (t < 0.12) return; this.M.woman.vis(true); const k = ease(clamp((t - 1.65) / 0.25, 0, 1)); this.face(lerp(0.78, 0.55, k), 0, 0);
+    if (t < 0.12) return; this.legs(dt); this.M.woman.vis(true); const k = ease(clamp((t - 1.65) / 0.25, 0, 1)); this.face(lerp(0.78, 0.55, k), 0, 0);
     this.ovSet('finger', clamp((t - 0.35) / 0.5, 0, 1), 1); if (t > 0.95 && t < 1.65) { this.trem = 0; this.panic = 0; this.sj.y = this.sj.p = this.sj.r = this.sj.vy = this.sj.vp = this.sj.vr = 0; this.fl = 1; }
     if (t > 0.95 && this.once('h')) { hush(1.2, 0.012, 0.05); this.mute(0.04, 0.05); }
     if (t > 1.65 && this.once('y')) { this.mute(false, 0.02); this.trem = 2; this.panic = 2.2; this.sj.vp -= 4; sgPlay('Scare_MouthOpen', 0); wdScream(0, 1, 1.4); }
