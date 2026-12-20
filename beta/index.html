@@ -2561,7 +2561,8 @@ const FLOORS = [
 for (const [x0, x1, z0, z1, m] of FLOORS) {
  const hall=x0===-1.6&&x1===1.6&&z1===-1, teach=x0===1.5&&x1===13.5, wc=m===M.tile;
  rectPlane(x0,x1,z0,z1,hall?hallSurface(0):teach?hallSurface(4):wc?nightWashFinish(0):m,0,true,wc?1.5:1);
- rectPlane(x0,x1,z0,z1,hall||teach||wc?hallSurface(3):M.ceil,HT,false,2);
+ const entry=x0===-3.1&&z0===-1;   /* 2026-12-20 玄関（下駄箱）の天井だけ古い色のままで、廊下との境目がくっきり見えていたので、廊下と同じ天井にする */
+ rectPlane(x0,x1,z0,z1,hall||teach||wc||entry?hallSurface(3):M.ceil,HT,false,2);
 }
 rectPlane(13.6, 18.9, -30, -8, L({ color: 0x0c0d0c }), -0.05);           // 中庭
 rectPlane(22.1, 48, -42, 4, L({ color: 0x0b0c0b }), -0.05);              // 校庭
@@ -4356,7 +4357,7 @@ for (const s of STAIRS) {
   box(0.35, 0.02, 1.4, M.frame, -1.68, 0.01, s.oz + 0.8);   // 1階の敷居
   // 2026-11-13 蛍光灯は階段室の天井（2階ぶんの高さ）へ。1階の天井の高さに吊っていて、踊り場の手すりの所に浮いて見えていた
   { BUILD_Y = LH; BUILD_LV = -1; const f = fixture((x0 + x1) / 2, (z0 + z1) / 2, false, 'on'); BUILD_Y = 0; BUILD_LV = 0; f.manual = true; STAIR_LAMPS.push(f); }
-  nameplate(s.name, -1.1, s.oz + 1.75, 0);
+  /* 2026-12-20 本人の指示：「手前階段」「奥階段」の名札はなくす */
   s.mesh = null;   // GLBは読み込み後に配置
 }
 
@@ -4763,7 +4764,7 @@ const FURN = {
     page: tx(96, 64, (g, w, h) => { g.fillStyle = '#e4dcc8'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a6458'; for (let i = 0; i < 9; i++) { g.fillRect(6, 6 + i * 6, 36, 1.5); g.fillRect(54, 6 + i * 6, 36, 1.5); } g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(47, 0, 2, h); }),
     locker: TX.locker || null,
   };
-  const SHO = ['希望', '友情', '元気', '夢', '努力', '春', '花火', '空', '勝利'],   /* 2026-11-18 最後の「勝利」は1階の教室だけ（ランダムには使わない） */ shoT = SHO.map(t => tx(64, 160, (g, w, h) => { g.fillStyle = '#eeeae0'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; g.font = 'bold 44px serif'; g.textAlign = 'center'; [...t].forEach((c, i) => g.fillText(c, w / 2, 56 + i * 52)); g.font = '10px sans-serif'; g.fillText('　', w / 2, h - 8); }));
+  const SHO = ['希望', '友情', '元気', '夢', '努力', '春', '花火', '空', '勝利'],   /* 2026-11-18 最後の「勝利」は1階の教室だけ（ランダムには使わない） */ shoT = SHO.map(t => tx(96, 132, (g, w, h) => { g.fillStyle = '#eeeae0'; g.fillRect(0, 0, w, h); g.fillStyle = '#111'; const n = [...t].length, fs = n > 1 ? 48 : 70; g.font = `bold ${fs}px serif`; g.textAlign = 'center'; const y0 = (h - n * fs * 1.02) / 2 + fs * 0.86 - 6; [...t].forEach((c, i) => g.fillText(c, w / 2 - 6, y0 + i * fs * 1.02)); }));   /* 2026-12-20 半紙の比率（縦長すぎた） */
   const drawT = [0, 1, 2].map(k => tx(128, 96, (g, w, h) => { g.fillStyle = '#f2eee2'; g.fillRect(0, 0, w, h); const cs = ['#d04040', '#3070c0', '#40a040', '#e0a020', '#8050a0']; for (let i = 0; i < 6; i++) { g.strokeStyle = cs[Math.floor(rr() * 5)]; g.lineWidth = 3 + rr() * 4; g.beginPath(); g.moveTo(rr() * w, rr() * h); for (let j = 0; j < 4; j++) g.lineTo(rr() * w, rr() * h); g.stroke(); } if (k === 1) { g.fillStyle = '#e0c020'; g.beginPath(); g.arc(w - 24, 20, 14, 0, Math.PI * 2); g.fill(); } }));
   const ML = { sheet: L({ map: TXF.sheet, side: THREE.DoubleSide }), board: L({ map: TXF.board }), time: L({ map: TXF.time }), duty: L({ map: TXF.duty }), run: L({ map: TXF.run }), tidy: L({ map: TXF.tidy }), hand: L({ map: TXF.hand }), bc: L({ map: TXF.bc }),
     cubby: L({ map: TXF.cubby }), books: L({ map: TXF.books }), spines: L({ map: TXF.spines }), script: L({ map: TXF.script, side: THREE.DoubleSide }), page: L({ map: TXF.page, side: THREE.DoubleSide }),
@@ -4813,8 +4814,8 @@ const FURN = {
   { const lv = 1, cx = -5.7, cz = -21.5;
     // 合唱の並び：ピアノを囲む半円（北と南）。入口からピアノへの通り道（z -22.5〜-20.5）はあける
     const seats = [];
-    for (const [s, a] of [[1, 68], [1, 93], [1, 118], [-1, 70], [-1, 95], [-1, 120]]) { const r = 2.55 + jit(0.12), x = cx + Math.cos(a * Math.PI / 180) * r, z = cz + s * Math.sin(a * Math.PI / 180) * r; seats.push([x, z]); chair(lv, x, z, Math.atan2(x - cx, z - cz) + jit(0.25)); }
-    for (const [x, z] of [[-3.35, -19.05], [-3.4, -23.95]]) { const ry = Math.atan2(x - cx, z - cz); desk(lv, x, z, ry + jit(0.12)); chair(lv, x + Math.sin(ry) * 0.42, z + Math.cos(ry) * 0.42, ry + jit(0.2)); }
+    for (const [s, a] of [[1, 68], [1, 93], [1, 118], [-1, 70], [-1, 95], [-1, 120]]) { const r = 2.55 + jit(0.12), x = cx + Math.cos(a * Math.PI / 180) * r, z = cz + s * Math.sin(a * Math.PI / 180) * r; seats.push([x, z]); schoolFurnitureLoose(chair(lv, x, z, Math.atan2(x - cx, z - cz) + jit(0.25)), 'StudentChair'); }   /* 2026-12-20 教室と同じ椅子の形に */
+    for (const [x, z] of [[-3.35, -19.05], [-3.4, -23.95]]) { const ry = Math.atan2(x - cx, z - cz); desk(lv, x, z, ry + jit(0.12)); schoolFurnitureLoose(chair(lv, x + Math.sin(ry) * 0.42, z + Math.cos(ry) * 0.42, ry + jit(0.2)), 'StudentChair'); }
     // 譜面台：席の前に3本、1本は床に倒れている
     for (const i of [0, 2, 4]) { const [x, z] = seats[i], k = 0.55; stand(lv, x + (cx - x) * k / 2.55, z + (cz - z) * k / 2.55, Math.atan2(x - cx, z - cz) + jit(0.2)); }
     stand(lv, -2.95, -23.35, 1.1, true);
@@ -4942,8 +4943,8 @@ const FURN = {
     // 掲示物：時間割と日直の札（前の壁・黒板の左）、習字と絵（2階は後ろの壁、1階は前の壁の右）
     { const g = F.g('posters', lv, 0, 0, 0); F.wallZ(g, 0.56, 0.7, ML.time, 3.4, 1.62, fz, s); F.wallZ(g, 0.3, 0.15, ML.duty, 4.5, 1.25, fz, s);
       const sho = [0, 1, 2, 3, 4].map(() => shoT[Math.floor(Math.random() * (shoT.length - 1))]);
-      if (lv) { for (let i = 0; i < 5; i++) { const m = L({ map: sho[i] }); const p = F.wallZ(g, 0.26, 0.64, m, 3.2 + i * 0.36 + jit(0.03), 1.72 + jit(0.03), R.b, -s); p.rotation.z = jit(0.04); } for (let i = 0; i < 3; i++) { const p = F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 6.0 + i * 0.52, 1.66 + jit(0.04), R.b, -s); p.rotation.z = jit(0.05); } }
-      else { const W3 = ['友情', '努力', '勝利']; for (let i = 0; i < 3; i++) { const w = W3[s > 0 ? i : 2 - i], x = 10.43 + i * 0.36 + jit(0.03); const p = F.wallZ(g, 0.26, 0.64, L({ map: shoT[SHO.indexOf(w)] }), x, 1.72, fz, s); p.rotation.z = jit(0.04); (window.SHUJI_P || (window.SHUJI_P = [])).push(V(x, 1.72, fz)); }   /* 2026-11-18 1階の教室は「友情・努力・勝利」（見る人から左→右） */ for (let i = 0; i < 2; i++) F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 10.6 + i * 0.6, 1.15 + jit(0.03), fz, s); } }
+      if (lv) { for (let i = 0; i < 5; i++) { const m = L({ map: sho[i] }); const p = F.wallZ(g, 0.26, 0.36, m, 3.2 + i * 0.36 + jit(0.03), 1.72 + jit(0.03), R.b, -s); p.rotation.z = jit(0.04); } for (let i = 0; i < 3; i++) { const p = F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 6.0 + i * 0.52, 1.66 + jit(0.04), R.b, -s); p.rotation.z = jit(0.05); } }
+      else { const W3 = ['友情', '努力', '勝利']; for (let i = 0; i < 3; i++) { const w = W3[s > 0 ? i : 2 - i], x = 10.43 + i * 0.36 + jit(0.03); const p = F.wallZ(g, 0.26, 0.36, L({ map: shoT[SHO.indexOf(w)] }), x, 1.72, fz, s); p.rotation.z = jit(0.04); (window.SHUJI_P || (window.SHUJI_P = [])).push(V(x, 1.72, fz)); }   /* 2026-11-18 1階の教室は「友情・努力・勝利」（見る人から左→右） */ for (let i = 0; i < 2; i++) F.wallZ(g, 0.42, 0.31, L({ map: drawT[i] }), 10.6 + i * 0.6, 1.15 + jit(0.03), fz, s); } }
     // 黒板消し・チョーク入れ（黒板の下の溝）
     { const g=F.g('chalkTray',lv,0,0,0);const tz=fz+s*.167; const gray=FM.dgrey;
       F.bx(g,4.02,.019,.096,FM.metal,7.5,.925,tz);F.bx(g,4.02,.023,.011,FM.metal,7.5,.94,tz+s*.043);
@@ -10616,7 +10617,7 @@ const DOORS2 = {
 };
 // 2-3前扉（もともと半開きだった戸）、2-2前扉、2-2後ろ扉
 makeSlide({ name: 'D1', axis: 'z', fixed: 1.64, closedC: -19.8, openC: -18.75, len: 1.15 });   /* 136番：D2 と同じ幅・開き方に */
-makeSlide({ name: 'D2', axis: 'z', fixed: 1.64, closedC: -16.8, openC: -17.85, len: 1.15 });
+makeSlide({ name: 'D2', axis: 'z', fixed: 1.64, closedC: -16.8, openC: -15.75, len: 1.15 });   /* 2026-12-20 開けると戸が仕切り（z=-18）を越えて奥の教室に飛び出していたので、反対向きに開く */
 makeSlide({ name: 'D3', axis: 'x', fixed: -8.14, closedC: 12.0, openC: 10.95, len: 1.15 });
 
 /* ---------- 蛇口：水筋と着水点、音はその着水点でループ ---------- */
@@ -20252,7 +20253,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.37';
+const VERSION = '1.0.38';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
