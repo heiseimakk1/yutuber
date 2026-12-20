@@ -7365,7 +7365,7 @@ function heartUpdate(spCh, dt) {
   if (CBGM.mCh && MANN.root) d = Math.min(d, Math.hypot(player.x - MANN.root.position.x, player.z - MANN.root.position.z));
   const near = d >= 99 ? 0 : clamp(1 - (d - 3) / 22, 0, 1);   /* 3m以内で1、25mで0 */
   HEART.k += (near - HEART.k) * Math.min(1, dt / (near < HEART.k ? 2.0 : 0.5));
-  const now = A.ctx.currentTime, G = (1.0 + 1.2 * HEART.k) * (SFX_GAIN.heartbeat || 1);   /* 見つかった時点で1.0、目の前で2.2（追跡の曲より大きく） */
+  const now = A.ctx.currentTime, G = (1.6 + 1.5 * HEART.k) * (SFX_GAIN.heartbeat || 1);   /* 2026-12-20 本人の指示：小さいので大きく（見つかった時点 1.0→1.6、目の前 2.2→3.1） */   /* 見つかった時点で1.0、目の前で2.2（追跡の曲より大きく） */
   HEART.g.gain.setTargetAtTime(CBGM.lock * G, now, 0.2);
   const bpm = 95 + 75 * HEART.k, bl = 60 / bpm; HEART.len = bl;
   if (!HEART.next || HEART.next < now - 0.2) HEART.next = now + 0.05;
@@ -16138,8 +16138,15 @@ const BALL_TEX = (() => {
 const BALL = new THREE.Mesh(new THREE.SphereGeometry(0.1, 18, 12), L({ map: BALL_TEX, emissive: 0x3a372f, emissiveMap: BALL_TEX }));
 BALL.castShadow = true; BALL.visible = false; scene.add(BALL);
 
-/* ── 血まみれの下駄箱（玄関の両側の下駄箱の、通路側の面） */
-const SHOE_BLOOD_TEX = (() => {
+/* ── 血まみれの下駄箱（玄関の両側の下駄箱の、通路側の面）
+   2026-12-20 本人の指示：
+   ・近づくと血が消える → 新しい下駄箱の扉の面（x=±2.285）より手前に貼る（前は扉の厚みの中に埋まっていた）
+   ・開いている扉（3か所）の所は穴をあける（空中に血が浮かない）。穴のふちから下へ垂れた跡、開いた扉の板そのものにも血
+   ・開いている3か所のうち1か所に、横倒しの白い顔（SHOEFACE） */
+const SHOE_OPEN = [[1, 3, 2, -0.92], [1, 1, 5, -0.55], [-1, 2, 1, 0.92]];   /* [side, i(段), j(列), 扉の角度]：下駄箱の作り（2680行ふきん）と同じ数字 */
+const SHOE_K = { z0: -0.085, cell: 0.481, bot: 0.129, step: 0.321 };
+const shoeCell = (side, i, j) => { const K = SHOE_K, hz = K.z0 + j * K.cell + 0.025; return { x: side * 2.6, f: side * 2.6 - side * 0.302, hz, zc: hz + 0.216, y0: K.bot + i * K.step, yc: K.bot + (i + 0.5) * K.step }; };
+const shoeBloodTex = (side) => {
   const c = document.createElement('canvas'); c.width = 512; c.height = 288; const g = c.getContext('2d');
   const R = (a, b) => a + Math.random() * (b - a), red = a => `rgba(${R(120, 175) | 0},${R(6, 16) | 0},${R(6, 14) | 0},${a})`;
   for (let i = 0; i < 40; i++) {   // しぶき
@@ -16155,18 +16162,63 @@ const SHOE_BLOOD_TEX = (() => {
     const x = R(6, 506), y0 = R(10, 170), len = R(30, 270 - y0), w = R(2, 6); g.fillStyle = red(R(0.6, 0.92));
     g.fillRect(x - w / 2, y0, w, len); g.beginPath(); g.arc(x, y0 + len, w * 0.9, 0, Math.PI * 2); g.fill();
   }
+  /* 開いている扉の所：板ごと開いているので、そこには血がない。中からあふれて、ふちから下へ垂れた跡を足す */
+  const U = z => side > 0 ? (z - 1.6 + 1.65) / 3.3 * 512 : (1.65 - (z - 1.6)) / 3.3 * 512, Vy = y => (1.775 - y) / 1.75 * 288;
+  for (const [s, i, j] of SHOE_OPEN) { if (s !== side) continue; const C = shoeCell(s, i, j), xa = U(C.hz), xb = U(C.hz + 0.432), x0 = Math.min(xa, xb), x1 = Math.max(xa, xb), ya = Vy(C.yc + 0.1435), yb = Vy(C.yc - 0.1435);
+    g.clearRect(x0 - 2, ya - 2, x1 - x0 + 4, yb - ya + 4);
+    for (let k = 0; k < 7; k++) { const x = R(x0 + 4, x1 - 4), w = R(2, 5), len = R(14, 70); g.fillStyle = red(R(0.7, 0.95)); g.fillRect(x - w / 2, yb + 1, w, len); g.beginPath(); g.arc(x, yb + 1 + len, w * 0.9, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = red(0.8); g.fillRect(x0, yb + 1, x1 - x0, 3); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-})();
+};
 const shoeBlood = [];
-{ const mat = new THREE.MeshLambertMaterial({ map: SHOE_BLOOD_TEX, emissive: 0x2a0000, emissiveMap: SHOE_BLOOD_TEX, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
-  for (const [x, ry] of [[-2.295, Math.PI / 2], [2.295, -Math.PI / 2]]) {
+{ for (const [x, ry, side] of [[-2.27, Math.PI / 2, -1], [2.27, -Math.PI / 2, 1]]) {
+    const T = shoeBloodTex(side), mat = new THREE.MeshLambertMaterial({ map: T, emissive: 0x2a0000, emissiveMap: T, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
     const p = plane(3.3, 1.75, mat, x, 0.9, 1.6, ry); p.visible = false; p.renderOrder = 3; shoeBlood.push(p);
   }
+  /* 開いた扉の板の外側にも、ぬりつけたような血 */
+  const dT = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 96; const g = c.getContext('2d'); const R = (a, b) => a + Math.random() * (b - a);
+    for (let i = 0; i < 10; i++) { g.fillStyle = `rgba(${R(120, 170) | 0},10,10,${R(0.6, 0.9)})`; g.beginPath(); g.ellipse(R(10, 118), R(8, 60), R(4, 18), R(3, 10), R(0, 3), 0, 7); g.fill(); }
+    for (let i = 0; i < 9; i++) { const x = R(6, 122), y = R(10, 50), w = R(2, 4); g.fillStyle = 'rgba(140,10,10,.85)'; g.fillRect(x, y, w, R(20, 96 - y)); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const dm = new THREE.MeshLambertMaterial({ map: dT, emissive: 0x2a0000, emissiveMap: dT, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+  for (const [side, i, j, ang] of SHOE_OPEN) { const C = shoeCell(side, i, j), nx = -side * Math.cos(ang), nz = side * Math.sin(ang);
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.28), dm); p.position.set(C.f + Math.sin(ang) * 0.216 + nx * 0.017, C.yc, C.hz + Math.cos(ang) * 0.216 + nz * 0.017); p.rotation.y = -side * Math.PI / 2 + ang; p.visible = false; p.renderOrder = 3; scene.add(p); shoeBlood.push(p); }
   const pool = new THREE.MeshLambertMaterial({ color: 0x4a0606, transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
   for (const [x, z, sx] of [[-2.05, 0.9, 1.0], [2.0, 2.3, 0.8], [-1.95, 2.6, 0.55]]) {
     const p = new THREE.Mesh(new THREE.CircleGeometry(0.42, 20), pool); p.rotation.x = -Math.PI / 2; p.position.set(x, 0.006, z); p.scale.set(sx * 0.7, sx, 1); p.visible = false; scene.add(p); shoeBlood.push(p);
   }
 }
+/* 2026-12-20 本人の指示：血まみれの下駄箱の周だけ、開いている3か所のうち1か所に、真っ白で血まみれの顔が横倒しに入っている。近くで撮ると撮れ高 */
+const SHOEFACE = { g: null, cell: null, seen: false, film: 0,
+  build() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256; const x = c.getContext('2d'); const R = (a, b) => a + Math.random() * (b - a);
+    const sk = x.createRadialGradient(128, 120, 20, 128, 128, 128); sk.addColorStop(0, '#ece8e0'); sk.addColorStop(0.55, '#d9d4cb'); sk.addColorStop(1, '#8f8a84'); x.fillStyle = sk; x.fillRect(0, 0, 256, 256);
+    x.fillStyle = '#0d0b0a'; x.fillRect(0, 0, 256, 44); for (const s of [0, 1]) { const hg = x.createLinearGradient(s ? 256 : 0, 0, s ? 200 : 56, 0); hg.addColorStop(0, 'rgba(10,8,8,1)'); hg.addColorStop(1, 'rgba(10,8,8,0)'); x.fillStyle = hg; x.fillRect(s ? 200 : 0, 0, 56, 256); } for (let i = 0; i < 70; i++) { x.strokeStyle = 'rgba(10,8,8,.85)'; x.lineWidth = R(1, 3); x.beginPath(); const sx = R(30, 226); x.moveTo(sx, 30); x.quadraticCurveTo(sx + R(-20, 20), R(60, 110), sx + R(-30, 30), R(90, 150)); x.stroke(); }
+    for (const s of [-1, 1]) { const ex = 128 + s * 36, ey = 128;
+      const so = x.createRadialGradient(ex, ey, 4, ex, ey, 30); so.addColorStop(0, 'rgba(25,18,18,1)'); so.addColorStop(0.7, 'rgba(60,45,45,.75)'); so.addColorStop(1, 'rgba(90,80,80,0)'); x.fillStyle = so; x.beginPath(); x.ellipse(ex, ey, 34, 26, 0, 0, 7); x.fill();
+      x.fillStyle = '#f6f2ea'; x.beginPath(); x.ellipse(ex, ey, 19, 12, 0, 0, 7); x.fill();
+      x.fillStyle = '#1a1412'; x.beginPath(); x.arc(ex + s * -3, ey, 8.5, 0, 7); x.fill(); x.fillStyle = '#000'; x.beginPath(); x.arc(ex + s * -3, ey, 3.5, 0, 7); x.fill();
+      x.strokeStyle = 'rgba(150,20,20,.6)'; x.lineWidth = 0.8; for (let k = 0; k < 5; k++) { x.beginPath(); x.moveTo(ex + s * 14, ey + R(-4, 4)); x.lineTo(ex + s * R(5, 9), ey + R(-5, 5)); x.stroke(); }
+      x.fillStyle = 'rgba(120,8,8,.9)'; x.fillRect(ex - 1.5, ey + 8, 3, R(40, 80)); }
+    x.fillStyle = 'rgba(90,80,78,.5)'; x.beginPath(); x.ellipse(128, 160, 8, 14, 0, 0, 7); x.fill();
+    x.fillStyle = '#120303'; x.beginPath(); x.ellipse(128, 198, 26, 15, 0, 0, 7); x.fill(); x.fillStyle = 'rgba(60,40,40,.6)'; x.beginPath(); x.ellipse(128, 160, 12, 18, 0, 0, 7); x.fill();
+    x.fillStyle = 'rgba(130,10,10,.95)'; x.fillRect(122, 200, 5, 56); x.fillRect(134, 202, 3, 40); x.fillRect(126, 168, 2, 24);
+    for (let i = 0; i < 14; i++) { x.fillStyle = `rgba(${R(110, 160) | 0},8,8,${R(0.5, 0.85)})`; x.beginPath(); x.ellipse(R(40, 216), R(60, 240), R(3, 14), R(2, 9), R(0, 3), 0, 7); x.fill(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const g = new THREE.Group(); g.visible = false; scene.add(g);
+    const face = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18, 0, Math.PI), new THREE.MeshLambertMaterial({ map: t, emissive: 0x3a3634, emissiveMap: t }));
+    face.scale.set(0.085, 0.112, 0.06); g.add(face);   /* 顔は +z を向き、上が +y。下で横倒しにする */
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12, Math.PI, Math.PI), new THREE.MeshLambertMaterial({ color: 0x0b0908 })); hair.scale.set(0.09, 0.12, 0.075); g.add(hair);
+    g.traverse(o => { if (o.isMesh) o.frustumCulled = false; }); this.g = g;
+  },
+  reset(on) { if (!this.g) this.build(); this.seen = false; this.film = 0; this.g.visible = false; if (!on) { this.cell = null; return; }
+    const pickC = /[?&]shoeface=(\d)/.exec(location.search); const [side, i, j] = SHOE_OPEN[pickC ? +pickC[1] % 3 : Math.floor(Math.random() * 3)]; const C = shoeCell(side, i, j); this.cell = C;
+    /* 中の床に頬をつけて横たわる（顔は通路へ向く・頭は奥の壁と反対の列の方へ） */
+    this.g.position.set(C.x - side * 0.12, C.y0 + 0.014 + 0.088, C.hz + 0.29);   /* 扉の板（蝶番側）に隠れないよう、反対側に寄せて手前に */ this.g.rotation.set(0, -side * Math.PI / 2, 0); this.g.rotateZ(Math.PI / 2 * (Math.random() < 0.5 ? 1 : -1)); },
+  show() { if (this.g && this.cell) this.g.visible = true; },
+  update(dt) { if (!this.g || !this.g.visible || this.seen) return; const p = this.g.position;
+    if (rec.active && Math.hypot(camera.position.x - p.x, camera.position.z - p.z) < 1.4 && seen(p, { maxD: 1.5, margin: 0.5 })) { this.film += dt; if (this.film > 0.6) { this.seen = true; award('shoeFace', '下駄箱の中の顔', 60); } } else this.film = Math.max(0, this.film - dt * 0.5); }
+};
 
 
 /* ── 2026-11-13 第2弾 ─────────────────────────── */
@@ -16624,10 +16676,10 @@ Object.assign(MINOR, {
     const order = shuffle(clocks.filter(c => !WING_Z.includes(c.room) || world.wingOpen)); if (/[?&]clockrev=ART\b/.test(location.search)) { const ca = clocks.find(c => c.room === 'ART'); if (ca) order.push(ca); }
     if (chance(0.45) || /[?&]clockrev=ART\b/.test(location.search)) order.pop().mode = 'rev';    // 針が逆に回り続ける
     for (const c of curtains) { c.sway = 0; if (c.drawn) curtainShape(c, 0, 0); }
-    this.curtRoom = chance(0.85) ? pick(['2A', '2B']) : null; this.curtT = 0; this.curtDone = false; this.curtOn = 0; this.curtSeen = false; this.curtFilm = 0;
+    this.curtRoom = null;   /* 2026-12-20 本人の指示：カーテンの撮れ高はなくし、血まみれの下駄箱の顔に置きかえる */ this.curtT = 0; this.curtDone = false; this.curtOn = 0; this.curtSeen = false; this.curtFilm = 0;
     BALL.visible = false; this.ball = null; this.ballPlan = chance(0.33); this.ballDone = false; this.ballAfter = rnd(30, 120);
     for (const p of shoeBlood) p.visible = false;
-    this.bloodPlan = chance(0.2); this.bloodOn = false; this.bloodSeen = false; this.bloodDrip = false; this.leftE = null;
+    this.bloodPlan = chance(0.2) || /[?&]shoeblood\b/.test(location.search); SHOEFACE.reset(this.bloodPlan); this.bloodOn = false; this.bloodSeen = false; this.bloodDrip = false; this.leftE = null;
     this.reset2();
     RACK.reset(); CLK.reset();
     this.eyPlan = chance(0.35); this.eyOn = 0; this.eyDone = false; this.eyAfter = rnd(60, 150); this.eyT = 0; for (const e of WEYE.list) e.m.visible = false; this.trT = 0;
@@ -16725,17 +16777,19 @@ Object.assign(MINOR, {
     if (!this.bloodPlan) return;
     const z = playerZone();
     if (!this.bloodOn) {
-      if (z === 'E') { this.leftE = null; return; }
+      const QK = /[?&]shoeblood\b/.test(location.search);   /* 確認用：?shoeblood（下駄箱から目を離すとすぐ起きる） */
+      if (z === 'E' && !QK) { this.leftE = null; return; }
       if (this.leftE === null) this.leftE = world.t;
-      if (world.t < 80 || world.t - this.leftE < 50 || player.y > 1.6) return;
+      if ((!QK && (world.t < 80 || world.t - this.leftE < 50)) || player.y > 1.6) return;
       const d = Math.hypot(player.x, player.z - 2);
-      if (d < 6 || d > 16) return;
+      if (!QK && (d < 6 || d > 16)) return;
       if (onScreen(V(-2.3, 1, 1.6), 1.2) || onScreen(V(2.3, 1, 1.6), 1.2)) return;   // 見ていない間に
-      this.bloodOn = true; for (const p of shoeBlood) p.visible = true;
+      this.bloodOn = true; for (const p of shoeBlood) p.visible = true; SHOEFACE.show();
       return;
     }
     const d = Math.hypot(player.x, player.z - 1.6);
     if (!this.bloodDrip && d < 7 && A.ctx) { this.bloodDrip = true; const p = V(-2.2, 0.3, 1.0); for (let i = 0; i < 4; i++) setTimeout(() => SND.drip(p, 0.6), i * rnd(700, 1100)); }
+    SHOEFACE.update(dt);
     if (!this.bloodSeen && [V(-2.2, 1.0, 1.0), V(-2.2, 1.0, 2.4), V(2.2, 1.0, 1.0), V(2.2, 1.0, 2.4)].some(q => seen(q, { maxD: 10 }))) { this.bloodSeen = true; award('shoeBlood', '血まみれの下駄箱', 30); }
   },
 
@@ -20266,7 +20320,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.40';
+const VERSION = '1.0.41';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -23922,7 +23976,8 @@ const ROOMDECO = {
     /* 作品を入れた棚（北の窓の下・西の隅） */
     { buildArtStation(st,"folios"); WB.col(-1.25, 1.25, -40.45, -39.95, true, 0.9); }
     /* 床に立てかけた額縁（西の壁ぎわ） */
-    for (const [z, w, h, c] of [[-38.6, 0.6, 0.8, 0x6a4e34], [-38.15, 0.5, 0.65, 0x8a7a5a], [-37.7, 0.7, 0.5, 0x3a3a3a]]) { const f = WB.g(-1.32, Y, z, N); artLeaningFrame(f,w,h,c); } WB.col(-1.45, -1.05, -39.0, -37.3, true, 0.8);
+    /* 2026-12-20 本人の指示：3枚が同じ面で合体して見えたので、奥（背の高い額）から手前へ6cmずつずらして、自然に重ねて立てかける */
+    for (const [z, w, h, c, x] of [[-38.6, 0.6, 0.8, 0x6a4e34, -1.33], [-38.15, 0.5, 0.65, 0x8a7a5a, -1.27], [-37.7, 0.7, 0.5, 0x3a3a3a, -1.21]]) { const f = WB.g(x, Y, z, N); artLeaningFrame(f,w,h,c); } WB.col(-1.45, -1.05, -39.0, -37.3, true, 0.8);
     /* 汚れたエプロン（流しの横のフック） */
     buildArtStation(st,"wall");
     WB.bake(st);
@@ -29839,7 +29894,7 @@ addEventListener('keydown',e=>{
 Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might be good footage beyond here.', '壊す方法を探ってもいいかもしれない。': 'Maybe I should look for a way to break through.', 'タップで進む': 'Tap to continue', 'クリックで進む': 'Click to continue' });
 { const P0=PAD.press.bind(PAD);PAD.press=function(a){const o=heldStory();if(o){dismissStory(o);return;}return P0(a);}; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, SHOEFACE, shoeBlood, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
@@ -33284,6 +33339,10 @@ for (const rf of [mirror, doorGlass]) wrapReflector(rf, pre => { if (RFX.st !== 
 addAw('scaryPort', 'B', 40, '怖い似顔絵', 'The scary portrait', ['美術室に並んだ自画像の1枚だけ、目が真っ黒に塗りつぶされていた。さっきは、普通の顔だったはず。', 'One of the self-portraits in the art room had its eyes blacked out. A moment ago, it was a normal face.'], ['美術室の壁の自画像', 'the self-portraits on the art room wall'], ['怖い■■■', '美術室に並んだ■■■の1枚だけ、■が真っ黒にぬりつぶされていた。さっきは、普通の■だったはず。'], [['1枚だけ目やばい', 'just that one has those eyes'], ['さっきあんなだった？', 'was it like that before?'], ['目が黒い…', 'the eyes are black…']]);
 addAw('nomeMirror', 'A', 60, 'なんで私だけ', 'Why only me', ['トイレの鏡に、自分だけが映っていなかった。後ろの個室は、ちゃんと映っているのに。', 'You were missing from the restroom mirror. The stalls behind you were reflected just fine.'], ['鏡に映る自分を、よく見る', 'look closely at yourself in the mirror'], ['なんで■だけ', 'トイレの■に、■■だけが映っていなかった。うしろの■■は、ちゃんと映っているのに。'], [['映ってなくない？', "you're not in the mirror?"], ['え、主どこ', 'wait where are you'], ['吸血鬼かな', 'vampire?']]);
 addAw('reflectBack', 'S', 120, '反射の中だけに', 'Only in the reflection', ['鏡に映った自分の背中に、逆さまの女がぴったりついていた。振り返っても、誰もいない。', 'In the reflection, an upside-down woman clung to your back. You turned around — no one was there.'], ['鏡やガラスに映る、自分の後ろ', 'what is behind you in mirrors and glass'], ['■■の中だけに', '鏡に映った■■の背中に、逆さまの■がぴったりついていた。ふり返っても、■もいない。'], [['後ろ！', 'behind you!'], ['鏡見て', 'look at the mirror'], ['背中に何かいる', "something's on your back"]]);
+/* 2026-12-20 本人の指示：血まみれの下駄箱の周に、開いた下駄箱の中の横倒しの顔（近くで撮る）。カーテンの撮れ高はなくす */
+addAw('shoeFace', 'A', 60, '下駄箱の中の顔', 'A face in the shoe locker', ['血まみれの下駄箱の、開いたままの扉の奥。真っ白な顔が、横向きに押しこまれていた。目は、開いていた。', 'Behind one of the open doors of the bloody shoe lockers, a pale white face had been stuffed in sideways. Its eyes were open.'], ['血まみれの下駄箱の、開いている扉の中', 'inside the open doors of the bloody shoe lockers'], ['下駄箱の中の■', '血まみれの■■■の、開いたままの■の奥。真っ白な■が、横向きに押しこまれていた。■は、開いていた。'], [['え、顔？', 'wait, a face?'], ['中に誰かいる', "someone's inside"], ['目あいてる…', 'the eyes are open…'], ['無理無理無理', 'nope nope nope']]);
+{ AW_DEL.push('curtain'); for (const [k, n] of [['curtain', '閉めきった窓で揺れるカーテン']]) { delete AW_TABLE[k]; delete CHIP_DESC[k]; delete AW_HINT[k]; delete TKTXT[k]; delete EN[n]; if (CHAT_DICT.ev) delete CHAT_DICT.ev[n]; COL.LIST = COL.LIST.filter(x => x[0] !== k); } }
+try { AWT.R.push({ t: '追加の撮れ高（下駄箱の中の顔）', mon: 'なし', q: 'enemyat=999&nourah&shoeblood', items: [], catch: 0, force: [], list: [['shoeFace', 'ent', '下駄箱から目を離すと血まみれになる。開いている3か所の扉のどれか1つの中に、横倒しの顔。1.4m以内で、録画しながら顔を映す']] }); } catch (e) { }
 XCHAT.LIST.rfxGone = ['xa.rfx.0', 'xa.rfx.1']; Object.assign(CHAT_DICT.t, { 'xa.rfx.0': ['いない…', "she's gone…"], 'xa.rfx.1': ['え、今いたよね', 'wait, she was just there'] });
 try { AWT.R.push({ t: '追加の撮れ高（鏡・美術室）', mon: 'なし', q: 'enemyat=999&nourah&wingopen&scaryport&nome&mirrorback', items: [], catch: 0, force: [], list: [['nomeMirror', 'toilet', '鏡に近づいて映す。自分が消えたら、ズーム・二度見・インカメラのどれか'], ['reflectBack', 'toilet', '録画しながら鏡（または昇降口のガラス）を映す。背中の逆さ女を1秒。振り返ると消える'], ['scaryPort', 'art', '美術室の自画像の壁から目を離してから、目の黒い1枚を近く（2.5m）で1秒']] }); } catch (e) { }
 
