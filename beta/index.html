@@ -1697,41 +1697,44 @@ TX.smudge = ctex(64, 128, (g, w, h) => {
 /* 2026-12-21 本人の指示：避難経路図は、実際の校舎の間取りどおりに作る。きれいすぎるとAIっぽいので、
    小さく描いてから引き伸ばし（ふちが少しぼける）、紙の黄ばみ・コピーのかすれを足す */
 function drawEvacMap(G, W, H) {
-  const lw = 210, lh = 280, c = document.createElement('canvas'); c.width = lw; c.height = lh; const g = c.getContext('2d');
+  const lw = 300, lh = 400, c = document.createElement('canvas'); c.width = lw; c.height = lh; const g = c.getContext('2d');
   let sd = 5; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   g.fillStyle = '#ece6d4'; g.fillRect(0, 0, lw, lh);
-  g.fillStyle = '#2a2622'; g.textAlign = 'center'; g.font = 'bold 15px sans-serif'; g.fillText('避難経路図', lw / 2, 17);
-  const ink = '#3a3530', K = 2.6;
-  const floor = (y0, z0, z1, label, rooms, corr, routes, here) => {
-    const x0 = (lw - 41.1 * K) / 2, P = (x, z) => [x0 + (x + 9.5) * K, y0 + (z - z0) * K];
-    const rect = (a, b, z2, z3, fill) => { const [px, py] = P(a, z2), [qx, qy] = P(b, z3); g.fillStyle = fill; g.fillRect(px, py, qx - px, qy - py); g.strokeStyle = ink; g.lineWidth = 0.9; g.strokeRect(px, py, qx - px, qy - py); return [(px + qx) / 2, (py + qy) / 2]; };
-    g.fillStyle = '#2a2622'; g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.fillText(label, 6, y0 + 10);
-    for (const c2 of corr) rect(...c2, '#ddd6c2');
-    g.font = '6.5px sans-serif'; g.textAlign = 'center';
-    for (const [a, b, z2, z3, t] of rooms) { const [cx, cy] = rect(a, b, z2, z3, '#f4efe0'); g.fillStyle = '#2a2622'; if (t) g.fillText(t, cx, cy + 2.5); }
-    g.strokeStyle = '#c0201c'; g.fillStyle = '#c0201c'; g.lineWidth = 2; g.setLineDash([4, 2.5]);
-    for (const r of routes) { g.beginPath(); r.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+  g.fillStyle = '#2a2622'; g.textAlign = 'center'; g.font = 'bold 20px sans-serif'; g.fillText('避難経路図', lw / 2, 26);
+  const ink = '#3a3530', K = 4.0, X0 = 46;   /* 左に「2階／1階」と現在地の説明を置く余白 */
+  const floor = (y0, z0, label, rooms, corr, routes) => {
+    const P = (x, z) => [X0 + (x + 9.5) * K, y0 + (z - z0) * K];
+    g.fillStyle = '#2a2622'; g.font = 'bold 14px sans-serif'; g.textAlign = 'left'; g.fillText(label, 8, y0 + 14);
+    for (const [a, b, z2, z3] of corr) { const [px, py] = P(a, z2), [qx, qy] = P(b, z3); g.fillStyle = '#ddd6c2'; g.fillRect(px, py, qx - px, qy - py); }
+    g.textAlign = 'center';
+    for (const [a, b, z2, z3, t, fs, dx, dy] of rooms) { const [px, py] = P(a, z2), [qx, qy] = P(b, z3); g.fillStyle = '#f4efe0'; g.fillRect(px, py, qx - px, qy - py); g.strokeStyle = ink; g.lineWidth = 1; g.strokeRect(px, py, qx - px, qy - py);
+      if (t) { g.fillStyle = '#2a2622'; g.font = `${fs || 9}px sans-serif`; g.fillText(t, (px + qx) / 2 + (dx || 0), (py + qy) / 2 + (fs || 9) * .36 + (dy || 0)); } }
+    for (const [a, b, z2, z3] of corr) { const [px, py] = P(a, z2), [qx, qy] = P(b, z3); g.strokeStyle = 'rgba(58,53,48,.5)'; g.lineWidth = .8; g.strokeRect(px, py, qx - px, qy - py); }
+    g.strokeStyle = '#c0201c'; g.fillStyle = '#c0201c'; g.lineWidth = 2.4;
+    for (const r of routes) { g.setLineDash([6, 4]); g.beginPath(); r.forEach(([x, z], i) => { const [px, py] = P(x, z); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke(); g.setLineDash([]);
       const [ax, ay] = P(...r[r.length - 1]), [bx, by] = P(...r[r.length - 2]), an = Math.atan2(ay - by, ax - bx);
-      g.setLineDash([]); g.beginPath(); g.moveTo(ax + Math.cos(an) * 4, ay + Math.sin(an) * 4); g.lineTo(ax + Math.cos(an + 2.4) * 5, ay + Math.sin(an + 2.4) * 5); g.lineTo(ax + Math.cos(an - 2.4) * 5, ay + Math.sin(an - 2.4) * 5); g.fill(); g.setLineDash([4, 2.5]); }
-    g.setLineDash([]);
-    if (here) { const [hx, hy] = P(...here); g.fillStyle = '#c0201c'; g.beginPath(); g.arc(hx, hy, 3.2, 0, 7); g.fill(); g.font = 'bold 7px sans-serif'; g.fillText('現在地', hx + 13, hy + 2.5); }
+      g.beginPath(); g.moveTo(ax + Math.cos(an) * 5, ay + Math.sin(an) * 5); g.lineTo(ax + Math.cos(an + 2.5) * 7, ay + Math.sin(an + 2.5) * 7); g.lineTo(ax + Math.cos(an - 2.5) * 7, ay + Math.sin(an - 2.5) * 7); g.closePath(); g.fill(); }
     return P;
   };
-  /* 2階：図書室・音楽室・2-A・2-B・美術室・理科室・階段2つ・非常口 */
-  const P2 = floor(30, -40.5, -3, '2階',
-    [[-9.5, -1.6, -17, -9, '図書室'], [-9.5, -1.6, -25, -18, '音楽室'], [1.6, 13.5, -18, -8, '2-A'], [1.6, 13.5, -29, -19, '2-B'], [-1.6, 15, -40.5, -33, '美術室'], [15, 29.6, -40.5, -33, '理科室'], [-6, -1.6, -7.5, -3.3, '階段'], [-6, -1.6, -31, -26.8, '階段']],
-    [[-1.6, 1.6, -33, -3], [1.6, 29.6, -33, -30], [29.6, 31.6, -33, -30]],
-    [[[0, -19.4], [0, -5.4], [-3.4, -5.4]], [[0, -21], [0, -31.5], [31.2, -31.5]]], [-1.2, -19.4]);
-  { const [x, y] = P2(30.6, -29.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 7px sans-serif'; g.fillText('非常口', x - 2, y - 1); }
-  /* 1階：保健室・2-2・2-3・トイレ・放送室・昇降口・階段2つ・こわれた東階段 */
-  const P1 = floor(142, -33.2, 6.2, '1階',
-    [[-8, -1.6, -17, -10, '保健室'], [1.6, 13.5, -18, -8, '2-1'], [1.6, 13.5, -30, -18, '2-2'], [3, 12.2, -4.95, 1.2, 'トイレ'], [26.2, 29.6, -33, -30, '放送室'], [-3, 3, -1, 6.2, '昇降口'], [-6, -1.6, -7.5, -3.3, '階段'], [-6, -1.6, -31, -26.8, '階段'], [22, 26, -29.9, -25.5, '×']],
+  /* 2階（上）：部屋の名前は部屋の中。小さい部屋（階段）は「階段」を小さく。非常口は外に名前 */
+  const P2 = floor(40, -40.5, '2階',
+    [[-9.5, -1.6, -17, -9, '図書室'], [-9.5, -1.6, -25, -18, '音楽室'], [1.6, 13.5, -18, -8, '2-A'], [1.6, 13.5, -29, -19, '2-B'], [-1.6, 15, -40.5, -33, '美術室'], [15, 29.6, -40.5, -33, '理科室'], [-6, -1.6, -7.5, -3.3, '階段', 8, -1], [-6, -1.6, -31, -26.8, '階段', 8, -1], [29.6, 31.6, -33, -30, '']],
+    [[-1.6, 1.6, -33, -3], [1.6, 29.6, -33, -30]],
+    [[[0, -18.4], [0, -5.4], [-1.3, -5.4]], [[0, -20.6], [0, -31.5], [31.0, -31.5]]]);
+  { const [hx, hy] = P2(0, -19.5); g.fillStyle = '#c0201c'; g.beginPath(); g.arc(hx, hy, 4.5, 0, 7); g.fill();   /* 現在地は地図の上に点だけ。名前は左の余白に凡例として */
+    g.beginPath(); g.arc(12, 70, 4.5, 0, 7); g.fill(); g.font = 'bold 10px sans-serif'; g.textAlign = 'left'; g.fillText('現在地', 19, 74);
+    const [ex, ey] = P2(31.6, -31.5); g.fillStyle = '#1f7a3a'; g.font = 'bold 10px sans-serif'; g.fillText('非常口', ex + 3, ey - 6); }
+  /* 1階（下） */
+  const P1 = floor(206, -33.2, '1階',
+    [[-8, -1.6, -17, -10, '保健室', 8], [1.6, 13.5, -18, -8, '2-1'], [1.6, 13.5, -30, -18, '2-2'], [3, 12.2, -4.95, 1.2, 'トイレ', 8], [26.2, 29.6, -33.2, -30, ''], [-3, 3, -1, 6.2, ''], [-6, -1.6, -7.5, -3.3, '階段', 8, -1], [-6, -1.6, -31, -26.8, '階段', 8, -1], [22, 26, -29.9, -25.5, '×', 9]],
     [[-1.6, 1.6, -33.2, -1], [1.6, 26.2, -33.2, -29.9], [1.6, 22.2, -8, -4.95], [18.9, 22.2, -30, -8]],
-    [[[-3.4, -5.4], [0, -5.4], [0, 7.6]]], null);
-  { const [x, y] = P1(0, 6.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 8px sans-serif'; g.fillText('出口', x + 13, y + 7); }
-  g.fillStyle = '#2a2622'; g.font = '6px sans-serif'; g.textAlign = 'right'; g.fillText('〇〇小学校', lw - 6, lh - 5);
+    [[[-1.3, -5.4], [0.6, -5.4], [0.6, 8.2]]]);
+  { const [bx, by] = P1(29.6, -31.6); g.fillStyle = '#2a2622'; g.font = '9px sans-serif'; g.textAlign = 'left'; g.fillText('放送室', bx + 3, by + 3);
+    { const [lx, ly] = P1(-3, 2.6); g.fillStyle = '#2a2622'; g.font = '9px sans-serif'; g.textAlign = 'right'; g.fillText('昇降口', lx - 3, ly + 3); g.textAlign = 'left'; }
+    const [ox, oy] = P1(0.6, 8.2); g.fillStyle = '#1f7a3a'; g.font = 'bold 11px sans-serif'; g.fillText('出口', ox + 8, oy + 4); }
+  g.fillStyle = '#2a2622'; g.font = '9px sans-serif'; g.textAlign = 'right'; g.fillText('〇〇小学校', lw - 8, lh - 8);
   /* コピーのかすれ・黄ばみ */
-  for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,250,235' : '90,80,60'},${.05 + R() * .12})`; g.fillRect(R() * lw, R() * lh, 1 + R() * 2, 1); }
+  for (let i = 0; i < 380; i++) { g.fillStyle = `rgba(${R() < .5 ? '255,250,235' : '90,80,60'},${.05 + R() * .12})`; g.fillRect(R() * lw, R() * lh, 1 + R() * 2, 1); }
   const gr = g.createRadialGradient(lw / 2, lh / 2, lh * .3, lw / 2, lh / 2, lh * .75); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(120,95,40,.22)'); g.fillStyle = gr; g.fillRect(0, 0, lw, lh);
   G.imageSmoothingEnabled = true; G.drawImage(c, 0, 0, W, H);
 }
@@ -20553,7 +20556,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.48';
+const VERSION = '1.0.49';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
