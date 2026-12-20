@@ -17692,7 +17692,7 @@ const CALL = {
       if (this.done) return; if (world.t - this.t0 < 60) return;
       const q0 = this.qT; this.qT = this.can() ? this.qT + dt : 0; if (q0 < 10 - KEHAI_CFG.peak.doki && this.qT >= 10 - KEHAI_CFG.peak.doki) KEHAI.pre('call', 'doki', 10 - this.qT); else if (this.qT === 0 && q0 > 0) KEHAI.cancel('着信なし');   /* 2026-11-15 気配の音：鳴る瞬間に山 */ if (this.qT >= 10) this.startRing(); return;
     }
-    if (this.busy()) { world.quietUntil = Math.max(world.quietUntil || 0, world.t + 3); hush(0.4, 0.035); }   // ほかの怪異を重ねない・環境音を少し下げる
+    if (this.busy()) { world.quietUntil = Math.max(world.quietUntil || 0, world.t + 3); hush(0.4, 0.035, 0.08); }   // ほかの怪異を重ねない・環境音を少し下げる
     if ((this.ph === 'ring' || this.ph === 'talk') && (CAP.on || world.capture || CH.state === 'chase' || world.state !== 'play')) { this.finish(true); return; }
     if (this.ph === 'ring') {
       if (this.t > 20) { this.stopRing(); CHATLOG.add('call', { p: 'miss' }); this.finish(); return; }   // 20秒出なかった
