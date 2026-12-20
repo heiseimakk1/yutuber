@@ -7491,6 +7491,32 @@ const CBGM = { src: null, g: null, t0: 0, lock: 0, BPM: 130, OFF: 0.09, HEART: 1
 function runOver() { return ['over', 'end', 'ending'].includes(world.state); }
 function chaseAudioStop() { try { if (CBGM.src) { try { CBGM.src.stop(); } catch (e) { } } if (CBGM.g) { try { CBGM.g.gain.cancelScheduledValues(0); CBGM.g.gain.value = 0; CBGM.g.disconnect(); } catch (e) { } } CBGM.src = null; CBGM.g = null; CBGM.lock = 0;
     if (HEART.g) { try { HEART.g.gain.cancelScheduledValues(0); HEART.g.gain.value = 0; } catch (e) { } } HEART.next = 0; HEART.k = 0; } catch (e) { } }
+/* 2026-12-21 本人の指示：怪異が出た瞬間、およそ半分の確率で「バチン」とブレーカーが落ちたような音（少し響く）がして、
+   非常口の緑の光以外の校内の蛍光灯がすべて消える。環境音もさーっと静かになる。
+   ・1周に2回まで。怪異がいなくなってから 8〜14秒たつと、蛍光灯が何度かまたたいて戻る
+   ・確認用：?breaker（必ず起きる） */
+const BREAKER = { off: false, n: 0, was: false, back: 0,
+  reset() { if (this.off) this.restore(true); this.n = 0; this.was = false; this.back = 0; },
+  snap() {
+    if (!A.ctx) return; const ctx = A.ctx, t = ctx.currentTime, d = A.bus || A.master;
+    nb(d, { t, f: 2600, q: 0.7, a: 0.001, peak: 0.9, d: 0.05 }); nb(d, { t: t + 0.012, f: 900, q: 1.2, a: 0.001, peak: 0.6, d: 0.09 });   // バチッ
+    nb(A.send || d, { t, f: 1400, q: 0.6, a: 0.002, peak: 0.55, d: 0.5 });   // 響き（廊下に少し残る）
+    try { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.25); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.32); o.connect(g); g.connect(d); if (A.send) g.connect(A.send); o.start(t); o.stop(t + 0.35); freeLater(0.6, g); } catch (e) { }   // ドン（低い衝撃）
+  },
+  cut() { this.off = true; this.n++; this.back = 0; this.snap(); world.blackout = true; world.brkOff = true; try { setTubes(false); } catch (e) { } hush(6, 0.0, 0.9); },
+  restore(now) { this.off = false; this.back = 0; if (world.brkOff) { world.brkOff = false; world.blackout = false; }
+    if (now) { try { setTubes(true); } catch (e) { } return; }
+    const seq = [0, 0.09, 0.22, 0.31, 0.6, 0.72, 1.3];   // 点いたり消えたりしながら戻る
+    seq.forEach((at, i) => setTimeout(() => { if (this.off) return; try { setTubes(i % 2 === 0); } catch (e) { } }, at * 1000)); setTimeout(() => { if (!this.off) try { setTubes(true); } catch (e) { } }, 1500); },
+  update(dt, act) {
+    if (world.state !== 'play') { this.was = act; return; }
+    const force = /[?&]breaker\b/.test(location.search);
+    if (act && !this.was && !this.off && !world.blackout && !world.dark && this.n < 2 && (force || Math.random() < 0.5)) this.cut();
+    this.was = act;
+    if (this.off) { if (act) this.back = 0; else { this.back += dt; if (this.back > (this.wait || (this.wait = 8 + Math.random() * 6))) { this.wait = 0; this.restore(false); } }
+      if (world.t >= world.hushUntil - 0.5) hush(2, 0.0, 0.9); }   // 消えている間は静かなまま
+  },
+};
 /* 2026-12-20 本人の指示：追われている間は、明かり（スマホのライト・懐中電灯）が不規則にチカチカする。k を明るさに掛ける（1＝ふつう） */
 const CHFLK = { k: 1, next: 0, left: 0, lvl: 1, burst: 0,
   upd(dt, on) {
@@ -7508,6 +7534,7 @@ function cbgmUpdate(dt) {
   CBGM.mCh = mCh;
   const want = world.state === 'play' && !CAP.on ? (CH.state === 'chase' || spCh || uCh || mCh ? 1 : CH.state !== 'off' ? 0.35 : 0) : 0;
   CHFLK.upd(dt, want >= 1);
+  BREAKER.update(dt, world.state === 'play' && !CAP.on && (CH.state !== 'off' || spCh || uCh || mCh));
   // 見つかると速く上がり、外れるとゆっくり下がる
   CBGM.lock = want > CBGM.lock ? Math.min(want, CBGM.lock + dt / 0.5) : Math.max(want, CBGM.lock - dt / (want > 0 ? 2.5 : 4));
   if (A.ctx && hasSfx('chase_bgm')) {
@@ -16881,7 +16908,7 @@ Object.assign(MINOR, {
     this.curtRoom = null;   /* 2026-12-20 本人の指示：カーテンの撮れ高はなくし、血まみれの下駄箱の顔に置きかえる */ this.curtT = 0; this.curtDone = false; this.curtOn = 0; this.curtSeen = false; this.curtFilm = 0;
     BALL.visible = false; this.ball = null; this.ballPlan = chance(0.33); this.ballDone = false; this.ballAfter = rnd(30, 120);
     for (const p of shoeBlood) p.visible = false;
-    world.broadHush = chance(0.5);   /* 2026-12-21 放送室の前で静かになるかどうか（周ごと） */
+    world.broadHush = chance(0.5); BREAKER.reset();   /* 2026-12-21 放送室の前で静かになるかどうか（周ごと） */
     this.bloodPlan = chance(0.2) || /[?&]shoeblood\b/.test(location.search); SHOEFACE.reset(this.bloodPlan); this.bloodOn = false; this.bloodSeen = false; this.bloodDrip = false; this.leftE = null;
     this.reset2();
     RACK.reset(); CLK.reset();
@@ -18130,11 +18157,13 @@ function tick(now) {
   if (A.ctx) {
     const c = A.ctx.currentTime; const z = playerZone();
     const hushing = world.t < world.hushUntil;
+    /* 2026-12-21 本人の指示：静けさからの戻りが早すぎた。終わってから2秒ほどは静かなまま、そのあと7〜8秒かけてじわじわ戻る */
+    const sinceHush = world.t - world.hushUntil, slowBack = !hushing && sinceHush < 12, holdQ = !hushing && sinceHush < 2;
     /* 2026-12-21 本人の指示：放送室の前で静かになるのは、周の半分だけ（world.broadHush。?broadhush で必ず）。プツッとではなく、ゆっくり遠のいて、ごく小さく残る */
     const nearBroad = camera.position.x > 25.2 && z === 'B' && (world.broadHush || /[?&]broadhush\b/.test(location.search));
     const hf = world.hushFade || 0.55;
-    amb.vent.gain.setTargetAtTime(hushing ? world.hushLevel : nearBroad ? 0.012 : (world.dark || world.blackout ? 0.0 : 0.1), c, hushing ? hf : (nearBroad ? 1.1 : 0.6));
-    if (!world.blackout && !world.dark) amb.hum.gain.setTargetAtTime(hushing ? AMB_HUM * 0.08 : nearBroad ? AMB_HUM * 0.25 : AMB_HUM, c, hushing ? hf : nearBroad ? 1.1 : 0.4);
+    amb.vent.gain.setTargetAtTime(hushing || holdQ ? world.hushLevel : nearBroad ? 0.012 : (world.dark || world.blackout ? 0.0 : 0.1), c, hushing ? hf : holdQ ? 0.5 : slowBack ? 2.6 : (nearBroad ? 1.1 : 0.6));
+    if (!world.blackout && !world.dark) amb.hum.gain.setTargetAtTime(hushing || holdQ ? AMB_HUM * 0.08 : nearBroad ? AMB_HUM * 0.25 : AMB_HUM, c, hushing ? hf : holdQ ? 0.5 : slowBack ? 2.6 : nearBroad ? 1.1 : 0.4);
     /* 2026-11-17 ホラー環境音ループに、長い周期でゆっくり大きさが変わる波（41秒と17秒の2つを重ねる。小さい時は半分）。敵とは無関係。電池が赤い時は静かな瞬間を作らない */
     if (amb.wave) { const x = 0.6 * Math.sin(c * 6.2832 / 41) + 0.4 * Math.sin(c * 6.2832 / 17 + 1.3), w = x >= 0 ? 0.75 + 0.25 * x : 0.75 + 0.25 * x - 0.3 * x * x;   /* 2026-11-18 静かな所をさらに深く（いちばん静かな時 0.5→0.2） */ amb.wave.gain.setTargetAtTime(Math.ceil(world.battery) < 20 ? 1 : w, c, 1.5); }
     if (nearBroad && Math.random() < dt * 1.3) SND.micClick();
@@ -20556,7 +20585,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.51';
+const VERSION = '1.0.52';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -30132,7 +30161,7 @@ addEventListener('keydown',e=>{
 Object.assign(EN, { 'この先に撮れ高がありそうだ。': 'There might be good footage beyond here.', '壊す方法を探ってもいいかもしれない。': 'Maybe I should look for a way to break through.', 'タップで進む': 'Tap to continue', 'クリックで進む': 'Click to continue' });
 { const P0=PAD.press.bind(PAD);PAD.press=function(a){const o=heldStory();if(o){dismissStory(o);return;}return P0(a);}; }   /* 200番：心の声もコントローラーで進める */
 Object.assign(EN, { 'タップで閉じる': 'Tap to close', 'クリックで閉じる': 'Click to close' });
-if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, SHOEFACE, shoeBlood, MYNAME, drawBarefoot, drawBloodHand, drawEvacMap, DEVLOOK, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
+if (TEST && window.__G) Object.assign(window.__G, { scene, FURN, SHOEFACE, shoeBlood, MYNAME, drawBarefoot, drawBloodHand, drawEvacMap, DEVLOOK, BREAKER, tubes, HAND, POP, DRIFT, KBALL, CEIL, FIXCAM, avatar, SMEMO, STORY, INNERV, URINT, ENEMY, PHAN, CINE, FOOT, WING, URPREY, player, ENDING, IDLEC, CURTF, DARKK, TIPS, CHAT, escape, evidence, award, SHOP, ECON, ACH, ITEM, INV, BUZZ, CHEM, CANDLE, DRINK, STICK, PAINT, WING, CH, WD, SP, nodePos, clearLine, segBlocked, MINOR, HP, EV, DIR, URINT, URPREY, URAV, HANDS, HAND_SPOTS, POLT, MOVERS, UWA, GG_SPOTS, ABYSS, BUSTX, DOLLX, nearLook, setZoom(z) { zoom = zoomTarget = z; }, SCIRM, ARTRM, PMASK, COL, NAKA, TALLY, BROOMEV, AW_TABLE, CHIP_DESC, AW_HINT, GEAR, FIXCAM, RING, PERM, KANA, VO, PACALL, SPV, EV, seen, A, CH, HEART, CVOICE, wdScream, WARP, WD, ITEM, F2, PAD, QUALITY, opt, MP4FIX, rec, resultBlobs: () => resultBlobs, LOGOANIM, CHIP, VTITLE, NOISE, SNAKE, ACC, ACC_ICON, ACC_VIEW, award, CHATLOG, CHAT, CHATGEN, RES_CHAT, RANKPOP, yrankIdx, GOD, VDB, ACH, PERM, REVIVE, RESET, COL, escape, caught, DIR, SP, OFUDA, LUM, TRACE, HAZURE, seen, SFX_CREDITS, AW_TABLE, RANK_FIX, rankOf, MICLV, MIC, rec, opt, VED, RES_CHAT_: () => RES_CHAT, _attach: b => attachVideo(b), GODV: GOD, _blobs: () => resultBlobs, EVENTS: () => EV });
 /* 2026-11-14 PC：ウィンドウ／全画面（全画面はボタンを押した時と、旧校舎に入る時に切り替える。Escで戻したらウィンドウに） */
 const SCREEN = {
   isFull() { return !!(document.fullscreenElement || document.webkitFullscreenElement); },
