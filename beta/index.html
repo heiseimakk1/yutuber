@@ -11235,10 +11235,11 @@ const STREETFIG = {
    ・出る時も消える時も、じわっと（パッとは消えない）。近づく（8m以内）・物陰に入る・時間がたつと、じわっと消える
    ・動き：じっと立つ／ゆっくり歩いて横切る（横向きの姿で歩くので、カニ歩きのように横すべりしない）／横切れない狭い廊下では、うしろ姿で向こうへ遠ざかる
    ・形は、ぼかした人の形の絵（板）をカメラに向けて立てる。輪郭がにじみ、黒の中にうっすらざらつきがある
-   ・今は試し版の ?kage の時だけ（6〜10秒おきに出る）。ふだんの周での出方は、試してもらってから決める
+   ・ふだんの周：始まって40〜75秒で最初の1回、そのあと50〜100秒おき、1周に3回まで（静かな時だけ）。?kage の時は確認用に6〜10秒おき
+   ・撮れ高は、明かりの中に見えている時だけ（真っ暗な所に入ったあとは判定しない）
    ========================================================= */
 const KAGE = { on: false, g: null, st: 'off', t: 0, next: 0, kind: '', a: 0, cnt: 0,
-  init() { this.on = (typeof BETA !== 'undefined' && BETA || TEST) && /[?&]kage\b/.test(location.search); },
+  init() { this.test = (typeof BETA !== 'undefined' && BETA || TEST) && /[?&]kage\b/.test(location.search); this.on = true; },   /* 2026-12-21 本人：ふだんの周でも、ほどほどに出す（多すぎると「またね」になる） */
   /* 人の形を、ぼかして描いた絵（正面1枚・横向きの歩き2枚） */
   tex(kind, step) {
     const W = 128, H = 320, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
@@ -11251,12 +11252,13 @@ const KAGE = { on: false, g: null, st: 'off', t: 0, next: 0, kind: '', a: 0, cnt
         g.lineTo(60, 300); g.lineTo(46, 300); g.lineTo(42, 178); g.lineTo(40, 120);   // 左脚
         g.lineTo(37, 150); g.lineTo(35, 186); g.lineTo(29, 186); g.lineTo(24, 150); g.lineTo(27, 84);   // 左腕
         g.bezierCurveTo(28, 70, 36, 64, 55, 62); g.closePath();
-      } else {   // 横向き（右を向いて歩く）。step で足の開きを変える
+      } else {   // 横向き（右を向いて歩く）。step で足の開きを変える。2026-12-21 本人：細すぎるので、体の厚みを1.65倍に（頭はそのまま）
         const k = step ? 1 : 0.35;
-        g.ellipse(66, 34, 14, 18, 0, 0, Math.PI * 2);
+        g.ellipse(67, 34, 15, 18, 0, 0, Math.PI * 2);   // 頭はそのまま
+        g.translate(64, 0); g.scale(1.65, 1); g.translate(-64, 0);   // 体だけ太くする
         g.moveTo(60, 50); g.lineTo(70, 50); g.lineTo(72, 62); g.bezierCurveTo(80, 66, 82, 76, 80, 92);
-        g.lineTo(78, 178); g.lineTo(66 + 20 * k, 298); g.lineTo(54 + 20 * k, 300); g.lineTo(64, 200);
-        g.lineTo(62, 200); g.lineTo(54 - 18 * k, 298); g.lineTo(42 - 18 * k, 296); g.lineTo(52, 178);
+        g.lineTo(78, 178); g.lineTo(66 + 13 * k, 298); g.lineTo(55 + 13 * k, 300); g.lineTo(64, 200);
+        g.lineTo(62, 200); g.lineTo(54 - 12 * k, 298); g.lineTo(43 - 12 * k, 296); g.lineTo(52, 178);
         g.lineTo(50, 120); g.bezierCurveTo(48, 92, 50, 70, 60, 62); g.closePath();
         g.moveTo(58, 80); g.lineTo(66 + 8 * k, 150); g.lineTo(62 + 8 * k, 176); g.lineTo(55 + 6 * k, 176); g.lineTo(52, 96); g.closePath();   // 振っている腕
       } };
@@ -11271,21 +11273,22 @@ const KAGE = { on: false, g: null, st: 'off', t: 0, next: 0, kind: '', a: 0, cnt
     this.mat = new THREE.MeshBasicMaterial({ map: this.T.front, transparent: true, depthWrite: false, opacity: 0, fog: false, toneMapped: false });
     const m = new THREE.Mesh(geo, this.mat); m.renderOrder = 3; m.frustumCulled = false;
     const g = new THREE.Group(); g.add(m); g.visible = false; scene.add(g); this.g = g; this.m = m; },
-  reset() { if (this.on === false && this.g === null) this.init(); this.st = 'off'; this.next = world.t + 4; this.cnt = 0; if (this.g) this.g.visible = false; },
+  reset() { if (this.on === false && this.g === null) this.init(); this.st = 'off'; this.next = world.t + (this.test ? 4 : rnd(40, 75)); this.cnt = 0; if (this.g) this.g.visible = false; },
   fadeOut(sp = 1) { if (this.st === 'on' || this.st === 'in') { this.st = 'out'; this.osp = sp; } },
-  end() { this.st = 'off'; if (this.g) this.g.visible = false; this.next = world.t + rnd(6, 10); },
+  end() { this.st = 'off'; if (this.g) this.g.visible = false; this.next = world.t + (this.test ? rnd(6, 10) : rnd(50, 100)); },
   /* 出る場所の候補：［床の位置, 種類, 重み, 蛍光灯］ */
   spots() {
     const cp = camera.position, out = [], lv = player.lv | 0, fl = lv * LH;
-    const add = (q, type, w, d0, d1, tube) => { const d = Math.hypot(q.x - cp.x, q.z - cp.z); if (d < d0 || d > d1) return;
-      if (!onScreen(V(q.x, q.y + 1.0, q.z), 0.8)) return; out.push({ q, type, w, d, tube }); };
+    const add = (q, type, w, d0, d1, tube, wd) => { const d = Math.hypot(q.x - cp.x, q.z - cp.z); if (d < d0 || d > d1) return;
+      if (!onScreen(V(q.x, q.y + 1.0, q.z), 0.8)) return; out.push({ q, type, w, d, tube, wd }); };
     for (const t of tubes) { if ((t.lv | 0) !== lv || !t.light) continue;
       const q = V(t.pos.x + rnd(-0.3, 0.3), fl, t.pos.z + rnd(-0.3, 0.3));
       if (t.blink) add(q, 'blink', 3, 9, 13.5, t)   /* チカチカは14m以内でしか光らないので */;   // チカチカする蛍光灯の下（光った時だけ見える）
       else if (t.on && t.light.intensity > 0.5) add(q, 'tube', 1, 10, 28, t); }
     try { for (const L of STREETFIG.lamps()) add(V(L.p.x + rnd(-0.3, 0.3), 0, L.p.z + rnd(-0.3, 0.3)), 'yard', 3, 10, 30); } catch (e) { }   // 窓の外、中庭の街灯の下
     for (const s of exitSigns) { const sf = Math.round((s.position.y - 2.3) / LH); if (sf !== lv) continue; const ry = s.rotation.y, n = V(Math.sin(ry), 0, Math.cos(ry));
-      add(V(s.position.x + n.x * 0.8, fl, s.position.z + n.z * 0.8), 'exit', 2, 10, 30); }   // 非常口の緑の明かりの前
+      for (const sg of [1, -1]) { const wd = V(n.z, 0, -n.x).multiplyScalar(sg);   /* 2026-12-21 本人：扉の枠と重なって見えにくいので、扉の横（約0.85m）にずらし、扉から離れる向きへ横に歩く */
+        add(V(s.position.x + n.x * 0.8 + wd.x * 0.85, fl, s.position.z + n.z * 0.8 + wd.z * 0.85), 'exit', 1, 10, 30, null, wd); } }   // 非常口の緑の明かりの前
     return out; },
   spawn() {
     const FK = (location.search.match(/[?&]kage=(\w+)/) || [])[1] || '';   /* 確認用：?kage=walk|stand（動き）／exit|yard|tube|blink（場所） */
@@ -11295,11 +11298,12 @@ const KAGE = { on: false, g: null, st: 'off', t: 0, next: 0, kind: '', a: 0, cnt
       const S = L.splice(k, 1)[0], q = S.q;
       if (!clearLine(V(q.x, q.y + 0.9, q.z)) || !clearLine(V(q.x, q.y + 1.55, q.z))) continue;
       let kind = S.type === 'blink' ? 'flick' : FK === 'walk' || FK === 'stand' ? FK : Math.random() < 0.6 ? 'stand' : 'walk', dir = null;
-      if (kind === 'walk') {   // 画面を横切る向きにゆっくり歩く。行き先も見えている時だけ
+      if (S.wd && FK !== 'stand') { const e = q.clone().addScaledVector(S.wd, 0.6); if (!clearLine(V(e.x, e.y + 1.45, e.z)) || !onScreen(V(e.x, e.y + 1, e.z), 0.9)) continue; kind = 'walk'; dir = S.wd.clone(); }   // 壁や画面の外で歩けない側はとばして、反対側を試す   // 非常口の前は、扉の横から、壁ぞいに横へ歩いていく
+      else if (kind === 'walk') {   // 画面を横切る向きにゆっくり歩く。行き先も見えている時だけ
         const f = V(q.x - camera.position.x, 0, q.z - camera.position.z).normalize(); dir = V(-f.z, 0, f.x).multiplyScalar(Math.random() < 0.5 ? 1 : -1);
         const ok = v => { const e = q.clone().addScaledVector(v, 1.8); return clearLine(V(e.x, e.y + 1.2, e.z)) && onScreen(V(e.x, e.y + 1, e.z), 0.85); };
         if (!ok(dir)) { dir.negate(); if (!ok(dir)) { dir = f.clone(); kind = ok(dir) ? 'away' : 'stand'; } } }   // 横切れない狭い廊下では、向こうへ遠ざかっていく（うしろ姿）
-      this.g.position.copy(q); this.kind = kind; this.dir = dir; this.tube = S.tube; this.type = S.type; this.t = 0; this.blk = 0; this.a = 0; this.st = 'in'; this.m.position.set(0, 0, 0); this.m.scale.set(1, 1, 1);
+      this.g.position.copy(q); this.kind = kind; this.dir = dir; this.tube = S.tube; this.type = S.type; this.src = q.clone(); this.t = 0; this.blk = 0; this.a = 0; this.st = 'in'; this.m.position.set(0, 0, 0); this.m.scale.set(1, 1, 1);
       this.dur = kind === 'flick' ? rnd(8, 11) : kind === 'walk' || kind === 'away' ? rnd(6.5, 8) : rnd(5, 7.5);
       this.mat.map = kind === 'walk' ? this.T.w0 : this.T.front; this.mat.opacity = 0; this.g.visible = true; this.face();
       if (TEST) console.log('KAGE', kind, S.type, S.d.toFixed(1)); return true; }
@@ -11309,7 +11313,7 @@ const KAGE = { on: false, g: null, st: 'off', t: 0, next: 0, kind: '', a: 0, cnt
   update(dt) {
     if (this.on === false && this.g === null) this.init(); if (!this.on || world.state !== 'play' || world.selfie) { if (this.g) { this.g.visible = false; if (this.st !== 'off') this.end(); } return; }
     if (!this.g) this.build();
-    if (this.st === 'off') { if (world.t >= this.next && !(window.KSH && window.KSH.on)) { if (!this.spawn()) this.next = world.t + 1.5; } return; }
+    if (this.st === 'off') { if (world.t >= this.next && !(window.KSH && window.KSH.on) && (this.test || this.cnt < 3 && AMB.quiet())) { if (this.spawn()) this.cnt++; else this.next = world.t + 1.5; } return; }   // ふだんの周は1周に3回まで、静かな時だけ
     this.t += dt; const p = this.g.position;
     if (this.kind === 'away') { p.addScaledVector(this.dir, 0.3 * dt); this.m.position.y = Math.abs(Math.sin(this.t * Math.PI / 0.6)) * 0.018; this.m.position.x = 0.012 * Math.sin(this.t * Math.PI / 0.6); }
     else if (this.kind === 'walk') { p.addScaledVector(this.dir, 0.32 * dt); this.mat.map = (this.t / 0.55 | 0) % 2 ? this.T.w1 : this.T.w0; this.m.position.y = Math.abs(Math.sin(this.t * Math.PI / 0.55)) * 0.02; }
@@ -11324,7 +11328,9 @@ const KAGE = { on: false, g: null, st: 'off', t: 0, next: 0, kind: '', a: 0, cnt
     let lit = 1; if (this.kind === 'flick') { const T = this.tube; lit = T && T.on ? 1 : 0.06; this.fl = (this.fl == null ? lit : this.fl + (lit - this.fl) * Math.min(1, dt * 25)); lit = this.fl; }   // チカチカの光った間だけ見える
     const e = this.a * this.a * (3 - 2 * this.a);   // じわっと
     this.mat.opacity = 0.88 * e * lit;
-    if (rec.active && this.mat.opacity > 0.45 && seen(head, { maxD: 32 })) award('streetFig7', '明かりに浮かぶ黒い人影', 40);
+    /* 撮れ高：遠くでも、明かりの中に見えていれば判定。明かりから離れて真っ暗な所にいる時（見えていない時）は判定しない */
+    const lr = { exit: 2.2, yard: 2.6, tube: 2.6, blink: 2.6 }[this.type] || 2.4, inLight = Math.hypot(p.x - this.src.x, p.z - this.src.z) < lr && (this.kind !== 'flick' || lit > 0.6) && (!this.tube || this.tube.on || this.kind === 'flick');
+    if (rec.active && inLight && this.mat.opacity > 0.45 && seen(head, { maxD: 32 })) award('streetFig7', '明かりに浮かぶ黒い人影', 40);
   },
 };
 KAGE.init(); if (TEST) window.__KAGE = KAGE;
@@ -20767,7 +20773,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.72';
+const VERSION = '1.0.73';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
