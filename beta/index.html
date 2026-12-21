@@ -18219,6 +18219,77 @@ function updateLightPool() {
     const l = e[1]; R.position.copy(l.position); R.color.copy(l.color); R.intensity = l.intensity; R.distance = l.distance; R.decay = l.decay;
   }
 }
+/* =========================================================
+   2026-12-21 軽量化：動かない物をまとめて描く（SBATCH）
+   ・校舎の階のまとまり（F1G/F2G）の中で、同じ材質・同じ影の設定・近い場所（8m四方）の物を、1つの形にまとめて1回で描く
+   ・元の物は消さずに残す（当たり判定・ゲームの処理はこれまでどおり元の物を使う）。描く時だけ「どのカメラにも映らない層」に移す
+     （光線の当たり判定は、この層も対象にしてある）
+   ・まとめた物のどれかが「動いた・消えた・出た・材質が変わった・外された」ら、そのまとまりだけ元に戻す（その後はまとめない）
+   ・怪異・動く家具・透ける物・光る特殊な物・すでにまとめ描きの物（席など）は対象外
+   ・試し版の ?nobatch で、まとめずに確かめられる
+   ========================================================= */
+const SBATCH = { OFF: 1 << 7, CELL: 8, batches: [], built: false, at: 0, stat: { meshes: 0, batches: 0, undone: 0 },
+  ok(o, G) {
+    if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 || o.morphTargetInfluences) return false;
+    if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender || o.renderOrder !== 0 || o.customDepthMaterial || o.customDistanceMaterial) return false;
+    const m = o.material; if (!m || Array.isArray(m) || m.transparent || m.isShaderMaterial || m.isRawShaderMaterial || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) return false;
+    if (!(m.isMeshLambertMaterial || m.isMeshStandardMaterial || m.isMeshPhongMaterial || m.isMeshBasicMaterial)) return false; if (m.vertexColors || (m.clippingPlanes && m.clippingPlanes.length)) return false;   // 頂点の色・切り取りを使う物はまとめない
+    const g = o.geometry; if (!g || !g.isBufferGeometry || !g.attributes.position || !g.attributes.normal || g.morphAttributes.position) return false;   // 箱の面ごとの区切り（groups）は、材質が1つなら描き方に関係ない
+    if (!o.visible) return false; for (let p = o; p && p !== G; p = p.parent) if (p.userData.kshKeep) return false;
+    o.updateWorldMatrix(true, false); if (o.matrixWorld.determinant() <= 0) return false;
+    return true;
+  },
+  msig(m) { const c = x => x ? x.getHexString() : ''; return [m.type, c(m.color), c(m.emissive), m.emissiveIntensity, m.map ? m.map.uuid : '', m.emissiveMap ? m.emissiveMap.uuid : '', m.normalMap ? m.normalMap.uuid : '', m.roughnessMap ? m.roughnessMap.uuid : '', m.side, m.roughness, m.metalness, m.vertexColors, m.flatShading, m.opacity, m.visible, m.alphaTest, m.fog, m.depthWrite, m.depthTest, m.colorWrite, m.wireframe, m.toneMapped, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.dithering, m.shininess, c(m.specular), m.aoMap ? m.aoMap.uuid : '', m.lightMap ? m.lightMap.uuid : '', m.bumpMap ? m.bumpMap.uuid : '', m.alphaMap ? m.alphaMap.uuid : '', m.metalnessMap ? m.metalnessMap.uuid : '', m.displacementMap ? m.displacementMap.uuid : '', m.envMap ? m.envMap.uuid : '', m.envMapIntensity, m.normalScale ? m.normalScale.x + ',' + m.normalScale.y : '', m.bumpScale, m.aoMapIntensity, m.lightMapIntensity].join('|'); },
+  vkey(o, G) { let k = ''; for (let p = o.parent; p && p !== G; p = p.parent) if (!p.visible) k += p.id + ','; return k; },   // 今隠れている親が違う物どうしは、まとめない
+  top(o, G) { let p = o.parent; if (!p || p === G) return G; while (p.parent && p.parent !== G) p = p.parent; return p; },   // その物を含む、階のすぐ下のまとまり（直下なら階そのもの）
+  sig(o) { const g = o.geometry, a = g.attributes, names = Object.keys(a).filter(n => n === 'position' || n === 'normal' || n === 'uv').sort(); return names.map(n => n + a[n].itemSize).join(',') + (g.index ? '|i' : '|n'); },
+  /* 作る作業は数フレームに分けて行う（一度にやると一瞬止まるため）：まず仕分け → 1フレーム約6msずつまとめる */
+  build() {
+    this.built = true; if (location.search.indexOf('nobatch') >= 0 && typeof BETA !== 'undefined' && BETA) return;
+    const v = new THREE.Vector3(); this.todo = [];
+    for (const G of [F1G, F2G]) { G.updateWorldMatrix(true, true); const groups = new Map();
+      G.traverse(o => { if (!this.ok(o, G)) return; v.setFromMatrixPosition(o.matrixWorld); const cx = Math.floor(v.x / this.CELL), cz = Math.floor(v.z / this.CELL);
+        const k = this.msig(o.material) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + cx + ',' + cz + '|' + this.sig(o) + '|' + this.vkey(o, G); let a = groups.get(k); if (!a) groups.set(k, a = []); a.push(o); });
+      for (const list of groups.values()) if (list.length >= 3) this.todo.push({ G, list }); }   // 2つ以下はまとめても得が少ない
+  },
+  step(budget) { const t0 = performance.now(); while (this.todo && this.todo.length && performance.now() - t0 < budget) { const { G, list } = this.todo.pop(); try { this.merge(G, list); } catch (e) { } } if (this.todo && !this.todo.length) this.todo = null; },
+  merge(G, list) {
+    for (const o of list) if (!this.ok(o, G)) return;   // 仕分けの後に変わった物があれば、そのまとまりはやめる
+    const inv = new THREE.Matrix4().copy(G.matrixWorld).invert(), nm = new THREE.Matrix3(), v = new THREE.Vector3();
+    {
+        let nv = 0, ni = 0; for (const o of list) { const g = o.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+        if (nv > 200000) return;
+        const has = n => !!list[0].geometry.attributes[n], P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), UV = has('uv') ? new Float32Array(nv * 2) : null, I = new Uint32Array(ni);
+        let vo = 0, io = 0; const snap = [];
+        for (const o of list) { const g = o.geometry, pa = g.attributes.position, na = g.attributes.normal, ua = g.attributes.uv, m = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m);
+          for (let i = 0; i < pa.count; i++) { v.fromBufferAttribute(pa, i).applyMatrix4(m); P[(vo + i) * 3] = v.x; P[(vo + i) * 3 + 1] = v.y; P[(vo + i) * 3 + 2] = v.z;
+            v.fromBufferAttribute(na, i).applyMatrix3(nm).normalize(); N[(vo + i) * 3] = v.x; N[(vo + i) * 3 + 1] = v.y; N[(vo + i) * 3 + 2] = v.z; if (UV) { UV[(vo + i) * 2] = ua.getX(i); UV[(vo + i) * 2 + 1] = ua.getY(i); } }
+          if (g.index) { const ix = g.index; for (let i = 0; i < ix.count; i++) I[io + i] = ix.getX(i) + vo; io += ix.count; } else { for (let i = 0; i < pa.count; i++) I[io + i] = vo + i; io += pa.count; }
+          vo += pa.count; snap.push({ o, m: o.matrixWorld.elements.slice(), mat: o.material, ms: this.msig(o.material), par: o.parent }); }
+        const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(P, 3)); bg.setAttribute('normal', new THREE.BufferAttribute(N, 3)); if (UV) bg.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); bg.setIndex(new THREE.BufferAttribute(I, 1)); bg.computeBoundingSphere(); bg.computeBoundingBox();
+        const mesh = new THREE.Mesh(bg, list[0].material); mesh.name = 'static-batch'; mesh.castShadow = list[0].castShadow; mesh.receiveShadow = list[0].receiveShadow; mesh.matrixAutoUpdate = false; mesh.userData.sbatch = true; mesh.raycast = () => {};   // 当たり判定は元の物で
+        G.add(mesh); mesh.updateMatrixWorld(true);
+        for (const s of snap) s.o.layers.mask = this.OFF;
+        this.batches.push({ mesh, snap, G, alive: true, mi: 0 }); this.stat.meshes += snap.length; this.stat.batches++;
+    }
+  },
+  undo(b) { if (!b.alive) return; b.alive = false; for (const s of b.snap) if (s.o.layers.mask === this.OFF) s.o.layers.mask = 1; if (b.mesh.parent) b.mesh.parent.remove(b.mesh); b.mesh.geometry.dispose(); this.stat.undone++; },
+  all() { for (const b of this.batches) this.undo(b); },
+  /* 毎フレーム：まとめた物が変わっていないかを確かめる（変わっていたら、そのまとまりだけ元に戻す） */
+  check() { const L = this.batches, n0 = L.length; let budget = 160; this.cur = ((this.cur || 0) + 1) % Math.max(1, n0);   // 材質の確かめは、毎フレーム始める所をずらす
+    for (let kk = 0; kk < n0; kk++) { const b = L[(kk + this.cur) % n0]; if (!b.alive) continue; let bv = null, bad = false;
+      for (const s of b.snap) { const o = s.o; if (o.material !== s.mat || o.parent !== s.par || o.layers.mask !== this.OFF || !o.visible) { bad = true; break; }
+        let av = true; for (let p = o.parent; p && p !== b.G; p = p.parent) if (!p.visible) { av = false; break; } if (bv === null) bv = av; else if (bv !== av) { bad = true; break; }
+        const e = o.matrixWorld.elements, m = s.m; if (e[12] !== m[12] || e[13] !== m[13] || e[14] !== m[14] || e[0] !== m[0] || e[5] !== m[5] || e[10] !== m[10] || e[1] !== m[1] || e[8] !== m[8]) { bad = true; break; } }
+      if (!bad && budget > 0) { const n = b.snap.length; for (let c = 0; c < Math.min(n, 4) && budget > 0; c++, budget--) { const s = b.snap[b.mi]; b.mi = (b.mi + 1) % n; if (this.msig(s.o.material) !== s.ms) { bad = true; break; } } }
+      if (bad) this.undo(b); else b.mesh.visible = bv !== false; } },
+  update() { if (world.state === 'over') this.again = true; if (world.state !== 'play') { if (this.built && !this.todo) try { this.check(); } catch (e) { } return; }
+    if (this.again) { this.again = false; try { this.all(); } catch (e) { } this.batches = []; this.todo = null; this.built = false; this.at = 0; }   // やり直しの周では、作り直す
+    if (!this.built) { if (!this.at) this.at = performance.now() + 2500; if (performance.now() < this.at) return; try { this.build(); } catch (e) { this.todo = null; try { this.all(); } catch (e2) { } } return; } if (this.todo) this.step(6); try { this.check(); } catch (e) { try { this.all(); } catch (e2) { } } },
+};
+/* 光線の当たり判定は、描かない層に移した元の物も対象にする（壁の向こうが見えるか、などの判定が変わらないように） */
+{ const P = THREE.Raycaster.prototype, a = P.intersectObject, b = P.intersectObjects; P.intersectObject = function (...x) { this.layers.enable(7); return a.apply(this, x); }; P.intersectObjects = function (...x) { this.layers.enable(7); return b.apply(this, x); }; }
+if (TEST) window.__SB = SBATCH;
 function updateFloorVis() { const cp = camera.position; const st = !!stairZone(cp.x, cp.z); F1G.visible = st || cp.y < LH - 0.2; F2G.visible = st || cp.y > LH - 0.7; }
 /* =========================================================
    2026-11-14 配信機材の映像（ワイプカメラ・定点カメラ）とリングライトの見た目
@@ -18430,6 +18501,7 @@ function render() {
   PHAN.late();   // 2026-11-15 合体した化け物（女の体に人体模型とクモ女をくっつける）
   if (world.selfie) { SELF.pose(); cam = selfCam; avatar.root.visible = true; RING.hide(true); }
   const fx = FIXCAM.full() && RECV.want();
+  SBATCH.update();
   if (fx) {   /* 2026-11-19 86番：定点カメラが映している間は、録画用の画面にだけ定点カメラの映像（＋「CAM 2」）を描く。プレイ中の画面は、このあと いつも通りに描き直す */
     GEAR.init(); const C = GEAR.fixCam, U = postMat.uniforms, f0 = U.focus.value, n0 = U.near.value, av0 = avatar.root.visible; C.aspect = camera.aspect; C.updateProjectionMatrix(); avatar.root.visible = true; RING.hide(true);
     U.focus.value = 3; U.near.value = C.near; renderer.setRenderTarget(rt); renderer.render(scene, C); renderer.setRenderTarget(null); renderSchoolCamera(C); GEAR.camLabel(); RECV.copy();
@@ -20589,7 +20661,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.67';
+const VERSION = '1.0.68';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
