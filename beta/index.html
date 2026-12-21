@@ -1817,7 +1817,7 @@ const L = (o) => new THREE.MeshLambertMaterial(o);
 const POSTER_DIR = ((typeof BETA !== 'undefined' && BETA) ? '../posters/' : './posters/') + 'sm/';   /* 2026-12-21 軽量化：長い辺512の版（元の768×1024は1枚で約4MBの画面用メモリを使っていた） */
 const POSTER_TEX = {};
 function posterTex(name) { if (POSTER_TEX[name]) return POSTER_TEX[name]; const t = new THREE.TextureLoader().load(POSTER_DIR + name + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return POSTER_TEX[name] = t; }
-function posterMat(name) { const m = L({ map: posterTex(name), color: 0xffffff }); m.userData = { keep: 1 }; return m; }
+function posterMat(name) { const m = L({ map: posterTex(name), color: 0xffffff }); m.userData = { keep: 1, poster: name }; return m; }
 /* One shared pane surface, no recapture/refraction pass, no new geometry. */
 const schoolWindowLight={value:1};
 let schoolWindowTex;
@@ -5115,7 +5115,7 @@ const FURN = {
     {const x=9.2,g=F.g('classLib',lv,x,sz,s>0?Math.PI:0);classShelfDetail(g,'books');
      const q=new THREE.Mesh(new THREE.BoxGeometry(.8,.90,.32),new THREE.MeshBasicMaterial({visible:false}));q.position.y=.45;g.add(q);F.meshes++;
      F.col(lv,x-.42,x+.42,sz-.18,sz+.18);F.cov(lv,x-.4,x+.4,.9,sz-.16,sz+.16);F.occ(q);}
-    {const g=F.g('fishTank',lv,6.4+jit(.3),sz,jit(.035),.9);classShelfDetail(g,'tank');}
+    {const g=F.g('fishTank',lv,6.4+jit(.3),sz,jit(.035),.9);g.name='fishTank';classShelfDetail(g,'tank');}
     if(!lv){const g=F.g('vase',lv,3.4+jit(.2),sz,jit(.15),.9);classShelfDetail(g,'vase');}
     // 掃除用具入れ（1階だけ。2階は隅のロッカーがある）
     if (!lv) { const x = 1.98, z = bz - s * 0.26; const lk = makeLocker(x, s > 0 ? z - 0.225 : z + 0.225, s > 0 ? 0 : Math.PI, 0); lk.clean = true; }   /* 2026-11-17 見た目だけの箱をやめ、ほかのロッカーと同じく開けて隠れられるように */
@@ -5160,7 +5160,7 @@ const FURN = {
   }
   // 2階の廊下
   { const lv = 1; const g = F.g('posters', lv, 0, 0, 0); F.wallX(g, 0.435, 0.58, ML.run, -1.5, 1.55, -17.5, 1); F.wallX(g, 0.435, 0.58, ML.hand, 1.5, 1.5, -24.5, -1);
-    /* 2026-12-20 GPTの第2稿：図書室の戸の横「しずかに」・避難経路図 */ F.wallX(g, 0.42, 0.56, posterMat('09_library'), -1.5, 1.5, -15.0, 1); F.wallX(g, 0.42, 0.56, L({ map: ctex(420, 560, drawEvacMap, { rep: false, nearest: false }) }), -1.5, 1.5, -19.4, 1);
+    /* 2026-12-20 GPTの第2稿：図書室の戸の横「しずかに」・避難経路図 */ F.wallX(g, 0.42, 0.56, posterMat('09_library'), -1.5, 1.5, -15.0, 1); F.wallX(g, 0.42, 0.56, (m => (m.userData.poster = 'evac', m))(L({ map: ctex(420, 560, drawEvacMap, { rep: false, nearest: false }) })), -1.5, 1.5, -19.4, 1);
     F.wallX(g, 0.42, 0.56, posterMat('16_music'), -1.5, 1.5, -23.8, -1);   /* 2026-12-20 音楽室の中（東の壁）「今月の歌」 */
     const e=F.g('extinguisher',lv,1.3,-14.2,0);campusExt(e);F.col(lv,1.2,1.4,-14.3,-14.1);
     const b = F.g('fireBell', lv, -1.5, -26.6, 0); F.bx(b, 0.04, 0.32, 0.22, C(0x7a1a14), 0.13, 1.5, 0); F.cy(b, 0.045, 0.045, 0.03, C(0x3a0808), 0.16, 1.72, 0, 10, 0, Math.PI / 2); }
@@ -15313,7 +15313,7 @@ const STORY = {
     const k = d.q.shift(); this.save(); if (!k) return; this.busy = true; const next = () => { this.busy = false; setTimeout(() => this.hub(), 400); };
     if (k === 'fuda2') { this.mark(k); const en = LANG === 'en'; try { NOTE.show({ storyRead:true, sub: en ? 'Got 2 sealing charms' : '封印のお札を2枚手に入れた', body: [`<img src="${ITEM_IMG.ofuda}" alt="" style="width:110px;height:110px;object-fit:contain;display:block;margin:4px auto 8px">`, en ? 'They were left where Nakayoshi sank.' : 'ナカヨシが沈んだ場所に残っていた。', en ? 'Both will be carried into your next shoot.' : '次の撮影に2枚とも持ち込まれます。'] }); } catch (e) { } next(); return; }
     if (!this.L[k] || this.seen(k)) { next(); return; } this.mark(k);
-    if (k === 'home1') { FOOT.play('home', () => { document.body.classList.add('footOn'); INNERV.showFree(this.lines(k), () => { document.body.classList.remove('footOn'); next(); }); }); return; }   /* 2026-12-20 本人の指示：心の声はほかと同じ形（画面の真ん中・黒い帯）で、映像を閉じたあとに出す */
+    if (k === 'home1') { FOOT.onNote = () => { INNERV.ivTop = true; const ok = INNERV.showFree(this.lines(k), () => { INNERV.ivTop = false; const e = $('#innerV'); if (e) e.style.zIndex = ''; FOOT.close(true); }); if (!ok) { INNERV.ivTop = false; FOOT.close(true); } }; FOOT.play('home', () => next()); return; }   /* 2026-12-21 本人の指示：タイトル画面の上ではなく、映像（止まった最後の絵）の上に心の声を出す。閉じたら映像も閉じる */   /* 2026-12-20 本人の指示：心の声はほかと同じ形（画面の真ん中・黒い帯）で、映像を閉じたあとに出す */
     INNERV.showFree(this.lines(k), next);
   },
   runEnd() { const d = this.load(); d.runs = (d.runs | 0) + 1; this.save(); },
@@ -18136,6 +18136,7 @@ function tick(now) {
   WD.update(dt);
   CH.update(dt); MANN.update(dt); PHAN.update(dt); PHAN.tintUpd(dt); SMASH.update(dt); URAH.update(dt); try { if (URAH.on && URAH.root.visible) { URAH.root.updateMatrixWorld(true); URFUDA.follow(); } } catch (e) { }   /* 2026-11-20 148番：骨が動いたあと（描く直前）にもお札を合わせ直す */ KEHAI.update(dt); WINDAMB.update(dt); cvoiceUpdate(dt);
   HIDE.update(dt);
+  try { CLOSEC.update(dt); } catch (e) { }   /* 2026-12-21 近くで映した時のコメント */
   if (window.KSH) { try { window.KSH.update(window.KSH.ext ? 0 : dt); } catch (e) { try { const K = window.KSH; if (K.on) { if (K.isReal) K.endReal(); else K.stop(true); } } catch (e2) { } } }   /* 途中で失敗しても、元の捕獲が止まったままにならないように */   /* 2026-12-21 襲撃ムービーの試作（ext：確認用に1コマずつ外から進める時） */
   // 2026-11-14 追われている間の継続点（1秒あたり）：撮りながら逃げる＝逆さ女4・クモ女5・人体模型6／インカメラに追ってくる姿が映る＝逆さ女8・クモ女10・人体模型12
   if (rec.active && world.state === 'play') { closeLv(); for (let i = 0; i < 4; i++) { const x = (CLOSE.ds || [])[i] ?? 1e9; if (accum('closeN' + i, x <= CLOSE.nearDist, dt, 1)) award('near' + i, '怪異を接写', 50); if (accum('closeC' + i, x <= CLOSE.dist, dt, 1)) { award('close' + i, '怪異を超接写', 100); const j = evidence.findIndex(e => e.key === 'near' + i); if (j >= 0) evidence.splice(j, 1); } } }   /* 同じ怪異で超接写が取れたら、その怪異の接写は結果から外す */   /* 2026-11-20 怪異の種類ごとに別々に取れる（near0〜3／close0〜3） */   /* 2026-11-20 6m以内／3m以内に怪異の顔を合わせて1秒（足し合わせ） */
@@ -20664,7 +20665,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.69';
+const VERSION = '1.0.70';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -24846,6 +24847,7 @@ const FOOT = {
     }catch(e){console.warn('Video archive still',e);}
     this.el.classList.add('fEnded');
     this.phase='note';this.holdTime=0;
+    if(this.onNote){const f=this.onNote;this.onNote=null;this.noteExt=true;this.next.style.visibility='hidden';try{f();}catch(e){this.noteExt=false;this.next.style.visibility='';}}
     if(!this.skip && A.ctx?.state==='running'){
       try{SND.micClick();}catch(e){}
     }
@@ -24853,8 +24855,9 @@ const FOOT = {
   keyPad(a){
     if(a==='act'&&this.phase==='note'&&this.read.ready())this.close();
   },
-  close(){
-    if(this.phase!=='note'||!this.read.ready())return;
+  close(force){
+    if(this.phase!=='note'||(!force&&(this.noteExt||!this.read.ready())))return;   /* 心の声を重ねている間は、映像側では閉じない */
+    this.noteExt=false;this.next.style.visibility='';
     this.phase='closing';this.read.reset();this.next.disabled=true;
     this.el.classList.add('fLeaving');
     setTimeout(()=>{
@@ -30194,7 +30197,7 @@ const INNERV = {
     return true;
   },
   /* 210番：撮影の合間の画面など、遊んでいない時（時間は止めない）。閉じたら then */
-  showFree(lines, then) { if (this.hold) return false; const ws = world.state; world.state = 'play'; const ok = this.show(lines); world.state = ws; this.then = then || null; return ok; },
+  showFree(lines, then) { if (this.hold) return false; const ws = world.state; world.state = 'play'; const ok = this.show(lines); world.state = ws; this.then = then || null; const el = $('#innerV'); if (el) el.style.zIndex = this.ivTop ? '100200' : ''; return ok; },
   close(e) {
     if(!this.hold||!this.read?.accept(e))return false;
     this.hold=false;this.read.reset();this.read=null;clearTimeout(this.revealFallback);
@@ -30898,6 +30901,18 @@ const HIDEX = {
 };
 { const H0 = SP.hiddenNow; SP.hiddenNow = function () { if (this.hunt) return false; return H0.call(this); }; }
 { const U0 = SP.update.bind(SP); SP.update = function (dt) { try { if (world.state === 'play' && SP.ready) HIDEX.spTick(dt); } catch (e) { if (TEST || DEV) console.warn('spTick', e); } return U0(dt); }; }
+/* 2026-12-21 本人の指示：クモ女の顔がぬるーっと動きすぎ → 歩くたびに上下させ、現実の虫のように、顔を正面に向けたまま少しカクカク回す */
+{ const U1 = SP.update.bind(SP), J = { last: null, dist: 0, n: 0, e: new THREE.Euler(), q: new THREE.Quaternion(), up: new THREE.Vector3() };
+  SP.update = function (dt) { const r = U1(dt);
+    try { if (!this.ready || !this.wrap.visible || world.state !== 'play' || ['latch', 'drop', 'preyed', 'sealed', 'none'].includes(this.st) || (window.KSH && window.KSH.on)) { J.last = null; return r; }
+      const p = this.wrap.position; if (!J.last) J.last = p.clone(); const mv = p.distanceTo(J.last); J.last.copy(p); const walking = dt > 0 && mv / dt > 0.15;   /* J.last は上下させる前の位置 */
+      if (walking) { J.dist += mv; const b = Math.abs(Math.sin(J.dist * Math.PI / 0.32)) * 0.035; J.up.set(0, 1, 0).applyQuaternion(this.wrap.quaternion); p.addScaledVector(J.up, b); }   // 1歩ごとに上下
+      const hb = this.face && this.face.parent && this.face.parent.isBone ? this.face.parent : null;
+      if (hb) { J.n -= dt; if (J.n <= 0) { J.n = rnd(0.07, 0.2); const a = walking ? 0.16 : 0.1; J.e.set(rnd(-a, a) * 0.4, rnd(-a, a) * 0.5, rnd(-a, a)); }   // 向きは保ったまま、首だけ小さくカクッと回る（なめらかにしない）
+        if (J.appl && hb.quaternion.equals(J.appl)) hb.quaternion.copy(J.prev);   /* 動きのデータが首を動かさない時に、回転が積み重ならないように */
+        J.prev = hb.quaternion.clone(); hb.quaternion.multiply(J.q.setFromEuler(J.e)); J.appl = hb.quaternion.clone(); }
+    } catch (e) { }
+    return r; }; }
 { const U0 = CH.update.bind(CH); CH.update = function (dt) { try { HIDEX.woTick(dt); } catch (e) { if (TEST || DEV) console.warn('woTick', e); } if (HIDEX.wo) return; return U0(dt); }; }
 { const C0 = MANN.capture.bind(MANN); MANN.capture = function () { if (HIDEX.any() && !this.cap) { HIDEX.mnTick(); return; } return C0(); }; }
 { const U0 = MANN.update.bind(MANN); MANN.update = function (dt) { try { if (world.state === 'play') HIDEX.mnTick(); } catch (e) { } return U0(dt); }; }
@@ -32636,6 +32651,45 @@ Object.assign(EN, { '傑作を塗りつぶされる': 'Masterpiece crossed out' 
 XCHAT.LIST.ptX = ['pt.x1', 'pt.x2', 'pt.x3', 'pt.x4'];
 Object.assign(CHAT_DICT.t, { 'pt.x1': ['傑作が…', 'the masterpiece...'], 'pt.x2': ['×されてるｗ', 'it got an X lol'], 'pt.x3': ['酷評すぎる', 'harsh review'], 'pt.x4': ['血みたいなの垂れてない？', 'is that blood dripping?'] });
 try { LABX.RAW.R.push('pt.x2'); LABX.RAW.S.push('pt.x3'); LABX.L = null; } catch (e) { }
+
+/* =========================================================
+   2026-12-21 本人の指示：水槽の金魚・各掲示物を、近くに行って映した時のコメント（それぞれ1種）
+   ・録画中に、だいたい1.4m以内で、画面の真ん中あたりに0.7秒映すと、その動画のコメントに1つ混ざる（1本の録画で1回まで）
+   ========================================================= */
+const CLOSEC = { T: null, seen: {}, done: {}, recOn: false,
+  TXT: {
+    '01_shoes': ['くつをそろえよう…なつかしい', 'line up your shoes... so nostalgic'],
+    '02_hallway': ['廊下は走らない（このあと走る）', 'no running in the halls (about to run)'],
+    '03_duty': ['日直の名前、空っぽ…', "the duty names are blank..."],
+    '04_hygiene': ['手洗いうがいのポスターだ', "it's a wash-your-hands poster"],
+    '05_colors': ['絵の具の色、こんなにきれいなのに', 'the paint colors are so pretty though'],
+    '06_anatomy': ['人体のしくみ、リアルすぎてこわい', 'that anatomy chart is way too real'],
+    '07_moon': ['月の満ち欠け、理科でやったな', 'moon phases, we did this in science'],
+    '08_stars': ['冬の星座、きれいなのにここ暗すぎ', "winter stars... pretty, but it's so dark here"],
+    '09_library': ['「しずかに」って、こっち見てる…', '"be quiet"... she\'s looking at us'],
+    '10_brushing': ['はみがきカレンダー、ちゃんと丸ついてる', 'the brushing calendar is all circled'],
+    '11_roles': ['係の名前、1人だけ黒く塗られてない？', 'one name on the job chart is blacked out?'],
+    '12_handprints': ['手形がいっぱい…みんななかよく', 'so many handprints... everyone get along'],
+    '13_lost_found': ['落とし物の上履き、片方だけ…', 'just one lost indoor shoe...'],
+    '15_broadcast': ['放送中は入室禁止って書いてある', 'says no entry during broadcasts'],
+    '16_music': ['「さいごの ひとりは だあれ」って歌詞こわ', 'the lyric "who is the last one" is creepy'],
+    evac: ['避難経路図だ、出口どこ？', "evacuation map, where's the exit?"],
+    fish: ['金魚…干からびてる', 'the goldfish... dried up'],
+  },
+  find() { const T = this.T = []; const v = new THREE.Vector3();
+    scene.traverse(o => { let k = null; if (o.isMesh && o.material && o.material.userData && o.material.userData.poster) k = o.material.userData.poster; else if (o.name === 'fishTank') k = 'fish'; if (!k || !this.TXT[k]) return;
+      const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) return; T.push({ k, o, c: b.getCenter(new THREE.Vector3()) }); });
+    try { for (const o of (F.items && F.items.fishTank) || []) { const b = new THREE.Box3().setFromObject(o); if (!b.isEmpty()) T.push({ k: 'fish', o, c: b.getCenter(new THREE.Vector3()) }); } } catch (e) { } },   // 水槽（教室の棚の上）
+  update(dt) {
+    const on = !!(rec && rec.active); if (on && !this.recOn) { this.done = {}; this.seen = {}; } this.recOn = on;   // 録画を始めるたびに、もう一度コメントできる
+    if (!on || world.state !== 'play') return; if (!this.T) { if (!F1G.children.length) return; this.find(); }
+    const cp = camera.position, v = this.v || (this.v = new THREE.Vector3());
+    for (const t of this.T) { if (this.done[t.k]) continue; let vis = true; for (let p = t.o; p; p = p.parent) if (!p.visible) { vis = false; break; }
+      let ok = false; if (vis && t.c.distanceTo(cp) < 1.4) { v.copy(t.c).project(camera); ok = v.z < 1 && Math.abs(v.x) < 0.45 && Math.abs(v.y) < 0.55; }
+      this.seen[t.k] = ok ? (this.seen[t.k] || 0) + dt : 0; if (this.seen[t.k] > 0.7) { this.done[t.k] = 1; try { XCHAT.log('cc_' + t.k); } catch (e) { } } } },
+};
+for (const k in CLOSEC.TXT) { XCHAT.LIST['cc_' + k] = ['cc.' + k]; CHAT_DICT.t['cc.' + k] = CLOSEC.TXT[k]; }
+if (TEST) { window.__CC = CLOSEC; window.__FOOT = FOOT; window.__IV = INNERV; window.__REC = rec; window.__STORY = typeof STORYF !== 'undefined' ? STORYF : null; }
 
 const GIRL_B64 = {"standing": __AD('1cb2d715909b'), "crouching": __AD('af259494b076'), "sitting": __AD('ad2b8a5559b6')};
 Object.assign(SFX_B64, {"girl_cry": __AD('9e08d556379a'), "girl_giggle": __AD('8354706b2046')});
