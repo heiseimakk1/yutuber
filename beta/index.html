@@ -801,7 +801,19 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #shx .shxGo{width:100%;padding:14px;border:none;border-radius:12px;background:#ff3b30;color:#fff;font:800 15px system-ui}#shx .shxImg{display:block;margin:12px auto 0;background:none;border:none;color:#9a958c;font-size:12px;text-decoration:underline;text-underline-offset:3px}
 #shx .shxMsg{font-size:11.5px;color:#ffd60a;margin-top:8px;text-align:center;min-height:1em;line-height:1.5}
 #shNote{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px}#shNote.show{display:flex}#shNote .snB{width:min(320px,100%);padding:20px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;text-align:center;font-size:14px;line-height:1.7}#shNote .snB b{color:#ffd60a}#shNote .snB div{display:flex;gap:8px;margin-top:14px}#shNote .snB button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a3a3e;background:#18181b;color:#fff;font:700 14px system-ui}#shNote .snB button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
-#saveMsg{font-size:12px;color:#9a958c;margin-top:8px;text-align:center;min-height:1em;max-width:360px}
+#shBlock{position:relative}#saveMsg{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:8px 14px;border-radius:10px;background:#ffd60a;color:#1a1400;font-size:13px;font-weight:700;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}#saveMsg.show{opacity:1}   /* お知らせはボタンのすぐ上に出し、しばらくして消す（縦の短い画面でも見えるように） */
+/* 2026-12-22 共有の並び。動画の大きさは、画面の高さから「上の見出し＋下のボタン」を引いた残りに収める（広い画面では今までと同じ60%幅） */
+#shBlock{width:100%;max-width:360px;margin-top:10px;display:flex;flex-direction:column;gap:8px;flex:none}
+#shBlock button,#xBtn{box-sizing:border-box;border-radius:12px;font:700 14px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#shBlock #shareBtn{height:56px;border:none;background:#ff3b30;color:#fff;font-size:17px;font-weight:800}
+#xBtn{height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #6a665e;background:#000;color:#fff;text-decoration:none}
+#xBtn b{font-size:15px;line-height:1.2}#xBtn small{font-size:11px;line-height:1.2;font-weight:500;color:#cfcac0}
+#shBlock .shRow{display:flex;gap:8px}#shBlock .shRow button{flex:1;height:48px;border:1px solid #3a3a3e;background:#18181b;color:#fff}
+#shBlock button:active,#xBtn:active{opacity:.6}#shBlock button:disabled{opacity:.35;filter:grayscale(.7);cursor:default}
+#result .rowBtns button.clip{background:#18181b;border-color:#3a3a3e;font-size:15px;padding:14px 6px;box-shadow:none}
+#result{--rh:362px}#result #replayWrap{--rw:max(112px,calc((100 * var(--vh) - var(--sat) - var(--sab) - var(--rh)) * .4614));flex:0 0 auto;width:min(60%,var(--rw))}
+@media (max-height:700px){html:not(.pcFrame):not(.rot) #result{--rh:304px;padding-top:calc(var(--sat) + 8px)}html:not(.pcFrame):not(.rot) #resSum #likeHero .like{font-size:28px}html:not(.pcFrame):not(.rot) #resSum #likeHero b{font-size:36px}html:not(.pcFrame):not(.rot) #resSum{margin:0 0 4px}
+html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=b10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=f10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=cm]{display:none}}
 #over .title{font-size:38px}
 .logoTitle{margin:0 0 10px;line-height:0;text-shadow:none}
 #ytLogo{display:block;width:min(calc(94 * var(--vw)),520px);height:auto;aspect-ratio:16/5;margin:0 auto;pointer-events:none}
@@ -1128,12 +1140,17 @@ body>.heroSp{position:fixed;z-index:70}
   <div id="resTop"><div id="permIcons"></div><div id="resHeadL"><h2 id="resTitle">生還</h2><div class="meta" id="resMeta"></div></div><div id="resR"><button id="retakeBtn">再撮影</button></div></div>
   <div id="resSum"><div id="resCount">今回の撮れ高 <b id="resCountN">0</b>回</div><div id="likeRow"><div id="likeHero"><i class="like" id="likeIcon"></i><b id="evScore">0</b></div><div id="likeSub">いいね</div></div></div>
   <div id="replayRow"><div id="replayWrap"><video id="replay" playsinline preload="auto"></video><div id="noVideo">持ち帰った映像はありません</div></div><div id="resChatHost"></div></div>
+  <!-- 2026-12-22 共有の並び：シェアする → Xで投稿 → 保存・結果文をコピー（全作品共通の形）。動画のすぐ下に置き、縦の短い画面でもスクロールなしで見えるようにする -->
+  <div id="shBlock">
+    <button type="button" id="shareBtn">シェアする</button>
+    <a id="xBtn" href="https://x.com/intent/post" target="_blank" rel="noopener"><b>Xで投稿</b><small id="xNote">保存した動画を付けて投稿してください</small></a>
+    <div class="shRow"><button type="button" id="saveBtn">保存</button><button type="button" id="copyBtn">結果文をコピー</button></div>
+    <div id="saveMsg" aria-live="polite"></div>
+  </div>
   <div id="evWrap"><div id="missed"></div><div id="evHead"><span>いいねの内訳</span><span id="evCount"></span></div><div id="evList"></div></div>
   <div class="rowBtns"><button class="clip" id="clipBtn"><span id="clipL">動画を切り抜き編集</span><em id="clipNew">おすすめ</em></button></div>
   <div id="clipSub">切り抜き・コメント・結果カード</div>
-  <div class="rowBtns sub"><button id="saveBtn">そのまま保存</button><button id="shareBtn">そのままシェア</button></div>
   <div class="rowBtns"><button class="pri" id="againBtn">タイトルにもどる</button></div>
-  <div id="saveMsg"></div>
   <div id="musicCred" style="display:none;font-size:11px;color:#9a9a9a;line-height:1.6;margin:6px 4px 0;text-align:center"></div>
   <button class="credBtn" data-cred>使用素材・クレジット</button>
   <div class="verTag"></div>
@@ -18945,7 +18962,8 @@ function attachVideo(blobs, pending) {
   if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); $('#saveBtn').disabled = false; }   // 自動では再生しない（最初のコマだけ見せる）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
   else { v.removeAttribute('src'); v.style.display = 'none'; $('#noVideo').style.display = 'flex'; $('#noVideo').textContent = pending ? TR('動画を仕上げています…') : rec.time > 0 && !rec.available ? 'この環境では映像を書き出せませんでした（撮れ高のみ）' : '持ち帰った映像はありません'; $('#saveBtn').disabled = true; }
   RES_CHAT.load(DEMO ? null : CHAT.cur, resultUrls, pending ? 'pending' : '');   // 2026-11-14 同期チャット
-  { const has = resultUrls.length > 0 && !pending; for (const id of ['clipBtn', 'saveBtn', 'shareBtn']) $('#' + id).disabled = !has; }   // 2026-11-15 持ち帰った映像がない時は3つとも押せない
+  { const has = resultUrls.length > 0 && !pending; for (const id of ['clipBtn', 'saveBtn', 'shareBtn']) $('#' + id).disabled = !has;
+    $('#xNote').textContent = resultUrls.length || pending ? TR('保存した動画を付けて投稿してください') : TR('結果とゲームのURLが入ります'); }   // 2026-11-15 持ち帰った映像がない時は3つとも押せない
   $('#clipNew').style.display = SHX.edited() ? 'none' : '';
 }
 let resultImg = null;
@@ -19094,6 +19112,15 @@ const SHX = {
 };
 $('#clipBtn').addEventListener('click', () => { if (!resultUrls.length) return; SHX.markEdited(); VED.open(); });   // 確認なしで編集画面へ
 $('#saveBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true, mode: 'save' }); });   /* 2026-11-17 動画と結果カードを選んでから保存 */
+/* 2026-12-22 Xで投稿：文章とゲームのURLだけをXの投稿画面へ渡す（動画はWebからは付けられない）。結果画面を閉じないよう必ず別の画面で開く */
+$('#xBtn').addEventListener('click', e => { const t = shareText(), i = t.lastIndexOf('\nhttp'), txt = i < 0 ? t : t.slice(0, i), url = i < 0 ? '' : t.slice(i + 1).split('\n')[0];
+  e.currentTarget.href = 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + (url ? '&url=' + encodeURIComponent(url) : ''); MK.send('share'); });
+{ const m = $('#saveMsg'); let tm = 0; new MutationObserver(() => { clearTimeout(tm); const t = m.textContent; m.classList.toggle('show', !!t); if (t) tm = setTimeout(() => m.classList.remove('show'), Math.max(2500, t.length * 130)); }).observe(m, { childList: true, characterData: true, subtree: true }); }
+$('#copyBtn').addEventListener('click', async () => { const m = $('#saveMsg'), t = shareText(); m.textContent = ''; let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
+  if (!ok) try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); ok = document.execCommand('copy'); a.remove(); } catch (e) { }
+  m.textContent = LANG === 'en' && ok ? 'Copied' : TR(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) MK.send('share'); });
+Object.assign(EN, { 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '保存した動画を付けて投稿してください': 'Attach your saved video to the post', '結果とゲームのURLが入ります': 'Your result and the game link are filled in', 'コピーできませんでした': 'Could not copy' });
 $('#shareBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true }); });
 /* ---------- 結果を画像で保存（いいね数と内訳。SNS用の縦長 1080×1350） ---------- */
 const LIKE_PNG = __A('ea61b0f1d961');
@@ -20871,7 +20898,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.79';
+const VERSION = '1.0.80';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
