@@ -799,6 +799,7 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #shx .shxC button i{flex:none;width:20px;height:20px;border-radius:5px;border:2px solid #7a766e;display:grid;place-items:center;font-style:normal;font-size:13px;line-height:1}#shx .shxC button.on i{background:#ffd60a;border-color:#ffd60a;color:#1a1400}#shx .shxC button.on i::before{content:'✓'}
 #shx .shxC small{display:block;font-size:11px;color:#8a867f;font-weight:400;margin-top:1px}
 #shx .shxGo{width:100%;padding:14px;border:none;border-radius:12px;background:#ff3b30;color:#fff;font:800 15px system-ui}#shx .shxImg{display:block;margin:12px auto 0;background:none;border:none;color:#9a958c;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+#shx .shxHint{font-size:12px;line-height:1.5;color:#cfcac0;text-align:center;margin:0 0 10px}
 #shx .shxMsg{font-size:11.5px;color:#ffd60a;margin-top:8px;text-align:center;min-height:1em;line-height:1.5}
 #shNote{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px}#shNote.show{display:flex}#shNote .snB{width:min(320px,100%);padding:20px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;text-align:center;font-size:14px;line-height:1.7}#shNote .snB b{color:#ffd60a}#shNote .snB div{display:flex;gap:8px;margin-top:14px}#shNote .snB button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a3a3e;background:#18181b;color:#fff;font:700 14px system-ui}#shNote .snB button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
 #shBlock{position:relative}#saveMsg{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:8px 14px;border-radius:10px;background:#ffd60a;color:#1a1400;font-size:13px;font-weight:700;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}#saveMsg.show{opacity:1}   /* お知らせはボタンのすぐ上に出し、しばらくして消す（縦の短い画面でも見えるように） */
@@ -19085,6 +19086,7 @@ const SHX = {
     let el = $('#shx'); if (!el) { el = document.createElement('div'); el.id = 'shx'; document.body.appendChild(el); for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation()); el.addEventListener('click', e => { if (e.target === el) this.close(); }); }
     el.innerHTML = `<div class="shxB"><button class="mX" type="button" aria-label="${TR('閉じる')}">×</button><h3>${TR(save ? '何を保存する？' : '何をシェアする？')}</h3>
       <div class="shxC"><button type="button" data-k="v"><i></i><div>${TR('動画')}</div></button><button type="button" data-k="i"${o.img === false ? ' disabled' : ''}><i></i><div>${TR('結果カード')}</div></button></div>
+      ${!save && !WINSHARE && navigator.share && navigator.canShare ? `<div class="shxHint">${TR('次の画面で、Xなどの送り先を選んでください')}</div>` : ''}
       <button type="button" class="shxGo">${TR(save ? '保存へ進む' : 'シェアする')}</button><div class="shxMsg"></div></div>`;
     el.classList.add('show'); this.draw();
     el.querySelector('.mX').onclick = () => this.close();
@@ -19105,7 +19107,8 @@ const SHX = {
     if (save) { this.close(); this.save(files, $('#saveMsg')); return; }
     MK.send('share');   /* 2026-12-22 計測：シェアの操作（保存だけの時は、上で終わっているので数えない） */
     const post = copyPost(null, o.total), data = {}; if (files.length) { data.files = files; data.title = '幽tuber'; } if (post) data.text = post;
-    const can = !WINSHARE && !!navigator.share && (!files.length || this.canFiles(files));
+    if (vids.length && img && !this.canFiles(files) && this.canFiles(vids)) data.files = vids;   /* 2026-12-22 動画と結果カードを一緒に渡せない端末では、動画だけを渡す（Xアプリなどで動画付きの投稿ができる道を残す） */
+    const can = !WINSHARE && !!navigator.share && (!files.length || this.canFiles(data.files));
     if (!can) { this.download(files); m.textContent = TR('この環境ではシェアできないため、保存してから投稿してください') + (post ? TR('（投稿文はコピーしました）') : ''); return; }
     try { await navigator.share(data); this.close(); } catch (e) { if (!(e && e.name === 'AbortError')) { this.download(files); m.textContent = TR('この環境ではシェアできないため、保存してから投稿してください'); } }
   },
@@ -19120,7 +19123,7 @@ $('#copyBtn').addEventListener('click', async () => { const m = $('#saveMsg'), t
   try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
   if (!ok) try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); ok = document.execCommand('copy'); a.remove(); } catch (e) { }
   m.textContent = LANG === 'en' && ok ? 'Copied' : TR(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) MK.send('share'); });
-Object.assign(EN, { 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '保存した動画を付けて投稿してください': 'Attach your saved video to the post', '結果とゲームのURLが入ります': 'Your result and the game link are filled in', 'コピーできませんでした': 'Could not copy' });
+Object.assign(EN, { '次の画面で、Xなどの送り先を選んでください': 'Next, choose where to send it, such as X', 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '保存した動画を付けて投稿してください': 'Attach your saved video to the post', '結果とゲームのURLが入ります': 'Your result and the game link are filled in', 'コピーできませんでした': 'Could not copy' });
 $('#shareBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true }); });
 /* ---------- 結果を画像で保存（いいね数と内訳。SNS用の縦長 1080×1350） ---------- */
 const LIKE_PNG = __A('ea61b0f1d961');
@@ -20898,7 +20901,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.80';
+const VERSION = '1.0.81';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
