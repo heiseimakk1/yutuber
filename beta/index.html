@@ -685,7 +685,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #vePlay::before{content:'';position:absolute;left:25px;top:20px;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}
 #vePlay.pl{opacity:0;pointer-events:none}#vedit:not(.ready) #vePlay{display:none}
 #veMsg{position:absolute;left:0;right:0;top:50%;text-align:center;color:#b4afa6;font-size:14px;pointer-events:none}
-.veTL{flex:none;padding:6px 20px 2px}#vedit:not(.ready) .veTL,#vedit:not(.ready) .veOpts,#vedit:not(.ready) .veFoot{opacity:.35;pointer-events:none}
+.veTL{flex:none;padding:6px 20px 2px}#vedit:not(.ready) .veTL,#vedit:not(.ready) .veOpts,#vedit:not(.ready) .veFoot,#vedit:not(.ready) #veSide{opacity:.35;pointer-events:none}
 #veMarks{position:relative;height:24px}
 .veMk{position:absolute;top:2px;width:18px;height:18px;margin-left:-9px;border-radius:50%;border:2px solid #0b0b0c;background:#ffd60a;padding:0;font:700 10px/14px system-ui,sans-serif;color:#111;cursor:pointer}.veMk::after{content:'';position:absolute;inset:-9px -4px}
 #veTrack{position:relative;height:40px;border-radius:8px;background:#232326;touch-action:none;cursor:pointer}
@@ -21098,7 +21098,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.95';
+const VERSION = '1.0.96';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -21743,6 +21743,7 @@ const CHATGEN = {
     const mk = id => ({ id, ja: T[id][0].split('{name}').join(nJa), en: T[id][1].split('{name}').join(nEn) });   // {name}だけを一度置き換える（入力をテンプレートとして扱わない）
     const line = (cat, opt = {}) => {
       let L = (CHAT_DICT.c[cat] || []).filter(id => T[id]); if (!opt.end) L = L.filter(id => !this.NOT_YET.includes(T[id][0]));
+      if (PRIORN() < 2) L = L.filter(id => !REPEATCM.test(T[id][0]));   /* 2026-12-23 はじめの2回までは「今日も」「いつも」「また〜」などを出さない */
       if (/(さん|サン|様|さま|くん|クン|君|ちゃん|チャン|ちゃま|殿|どの|chan|kun|san|sama)$/i.test(nJa)) L = L.filter(id => !T[id][0].includes('{name}さん'));   /* 2026-11-15 くん・ちゃん等の後に「さん」を重ねない */
       if (!o.name) L = L.filter(id => !T[id][0].includes('{name}'));   // 2026-11-14 呼び名が無い時は、名前なしの候補だけ
       if (opt.t !== undefined && !catOK(cat, opt.t)) return null;
@@ -29094,7 +29095,7 @@ const XEXT = {
       else { const ORD = { PH: 7, SS: 6, S: 5, A: 4, B: 3, C: 2, D: 1 }, END = ['alive', 'chaseOut', 'battery1', 'urahEscape', 'memoHint']; let best = null; for (const a of evidence) { if (END.includes(a.key) || /^mic|^chase/.test(a.key || '')) continue; const r = ORD[rankOf(a)] || 0; if (!best || r > best.r || (r === best.r && (a.pts || 0) > best.p)) best = { r, p: a.pts || 0, t: a.t }; } if (best && best.r >= 4) t = best.t; }
       if (t !== null && t > 2) push(t - 1, 'ここすき', 'love this part'); }
     /* 毎回の「お約束」へのツッコミ：動画の終わりの方で、20回に1回くらい（バッテリーか容量のどちらか・2人） */
-    if (R() < 0.05 && d.end.R > 25) { const G = this.YAKU[Math.floor(R() * this.YAKU.length)], us = users(2), ls = G.slice().sort(() => R() - 0.5), t0 = d.end.R - 7 - R() * 6; ls.slice(0, 2).forEach((l, i) => push(t0 + i * (1.8 + R() * 1.4), l[0], l[1], us[i])); }
+    if (R() < 0.05 && d.end.R > 25) { const G = this.YAKU[Math.floor(R() * this.YAKU.length)], us = users(2), ls = G.slice().filter(l => PRIORN() >= 3 || !/毎回|いつも/.test(l[0])).sort(() => R() - 0.5), t0 = d.end.R - 7 - R() * 6;   /* 「毎回〜」は3回以上遊んだあとだけ */ ls.slice(0, 2).forEach((l, i) => push(t0 + i * (1.8 + R() * 1.4), l[0], l[1], us[i])); }
     if (out.length) d.items = d.items.concat(out).sort((a, b) => a[0] - b[0]);
   },
 };
@@ -29135,6 +29136,10 @@ CHAT_DICT.c.still_back_long = ['おかえり', 'おかえりｗ', '待ってた'
    2026-11-16 コメントの追加（3）：雑談・遊び方の記録・仕込み疑惑・1コメ争い・海外ニキ・考察班
    ・遊んだ日時と結果はこの端末に残す（yt_plog_v1：直近20周）
    ========================================================= */
+/* 2026-12-23 本人：コメントの「回数・タイミング」が不自然にならないように（初めてなのに「また」「今日も」「毎回」など）。
+   前に遊んだ回数（今の周を除く）が足りない時は、くり返しを前提にした言い方を出さない */
+const REPEATCM = /今日も|毎回|いつも|古参|通常運転|相変わらず|実家のような|待ってた|待機してた|またやってる|常連/;
+const PRIORN = () => { try { const id = world.runId || 'x'; return PLOG.load().filter(x => x.id !== id).length; } catch (e) { return 9; } };
 const PLOG = {
   KEY: 'yt_plog_v1',
   load() { try { const a = JSON.parse(localStorage.getItem(this.KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } },
@@ -31173,7 +31178,7 @@ const NICKV = {
             if (!v) { const W = NL.map(y => NICKV.weight(y) * LABX.nickK(y.kind, x[2])), S = W.reduce((a, b) => a + b, 0); if (!S) break; let r = R() * S; v = NL[W.findIndex(w => (r -= w) < 0)] || NL[0]; byUser.set(u, v); }
             const tpl = T[x[2]]; x[3] = tpl[0].split('{name}').join(v.text); x[4] = tpl[1].split('{name}').join(v.text); x[5] = v.type; usedTypes.push(v.type); n++; }
           /* 名前を呼ぶコメントが少ない動画でも、ときどきあだ名で呼ぶ（応援・見守りの短い文。最後の数秒は避ける） */
-          const endR = (o.end && o.end.R) || 0, pool = ['name_cheer', 'name_idle'].flatMap(k => CHAT_DICT.c[k] || []).filter(id => T[id] && !HON.test(T[id][0]) && !items.some(y => y[2] === id)), want = Math.min(2, max - n);
+          const endR = (o.end && o.end.R) || 0, pool = ['name_cheer', 'name_idle'].flatMap(k => CHAT_DICT.c[k] || []).filter(id => T[id] && !HON.test(T[id][0]) && !items.some(y => y[2] === id) && (PRIORN() >= 2 || !REPEATCM.test(T[id][0]))), want = Math.min(2, max - n);
           for (let k = 0; k < want && pool.length && endR > 12; k++) { const t = 4 + R() * (endR - 9); if (items.some(y => Math.abs(y[0] - t) < 0.6)) continue; const id = pool.splice(Math.floor(R() * pool.length), 1)[0], u = 20 + Math.floor(R() * 6); let v = byUser.get(u);
             if (!v) { const W = NL.map(y => NICKV.weight(y) * LABX.nickK(y.kind, id)), S = W.reduce((a, b) => a + b, 0); if (!S) break; let r = R() * S; v = NL[W.findIndex(w => (r -= w) < 0)] || NL[0]; byUser.set(u, v); }
             items.push([Math.round(t * 100) / 100, u, id, T[id][0].split('{name}').join(v.text), T[id][1].split('{name}').join(v.text), v.type]); usedTypes.push(v.type); } }
