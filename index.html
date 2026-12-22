@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <script>
+/* 2026-12-22 計測：どの投稿から来たか（utm_〜）を、下で URL の ? を消す前に控える（ほかの ? は渡さない） */
+(function () { try { var q = (location.search || '').replace(/^\?/, '').split('&').filter(function (x) { return /^utm_[a-z_]+=/.test(x); }); window.MK_LAND = location.origin + location.pathname + (q.length ? '?' + q.join('&') : ''); } catch (e) { } })();
 /* 2026-11-20 184番の3：本番（試し版でない方）では、確認用の開き方（?perm= ?mic30 ?test ?first ?shopall #dev #chk など）を効かなくする。
    ゲームが URL を読むより先に、URL の ? と # を取り除く（試し版 /beta/ と、手元の確認（localhost）では今どおり） */
 (function () { try { if (/\/beta\//.test(location.pathname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:') return; if (location.search || location.hash) history.replaceState(null, '', location.pathname); } catch (e) { } })();
@@ -21,20 +23,58 @@
 <meta charset="utf-8">
 <script>/* 2026-11-25 通知の部品（parts/notify）を読み込む。試し版は1つ上のフォルダ */ (function () { var b = location.pathname.indexOf('/beta/') >= 0 ? '../' : ''; window.PARTS_BASE = b + 'parts/'; document.write('<script src="' + b + 'parts/notify/notify.js?v=1"><\/script>'); })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>
+/* =========================================================
+   2026-12-22 計測（全作品共通の形）
+   ・GA4：どこから来たかを見る。測定IDは全作品共通
+   ・自前：開始 start／完走 complete／シェア share だけを、1プレイ1回まで送る。Cookie・個人情報なし。失敗してもゲームは止めない
+   ・作品ごとに変えるのは GAME_ID と PRIVACY_URL だけ。送る項目を変える時は body だけ直す
+   ・手元の確認（localhost）・?test・?demo・?play5・?shoot では送らない
+   ・試し版の ?mdebug：送った結果を画面に出す（送信の確認用。押した分は本物の数字に入る）
+   ========================================================= */
+var MK = {
+  GA_ID: 'G-FMFN3D5CKV', URL: 'https://makki-metrics.heiseimakki.workers.dev/event', GAME_ID: 'youtuber',
+  PRIVACY_URL: '',   /* プライバシーポリシーの住所が決まったら、ここに入れる（空の間はゲーム内の説明を開く） */
+  body: function (ev) { return JSON.stringify({ game: MK.GAME_ID, event: ev }); },
+  local: /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname),
+  debug: /\/beta\//.test(location.pathname) && /[?&]mdebug\b/.test(location.search),
+  run: 0, sent: {},
+  off: function () { return !MK.debug && (MK.local || /[?&#](test|dev|demo|play5|shoot)/.test(location.href)); },
+  play: function () { MK.run = 1; MK.sent = {}; MK.send('start'); },
+  send: function (ev) { try { if (!MK.run || MK.sent[ev]) return; MK.sent[ev] = 1; if (MK.off()) return; MK.post(ev); } catch (e) { } },
+  post: function (ev) {
+    try { fetch(MK.URL, { method: 'POST', body: MK.body(ev), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { if (MK.debug) r.text().then(function (t) { MK.log(ev + ' → ' + r.status + ' ' + t.slice(0, 160)); }); })
+      .catch(function (e) { if (MK.debug) MK.log(ev + ' → ' + e.message); }); } catch (e) { }
+  },
+  log: function (t) { var d = document.getElementById('mkLog'); if (d) { var p = document.createElement('div'); p.textContent = t; d.appendChild(p); } },
+};
+(function () {
+  if (!MK.off() && MK.GA_ID) try {
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', MK.GA_ID, { page_location: window.MK_LAND || (location.origin + location.pathname) });
+    var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + MK.GA_ID; document.head.appendChild(s);
+  } catch (e) { }
+  if (MK.debug) addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'mkLog'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999999;background:#fff;color:#111;font:12px/1.5 sans-serif;padding:6px'; d.textContent = '計測の確認：';
+    ['start', 'complete', 'share'].forEach(function (ev) { var b = document.createElement('button'); b.textContent = ev; b.style.cssText = 'margin:0 6px;padding:8px;border:1px solid #111;color:#111;background:#eee'; b.addEventListener('click', function (e) { e.stopPropagation(); MK.post(ev); }); d.appendChild(b); });
+    document.documentElement.appendChild(d); });
+})();
+</script>
 <title>幽tuber -撮レ高ヲ狙エ-</title>
 <meta name="description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="平成末期">
 <meta property="og:title" content="幽tuber -撮レ高ヲ狙エ-">
 <meta property="og:description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
-<meta property="og:url" content="https://heiseimakk1.github.io/yutuber/">
-<meta property="og:image" content="https://heiseimakk1.github.io/yutuber/og.jpg?v=6">
+<meta property="og:url" content="https://games.heiseimakki.com/yutuber">
+<meta property="og:image" content="https://games.heiseimakki.com/yutuber/og.jpg?v=6">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="幽tuber -撮レ高ヲ狙エ-">
 <meta name="twitter:description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
-<meta name="twitter:image" content="https://heiseimakk1.github.io/yutuber/og.jpg?v=6">
+<meta name="twitter:image" content="https://games.heiseimakki.com/yutuber/og.jpg?v=6">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -65,7 +105,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 #topL{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 12px);display:flex;gap:8px}
 .chip{font-size:12px;font-weight:600;padding:7px 11px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff}
 .chip.on{background:rgba(255,214,10,.2);border-color:#ffd60a;color:#ffd60a}
-#battery{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 24px);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-shadow:0 1px 2px #000}
+/* 2026-12-22 本人の指示：右上は 電池 → 設定・持ち物・カメラ切替 の順に縦に並べる。正面ボタンは左上、残容量はいつも真ん中 */
+#battery{position:absolute;right:calc(var(--sar) + 14px);top:calc(var(--sat) + 13px);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-shadow:0 1px 2px #000}
 #batIcon{display:block;box-sizing:border-box;width:26px;height:13px;border:1.6px solid #fff;border-radius:3.5px;position:relative;padding:1.5px}
 #batIcon::after{content:"";position:absolute;right:-4.5px;top:3px;width:2.5px;height:5px;background:#fff;border-radius:0 1.5px 1.5px 0}
 #batFill{display:block;height:100%;background:#fff;border-radius:1.5px;width:100%;transition:width .4s,background .3s}
@@ -73,7 +114,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 #battery.low{color:#ff3b30}
 #battery.mid #batFill{background:#ffd60a}
 #battery.mid{color:#ffd60a}
-#camBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 108px);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;padding:0}
+#camBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 135px);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;padding:0}
 #camBtn.on{background:rgba(255,204,0,.35);border-color:#ffcc00}
 #rec{position:absolute;left:50%;top:calc(var(--sat) + 12px);transform:translateX(-50%);display:none;align-items:center;gap:7px;background:rgba(0,0,0,.35);padding:5px 12px;border-radius:7px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 #rec.on{display:flex}
@@ -195,6 +236,7 @@ html.pcFrame #stick{display:none!important}
 #fxPanel .fxBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
 #fxPanel button{height:32px;padding:0 14px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff}
 #fxPanel button.pri{background:#ffcc00;color:#000;border:none}
+.pvLink{background:none;border:none;color:#9a958c;font-size:11px;text-decoration:underline;padding:8px 14px;margin:0 auto}#start.hub .pvLink{display:none!important}
 .warnLine{display:none;margin-top:6px;font-size:11px;color:#9a958c;text-align:center}.warnLine.show{display:block}
 
 #notice{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#050506;color:#e9e4da;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 18px);overflow:auto}
@@ -205,6 +247,7 @@ html.pcFrame #stick{display:none!important}
 #notice .nL.warn{color:#ffd34d;font-weight:700}#notice .nS{font-size:12px;color:#9a958c;margin:-6px 0 0 34px;line-height:1.6}
 #notice .nBtns{display:flex;flex-direction:column;gap:9px;margin-top:10px}
 #notice button{padding:14px;border-radius:14px;border:1px solid #55524c;background:#1c1c1f;color:#fff;font:700 15px system-ui}#notice button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
+#notice button.yel{background:#ffd60a;border-color:#ffd60a;color:#1a1400;font-size:17px;font-weight:800;padding:16px}#notice .nHi{color:#ffd34d;font-weight:700}   /* 2026-12-22 「両方使う」は一番下・黄色。大事な言葉も黄色 */
 #notice .nTg{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:#151517;border:1px solid #2c2b29;font-size:14px}
 #notice .nTg .sw{flex:none}#notice .nTg.on .sw{background:#34c759}#notice .nTg.on .sw::after{left:23px}
 #notice .nPriv{font-size:13px;line-height:1.7;color:#cfcac0;background:#111113;border:1px solid #2c2b29;border-radius:12px;padding:10px 12px}#notice .nPriv b{color:#fff;display:block;margin-bottom:4px}
@@ -240,8 +283,8 @@ html.curHide,html.curHide *{cursor:none!important}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
 .opt.on .sw{background:#34c759}.opt.on .sw::after{left:23px}
 .gearBtn{display:flex;align-items:center;gap:6px;height:38px;min-width:38px;justify-content:center;padding:0 8px;border-radius:19px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:13px}
-#gearBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 12px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0}
-#startGear{position:absolute;left:14px;top:calc(var(--sat) + 14px);padding:0 12px 0 9px;z-index:2}
+#gearBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 39px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0}
+#startGear{position:absolute;right:14px;left:auto;top:calc(var(--sat) + 14px);padding:0 12px 0 9px;z-index:2}
 #start{padding-top:calc(var(--sat) + 66px);justify-content:flex-start;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 18%,rgba(0,0,0,.3) 34%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.72) 100%);text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.85)}
 #start .opts,#start .howto{padding:10px 14px;background:rgba(5,5,6,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:14px}        
 #start .logoTitle{margin-top:auto!important}#start .howto{margin-bottom:auto}    
@@ -297,9 +340,8 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #inv .setBox{margin:auto}
 .opt input.rng{width:100%;padding:0;border:none;background:none}
 #invTitle{font-family:"Shippori Mincho",serif;font-size:22px;letter-spacing:.2em}
-#invBtn{position:absolute;left:auto;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 60px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25)}
-#centerBtn{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 49px);min-height:44px;min-width:44px;padding:0 10px;font-size:12px;margin:0;display:flex;align-items:center}
-#hud.gy #cap{transform:translateX(calc(-50% - 28px))}    
+#invBtn{position:absolute;left:auto;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 87px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25)}
+#centerBtn{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 10px);min-height:36px;min-width:48px;justify-content:center;border-radius:18px;padding:0 10px;font-size:12px;margin:0;display:flex;align-items:center}
 #invCnt{position:absolute;right:-4px;top:-4px;min-width:16px;height:16px;border-radius:8px;background:#ffd60a;color:#111;font-size:10px;line-height:16px;text-align:center;display:none}
 #invCnt.on{display:block}
 #inv{position:fixed;inset:0;z-index:40;display:none;background:rgba(4,4,6,.86);padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);overflow-y:auto}
@@ -325,6 +367,26 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #setPad .setSub small,#setPad .setSub2 small{display:block;font-size:11px;color:#6f6b64;margin-top:2px}#setPad .setSub2{font-size:13px;color:#cfcac0;margin:6px 4px 0}
 #padList{display:grid;grid-template-columns:1fr auto;gap:5px 10px;align-items:center;font-size:13px;padding:4px}
 #padList button{min-width:74px;padding:6px 8px;border-radius:7px;border:1px solid #444;background:#151517;color:#fff;font:600 13px system-ui}#padList button.wait{border-color:#ffd60a;color:#ffd60a}
+/* 2026-12-22 初回の操作案内（黄色） */
+#guide{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;color:#ffd60a;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif}
+#guide.on{opacity:1;visibility:visible;transition:opacity .4s}
+#gdCap{position:absolute;left:50%;top:calc(var(--sat) + 90px);transform:translateX(-50%);margin:0;padding:7px 10px;box-sizing:border-box;width:max-content;max-width:calc(100 * var(--vw) - 128px);border-radius:10px;background:rgba(0,0,0,.62);font-size:15.5px;line-height:1.35;font-weight:800;text-wrap:balance;word-break:auto-phrase;text-align:center}
+#guide.on~#toast{top:calc(var(--sat) + 148px)}
+#guide .gdL,#guide .gdR{position:absolute;top:calc(44 * var(--vh));display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);transition:opacity .25s}
+#guide .gdL{left:19%}#guide .gdR{left:63%}#guide .busy{opacity:.25}
+#guide .gdL>b,#guide .gdR>b{font-size:19px;line-height:1.2;font-weight:800;white-space:nowrap;text-shadow:0 0 4px #000,0 1px 3px #000}
+#guide .gdArt{height:112px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 0 3px rgba(0,0,0,.85))}
+#guide .gdStick{position:relative;width:104px;height:104px;box-sizing:border-box;border:4px solid #ffd60a;border-radius:50%;background:rgba(255,214,10,.12)}
+#guide .gdStick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#ffd60a;animation:gdOrb 1.7s linear infinite}
+@keyframes gdOrb{from{transform:rotate(0) translateY(-24px)}to{transform:rotate(360deg) translateY(-24px)}}
+#guide svg{width:150px;height:112px;overflow:hidden;display:block}
+#guide .gdThumb{transform-origin:100px 190px;animation:gdWip 1.8s ease-in-out infinite}@keyframes gdWip{0%,100%{transform:rotate(-24deg)}50%{transform:rotate(24deg)}}
+#guide .gdMouse{animation:gdMou 1.8s ease-in-out infinite}@keyframes gdMou{0%,100%{transform:translateX(-34px)}50%{transform:translateX(34px)}}
+#guide .gdA1{animation:gdA1 1.8s ease-in-out infinite}#guide .gdA2{animation:gdA1 1.8s ease-in-out -.9s infinite}@keyframes gdA1{0%,100%{opacity:1}50%{opacity:.35}}
+#guide .gdKeys{display:none;grid-template-columns:repeat(3,34px);gap:5px}#guide .gdKeys kbd{height:34px;min-width:0;margin:0;padding:0;box-sizing:border-box;display:grid;place-items:center;border:2px solid #ffd60a;border-radius:7px;background:rgba(0,0,0,.5);color:#ffd60a;font:800 15px system-ui;overflow:hidden}#guide .gdKeys kbd:first-child{grid-column:2}#guide .gdKeys kbd:nth-child(2){grid-column:1}
+#guide .gdMouse,#guide .gdR .gdStick{display:none}
+#guide.pc .gdL .gdStick,#guide.pc .gdThumb{display:none}#guide.pc .gdKeys{display:grid}#guide.pc .gdMouse{display:inline}
+#guide.pad .gdR svg{display:none}#guide.pad .gdR .gdStick{display:block}#guide.pad .gdR .gdStick i{animation-duration:2.2s;animation-direction:reverse}
 #tut{position:fixed;inset:0;z-index:45;display:none;touch-action:none}
 #tut.show{display:block}
 #tut.dim{background:rgba(0,0,0,.78)}
@@ -591,7 +653,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #gvWrap{aspect-ratio:430/932;max-width:62%;height:100%;background:#000;border-radius:10px;overflow:hidden;position:relative;flex:none}
 #godView #gvVid{width:100%;height:100%;border-radius:0;object-fit:contain}
 #gvChat{flex:1;min-width:0;height:100%}#godView #gvChat .chatBox{height:100%;margin-top:0}#gvChat .chatBox .cm{font-size:12px;gap:5px}#gvChat .chatHead{flex-wrap:wrap;row-gap:0;padding:5px 8px 4px}#gvChat .chatHead span{font-size:9.5px}#gvChat .chatList{padding:3px 6px 6px}
-#gvShareRow{flex:none}#gvShareRow.none{display:none}#gvShare{width:100%;min-height:46px;border:none;border-radius:12px;background:#e0362f;color:#fff;font:700 15px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#gvMsg{font-size:11.5px;color:#b4afa6;margin-top:6px;line-height:1.5}#gvMsg:empty{display:none}
+#gvShareRow{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}#gvDelRow{flex:none}#gvDelRow.none{display:none}#gvShare,#gvClip{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border:none;border-radius:12px;background:#e0332f;color:#fff;font:800 15px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#gvClip{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}#gvClip em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}#gvClip:disabled{opacity:.4;filter:grayscale(.7);cursor:default}#gvShare:active,#gvClip:active{opacity:.6}#gvMsg{font-size:11.5px;color:#b4afa6;margin-top:6px;line-height:1.5}#gvMsg:empty{display:none}
 #gvList{min-height:120px}
 
 #godView .gvBox{overflow-y:auto;-webkit-overflow-scrolling:touch}#godView #gvList{flex:none;overflow:visible;min-height:0}#godView #gvRow{max-height:calc(50 * var(--vh))}#godView #gvWrap{max-height:calc(50 * var(--vh))}#godView #gvShareRow{padding-bottom:10px}
@@ -750,7 +812,6 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 .rowBtns button.clip{position:relative;background:#ff3b30;border-color:#ff3b30;color:#fff;font-size:17px;font-weight:800;padding:17px 6px;box-shadow:0 4px 18px rgba(255,59,48,.35)}
 .rowBtns button.clip em{position:absolute;top:-8px;right:10px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#ffd60a;color:#1a1400;letter-spacing:.04em}
 .rowBtns button:disabled{opacity:.35;filter:grayscale(.7);box-shadow:none;cursor:default}
-#clipSub{font-size:11.5px;color:#9a958c;margin-top:5px;text-align:center;max-width:360px}
 #shx{position:fixed;inset:0;z-index:64;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px;box-sizing:border-box}#shx.show{display:flex}
 #shx .shxB{position:relative;width:min(340px,100%);padding:22px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;box-sizing:border-box}
 #shx h3{margin:0 0 12px;font-size:17px;text-align:center}#shx .shxP{display:flex;gap:8px;margin-bottom:12px}#shx .shxP button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da;font:700 13px system-ui}#shx .shxP button.on{border-color:#ffd60a;color:#ffd60a;background:rgba(255,214,10,.08)}
@@ -758,9 +819,48 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #shx .shxC button i{flex:none;width:20px;height:20px;border-radius:5px;border:2px solid #7a766e;display:grid;place-items:center;font-style:normal;font-size:13px;line-height:1}#shx .shxC button.on i{background:#ffd60a;border-color:#ffd60a;color:#1a1400}#shx .shxC button.on i::before{content:'✓'}
 #shx .shxC small{display:block;font-size:11px;color:#8a867f;font-weight:400;margin-top:1px}
 #shx .shxGo{width:100%;padding:14px;border:none;border-radius:12px;background:#ff3b30;color:#fff;font:800 15px system-ui}#shx .shxImg{display:block;margin:12px auto 0;background:none;border:none;color:#9a958c;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+#shx .shxHint{font-size:12px;line-height:1.5;color:#cfcac0;text-align:center;margin:0 0 10px}
 #shx .shxMsg{font-size:11.5px;color:#ffd60a;margin-top:8px;text-align:center;min-height:1em;line-height:1.5}
 #shNote{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px}#shNote.show{display:flex}#shNote .snB{width:min(320px,100%);padding:20px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;text-align:center;font-size:14px;line-height:1.7}#shNote .snB b{color:#ffd60a}#shNote .snB div{display:flex;gap:8px;margin-top:14px}#shNote .snB button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a3a3e;background:#18181b;color:#fff;font:700 14px system-ui}#shNote .snB button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
-#saveMsg{font-size:12px;color:#9a958c;margin-top:8px;text-align:center;min-height:1em;max-width:360px}
+#shBlock{position:relative}#saveMsg{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:8px 14px;border-radius:10px;background:#ffd60a;color:#1a1400;font-size:13px;font-weight:700;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}#saveMsg.show{opacity:1}   /* お知らせはボタンのすぐ上に出し、しばらくして消す（縦の短い画面でも見えるように） */
+/* 2026-12-22 共有の並び。動画の大きさは、画面の高さから「上の見出し＋下のボタン」を引いた残りに収める（広い画面では今までと同じ60%幅） */
+#shBlock{width:100%;max-width:360px;margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:none}
+#shBlock button{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border-radius:12px;font:800 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#shBlock #shareBtn{border:none;background:#e0332f;color:#fff}#shBlock #clipBtn{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}
+#clipBtn em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;font-weight:800;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}
+#shBlock button:active{opacity:.6}#shBlock button:disabled{opacity:.4;filter:grayscale(.7);cursor:default}
+/* 2026-12-22 シェアの窓：動画付き／結果画面 を選ぶ → 動画付きは「このまま」か「編集してから」 */
+#xsh{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px;box-sizing:border-box}#xsh.show{display:flex}
+#xsh .xsB{position:relative;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+#xsh h3{margin:0 0 6px;font-size:17px;text-align:center;color:#fff}
+#xsh .xsO{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:14px;min-height:66px;padding:10px 16px;border-radius:12px;border:1px solid #4a4740;background:#1c1c1f;color:#fff;text-align:left;font:800 16px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#xsh .xsO svg{width:28px;height:28px;display:block}#xsh .xsO b{display:block;font-weight:800}#xsh .xsO small{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.4;color:#cfcac0}
+#xsh .xsN{width:28px;height:28px;box-sizing:border-box;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center;font:800 14px/1 system-ui,-apple-system,sans-serif}
+#xsh .xsO.pri{background:#e0332f;border-color:#e0332f}#xsh .xsO.pri small{color:#fff}#xsh .xsO.yel{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}
+#xsh .xsO:active{opacity:.6}#xsh .xsO:disabled{opacity:.4;filter:grayscale(.7);cursor:default}#xsh .xsF{display:flex;justify-content:center;gap:4px;margin-bottom:-6px}
+#xsh .xsL{align-self:center;min-height:44px;padding:0 10px;background:none;border:none;color:#cfcac0;font:500 13px/44px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#xsh .xsM{font-size:12.5px;line-height:1.5;color:#ffd60a;text-align:center}#xsh .xsM:empty{display:none}
+/* 2026-12-22 結果画面を1画面に収める。--rv＝実際に見えている高さ（RESFIT が入れる。100vh はスマホの帯が隠れた時の高さなので使わない）、--rb＝下の帯に隠れる分、--rh＝動画以外の高さの合計 */
+#result{--rv:calc(100 * var(--vh));--rb:var(--sab);--rh:238px;padding:calc(var(--sat) + 10px) 16px calc(var(--rb) + 8px)}
+#result #replayWrap{--rw:max(104px,calc((var(--rv) - var(--sat) - var(--rb) - var(--rh)) * .4614));flex:0 0 auto;width:min(60%,var(--rw))}
+#result #resTop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+#result #resHeadL{display:flex;align-items:center;gap:10px;text-align:left;flex:1 1 auto}
+#result #resTop h2,#result #resTop h2.long{flex:none;max-width:60%;margin:0;padding:0;font-size:19px;line-height:1.2;text-align:left}#result #resTop h2.long{font-size:15px}
+#result #resMeta{margin:0;min-width:0;font-size:11px;line-height:1.35;text-align:left}
+#result #retakeBtn{height:32px;padding:0 16px!important}
+#result #resSum{display:flex;align-items:center;justify-content:space-between;gap:8px;height:38px;margin:4px 0 8px;text-align:left}
+#result #likeRow{gap:5px;margin:0;flex:none}#result #resSum #likeHero{gap:6px}#result #resSum #likeHero .like{font-size:25px}#result #resSum #likeHero b{font-size:32px}#result #resSum #likeSub{margin:0;font-size:11px;letter-spacing:.04em}
+#result #resCount,#result #resYen,#result #resCm{margin:0;flex:none;text-align:left;letter-spacing:0;line-height:1.25}#result #permIcons{display:flex;flex-wrap:nowrap;gap:12px;flex:none}#result #resSum{column-gap:10px}
+#result .ryL{font-size:10.5px;color:#9a958c}#result .ryV{font:700 14px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
+#result #shBlock{margin-top:14px}
+body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9px!important;line-height:11px;padding:0 7px!important}
+#result #evList .ev{min-height:0;height:74px;box-sizing:border-box;padding:9px 12px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:16px 1fr;column-gap:10px;row-gap:3px;align-items:center}
+#result #evList .ev .t{grid-area:1/1;line-height:16px}#result #evList .ev .p{grid-area:1/2;font-size:13px;line-height:16px}
+#result #evList .ev .n{grid-area:2/1/3/3;align-self:start;font-size:13px;line-height:1.35;padding-right:34px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+#result #evList .ev.none{display:flex}
+#result #missed{margin:4px 2px 0;font-size:12px;color:#cfcac0}#result #missed b{font-size:14px}
+@media (max-width:350px){#result #resSum #likeHero b{font-size:26px}#result #resSum #likeHero .like{font-size:20px}#result .ryV{font-size:12.5px}#result #permIcons,#result #resSum{gap:8px;column-gap:8px}#result #resMeta{font-size:10px}}
+@media (max-height:520px){html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=b10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=f10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=cm]{display:none}}
 #over .title{font-size:38px}
 .logoTitle{margin:0 0 10px;line-height:0;text-shadow:none}
 #ytLogo{display:block;width:min(calc(94 * var(--vw)),520px);height:auto;aspect-ratio:16/5;margin:0 auto;pointer-events:none}
@@ -975,6 +1075,14 @@ body>.heroSp{position:fixed;z-index:70}
   <button class="btn" id="ltBtn" aria-label="ライトの調整">ライト</button>
   <div id="ltPanel"><div id="ltRows"></div></div>
   <div id="fxPanel"><div class="fxHead">色収差の調整（録画にも反映）</div><div id="fxRows"></div><div class="fxBtns"><button id="fxReset">初期値に戻す</button><button id="fxClose" class="pri">閉じる</button></div></div>
+  <!-- 2026-12-22 初めてのプレイだけ、約10秒出る操作の案内（GUIDE）。触る操作のじゃまはしない -->
+  <div id="guide" aria-hidden="true">
+    <p id="gdCap"></p>
+    <div class="gdL"><b></b><div class="gdArt"><div class="gdStick"><i></i></div><div class="gdKeys"><kbd></kbd><kbd></kbd><kbd></kbd><kbd></kbd></div></div></div>
+    <div class="gdR"><b></b><div class="gdArt"><svg viewBox="0 0 200 150"><g fill="none" stroke="#ffd60a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><g class="gdA1"><path d="M88 23 C64 26 42 37 25 57"/><path d="M27 35 L24 58 L47 57"/></g><g class="gdA2"><path d="M112 23 C136 26 158 37 175 57"/><path d="M173 35 L176 58 L153 57"/></g></g>
+      <g class="gdThumb"><path d="M76 176 C81 150 82 134 80 112 C77 78 84 50 100 50 C116 50 123 78 120 112 C118 134 119 150 124 176 Z" fill="#ffd60a"/><path d="M89 82 C88 66 93 58 100 58 C107 58 112 66 111 82 C108 87 92 87 89 82 Z" fill="none" stroke="#6b5600" stroke-width="2.5"/><path d="M90 116 C96 119 104 119 110 116" fill="none" stroke="#6b5600" stroke-width="2.5" stroke-linecap="round"/></g>
+      <g class="gdMouse"><rect x="78" y="58" width="44" height="66" rx="22" fill="#ffd60a"/><path d="M100 60 V84" stroke="#6b5600" stroke-width="3"/></g></svg><div class="gdStick"><i></i></div></div></div>
+  </div>
   <div id="toast"></div>
   <button class="btn" id="exitBtn">帰還する</button>
   <button class="btn" id="actBtn"></button><div id="lockHint">画面をクリックで視点操作（Escでカーソルを出す）</div>
@@ -1005,6 +1113,7 @@ body>.heroSp{position:fixed;z-index:70}
   <button class="colBtn" id="colBtn">心霊アーカイブ</button>
   <div class="verTag"></div>
   <div class="warnLine" id="warnLine">⚠ 大きな音・点滅があります</div>
+  <button type="button" class="pvLink" id="pvLink">プライバシーポリシー</button>
   <div class="browserHint" id="browserHint"></div>
   <div class="homeHint" id="homeHint">ホーム画面に追加して遊ぶと、記録が消えにくくなります</div>
   <div class="howto" id="howto"></div>
@@ -1050,7 +1159,7 @@ body>.heroSp{position:fixed;z-index:70}
         <div class="opt" id="padVibRow"><div>振動<small>追われている時・襲われた時に震える（対応しているブラウザだけ）</small></div><div class="sw"></div></div>
         <div class="setSub2">ボタンの割り当て<small>押してから、割り当てたいボタンを押す</small></div><div id="padList"></div><button class="setLink" id="padReset">ボタンを初期設定にもどす</button></div>
       <div class="opt" id="setLang"><div>言語 / Language</div><div class="seg" id="langSeg"><button data-lang="ja">日本語</button><button data-lang="en">English</button></div></div>
-      <button class="setLink" id="setTut">遊び方を見る</button>
+      <button class="setLink" id="setTut">チュートリアルを見る</button>
       <button class="setLink" id="setCol">心霊アーカイブ</button>
       <button class="setLink" id="setEnding" style="display:none">エンディングを見る</button>
       <button class="setLink" id="setNotice">注意事項・プライバシー</button>
@@ -1080,18 +1189,21 @@ body>.heroSp{position:fixed;z-index:70}
   </div>
   <div id="invScore"><img id="invScoreImg" alt=""><div id="invScoreTap">タップで閉じる</div></div>
 </div>
-<div id="tut"><div id="tHole"><b id="tTag"></b></div><div id="tStick"><b></b><i></i></div><div id="tSwipe"><i></i></div><div class="tBox" id="tBox"><button id="tSkipTop">遊び方をとばす ✕</button><div class="tStep" id="tStep"></div><div class="tIco" id="tIco"></div><img id="tGif" alt=""><h3 id="tTitle"></h3><p id="tText"></p><div class="tBtns"><button class="tSkip" id="tBack">もどる</button><button class="go" id="tNext">次へ</button></div></div></div>
+<div id="tut"><div id="tHole"><b id="tTag"></b></div><div id="tStick"><b></b><i></i></div><div id="tSwipe"><i></i></div><div class="tBox" id="tBox"><button id="tSkipTop">とじる ✕</button><div class="tStep" id="tStep"></div><div class="tIco" id="tIco"></div><img id="tGif" alt=""><h3 id="tTitle"></h3><p id="tText"></p><div class="tBtns"><button class="tSkip" id="tBack">もどる</button><button class="go" id="tNext">次へ</button></div></div></div>
 <div id="intro"><canvas id="introCv"></canvas><div class="iGhost ghL" aria-hidden="true"></div><div class="skip"></div></div>
 <div class="screen" id="result">
-  <div id="resTop"><div id="permIcons"></div><div id="resHeadL"><h2 id="resTitle">生還</h2><div class="meta" id="resMeta"></div></div><div id="resR"><button id="retakeBtn">再撮影</button></div></div>
-  <div id="resSum"><div id="resCount">今回の撮れ高 <b id="resCountN">0</b>回</div><div id="likeRow"><div id="likeHero"><i class="like" id="likeIcon"></i><b id="evScore">0</b></div><div id="likeSub">いいね</div></div></div>
+  <!-- 2026-12-22 上の情報は2段にまとめる（1段目：結果・撮影時間・再撮影／2段目：いいね・撮れ高・収益・コメント）。動画・ボタン2つ・撮れ高カードまでが1画面に入るように -->
+  <div id="resTop"><div id="resHeadL"><h2 id="resTitle">生還</h2><div class="meta" id="resMeta"></div></div><div id="resR"><button id="retakeBtn">再撮影</button></div></div>
+  <div id="resSum"><div id="likeRow"><div id="likeHero"><i class="like" id="likeIcon"></i><b id="evScore">0</b></div><div id="likeSub">いいね</div></div><div id="resCount"></div><div id="permIcons"></div></div>
   <div id="replayRow"><div id="replayWrap"><video id="replay" playsinline preload="auto"></video><div id="noVideo">持ち帰った映像はありません</div></div><div id="resChatHost"></div></div>
-  <div id="evWrap"><div id="missed"></div><div id="evHead"><span>いいねの内訳</span><span id="evCount"></span></div><div id="evList"></div></div>
-  <div class="rowBtns"><button class="clip" id="clipBtn"><span id="clipL">動画を切り抜き編集</span><em id="clipNew">おすすめ</em></button></div>
-  <div id="clipSub">切り抜き・コメント・結果カード</div>
-  <div class="rowBtns sub"><button id="saveBtn">そのまま保存</button><button id="shareBtn">そのままシェア</button></div>
+  <!-- 2026-12-22 動画の下は「切り抜き編集」と「シェアする」の2つだけ（横に半分ずつ）。Xで投稿・保存・コピーは「シェアする」を押した先の窓（SHARE）にまとめる -->
+  <div id="shBlock">
+    <button type="button" id="clipBtn"><em id="clipNew">おすすめ</em><span id="clipL">切り抜き編集</span></button>
+    <button type="button" id="shareBtn">シェア・保存</button>
+    <div id="saveMsg" aria-live="polite"></div>
+  </div>
+  <div id="evWrap"><div id="evList"></div><div id="missed"></div></div>
   <div class="rowBtns"><button class="pri" id="againBtn">タイトルにもどる</button></div>
-  <div id="saveMsg"></div>
   <div id="musicCred" style="display:none;font-size:11px;color:#9a9a9a;line-height:1.6;margin:6px 4px 0;text-align:center"></div>
   <button class="credBtn" data-cred>使用素材・クレジット</button>
   <div class="verTag"></div>
@@ -5680,10 +5792,38 @@ const woman = makeGlbHuman('ghost');      // 普通の女子生徒に見える�
 scene.add(woman.root); setOpacity(woman, 0);
 const avatar = makeGlbHuman('player');    // 鏡・ガラス・インカメラにだけ映る自分（Schoolgirl_Protagonist.glb）
 avatar.root.visible = false; scene.add(avatar.root);
+/* 2026-12-22 鏡の前を歩くと、映った自分がブルブル震える件：
+   映り込みを1コマおきにしか描き直していなかったため、歩いている間は「古い絵」と「新しい絵」が交互に出ていた。
+   ・歩いている・向きを変えている間は毎コマ、止まっている間は1コマおき（遠くは2コマおき）に描き直す
+   ・その代わり、描くのは「鏡に映る範囲」だけにする（前は、画面全体に映るはずの校舎を全部描いていた） */
+const RCROP = { cam: { matrixWorld: null, projectionMatrix: new THREE.Matrix4(), far: 0, viewport: undefined }, m: new THREE.Matrix4(), v: new THREE.Vector4(), pv: new THREE.Matrix4(),
+  /* 画面の中で鏡が占める四角を求め、その部分だけを写すカメラにする */
+  make(r, cam) {
+    const g = r.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox, v = this.v; let x0 = 1, x1 = -1, y0 = 1, y1 = -1;
+    this.pv.multiplyMatrices(cam.projectionMatrix, this.m.copy(cam.matrixWorld).invert()).multiply(r.matrixWorld);
+    for (let i = 0; i < 4; i++) { v.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, 0, 1).applyMatrix4(this.pv); if (v.w < 0.05) return cam;   /* 鏡の端がカメラの後ろ：切り抜かない */ const x = v.x / v.w, y = v.y / v.w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const P = 0.08; x0 = Math.max(-1, x0 - P); x1 = Math.min(1, x1 + P); y0 = Math.max(-1, y0 - P); y1 = Math.min(1, y1 + P); if (x1 - x0 < 0.02 || y1 - y0 < 0.02) return cam;
+    const sx = 2 / (x1 - x0), sy = 2 / (y1 - y0), cx = -(x0 + x1) / 2, cy = (y0 + y1) / 2;   /* 鏡の向こうのカメラは左右が逆 */
+    this.m.set(sx, 0, 0, -cx * sx, 0, sy, 0, -cy * sy, 0, 0, 1, 0, 0, 0, 0, 1);
+    const c = this.cam; c.matrixWorld = cam.matrixWorld; c.far = cam.far; c.viewport = cam.viewport; c.projectionMatrix.multiplyMatrices(this.m, cam.projectionMatrix); return c;
+  },
+};
+/* 鏡を描く間だけ、トイレの外（個室の奥・玄関側・遠い廊下・ほかの棟）の動かない物を描かない。鏡には映らない物なので見た目は同じ。明かりや怪異には触らない */
+const RHIDE = { list: [], at: -1, box: new THREE.Box3(), room: new THREE.Box3(new THREE.Vector3(2.9, -0.5, -5.2), new THREE.Vector3(13, 3.4, 2.2)), hall: new THREE.Box3(new THREE.Vector3(1.4, -0.5, -8.6), new THREE.Vector3(26, 3.4, -4.6)),   /* 戸口の先に見える廊下は残す */
+  scan() { this.at = performance.now(); this.list.length = 0; F1G.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 || !o.geometry || !o.geometry.attributes.position) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); this.box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (!this.box.intersectsBox(this.room) && !this.box.intersectsBox(this.hall)) this.list.push(o); }); },
+  on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1) o.layers.mask = 1 << 8; },
+  off() { for (const o of this.list) if (o.layers.mask === 1 << 8) o.layers.mask = 1; } };
 function wrapReflector(r, extra) {
   const orig = r.onBeforeRender;
-  const thr = !r._thr; r._thr = true;   /* 間引きは一番内側の1か所だけ（このつつみは2回かかるので、重なると全く描かれなくなる） */
-  r.onBeforeRender = function (...a) { if (thr) { const cam = a[2]; this._fr = (this._fr || 0) + 1; const far = cam && cam.position && this.getWorldPosition(_v).distanceTo(cam.position) > 7; if (this._fr % (far ? 3 : 2) && this._fr > 2) return; }   /* 2026-12-21 軽量化：映り込みは学校全体をもう1回描くので、毎フレームはやめる（前の絵を使う） */ const v = avatar.root.visible; avatar.root.visible = !world.dark; const ex = extra && extra(true); orig.apply(this, a); avatar.root.visible = v; extra && extra(false, ex); };
+  const thr = !r._thr; r._thr = true;   /* 間引きと切り抜きは一番内側の1か所だけ（このつつみは2回かかるので、重なると全く描かれなくなる） */
+  const L = { cam: null, n: 0, p: new THREE.Vector3(), q: new THREE.Quaternion() }, p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  r.onBeforeRender = function (...a) {
+    if (thr) { const cam = a[2]; cam.matrixWorld.decompose(p, q, s); L.n++;
+      const still = r !== mirror || L.cam === cam && p.distanceToSquared(L.p) < 1e-6 && Math.abs(q.dot(L.q)) > 0.99999;   /* 1mm・約0.5度まで。玄関のガラスは暗くてほとんど映らず、校舎の奥まで描くことになって重いので、歩いていても1コマおきのまま */
+      if (still && L.n < (this.getWorldPosition(_v).distanceTo(p) > 7 ? 3 : 2)) return;
+      L.cam = cam; L.n = 0; L.p.copy(p); L.q.copy(q); a[2] = RCROP.make(this, cam); }
+    const v = avatar.root.visible; avatar.root.visible = !world.dark; const ex = extra && extra(true), hide = thr && r === mirror; if (hide) RHIDE.on(); try { orig.apply(this, a); } finally { if (hide) RHIDE.off(); } avatar.root.visible = v; extra && extra(false, ex); };
 }
 wrapReflector(mirror); wrapReflector(doorGlass);
 
@@ -7654,6 +7794,11 @@ function cbgmUpdate(dt) {
 const HEART = { g: null, last: -9, k: 0, next: 0, beatT: -9, len: 0.6 };
 /* 2026-11-18 心臓の音をメインに：見つかったら遠くでもある程度大きく、近いほど大きく・速く（遠い時 約95拍／分 → 目の前で約170拍／分）。
    拍は曲とは別に数える。画面の縁とまわりの赤は、この拍に合わせて脈打つ（cbgmUpdate）。すべての怪異で同じ */
+/* 2026-12-22 「ドッ・クン」の芯：録音の鼓動に、胸に響く低い音を2つ重ねる。スマホの小さいスピーカーでも聞こえるよう、少し上の高さも混ぜる */
+function heartThump(tn, bl) {
+  try { const c = A.ctx, hit = (t, v, f) => { for (const [m, g0, ty] of [[1, 0.5, 'sine'], [2.1, 0.22, 'triangle']]) { const o = c.createOscillator(), g = c.createGain(); o.type = ty; o.frequency.setValueAtTime(f * m * 1.7, t); o.frequency.exponentialRampToValueAtTime(f * m, t + 0.05); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v * g0, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.19 / Math.sqrt(m)); o.connect(g); g.connect(HEART.g); o.start(t); o.stop(t + 0.22); o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) { } }; } };
+    const t = Math.max(tn, c.currentTime); hit(t, 0.42, 58); hit(t + Math.min(0.17, bl * 0.32), 0.3, 50); } catch (e) { }
+}
 function heartUpdate(spCh, dt) {
   if (!A.ctx || !hasSfx('heartbeat') || !CBGM.src) { if (HEART.g && A.ctx) HEART.g.gain.setTargetAtTime(0, A.ctx.currentTime, 0.3); HEART.next = 0; return; }
   if (!HEART.g) { HEART.g = A.ctx.createGain(); HEART.g.gain.value = 0; HEART.g.connect(A.master); }
@@ -7664,12 +7809,12 @@ function heartUpdate(spCh, dt) {
   if (CBGM.mCh && MANN.root) d = Math.min(d, Math.hypot(player.x - MANN.root.position.x, player.z - MANN.root.position.z));
   const near = d >= 99 ? 0 : clamp(1 - (d - 3) / 22, 0, 1);   /* 3m以内で1、25mで0 */
   HEART.k += (near - HEART.k) * Math.min(1, dt / (near < HEART.k ? 2.0 : 0.5));
-  const now = A.ctx.currentTime, G = (1.6 + 1.5 * HEART.k) * (SFX_GAIN.heartbeat || 1);   /* 2026-12-20 本人の指示：小さいので大きく（見つかった時点 1.0→1.6、目の前 2.2→3.1） */   /* 見つかった時点で1.0、目の前で2.2（追跡の曲より大きく） */
+  const now = A.ctx.currentTime, G = (2.2 + 1.1 * HEART.k) * (SFX_GAIN.heartbeat || 1);   /* 2026-12-22 本人の指示：見つかった瞬間から大きめに（1.6→2.2）、近いほど大きく（目の前 3.1→3.3） */   /* 2026-12-20 本人の指示：小さいので大きく（見つかった時点 1.0→1.6、目の前 2.2→3.1） */   /* 見つかった時点で1.0、目の前で2.2（追跡の曲より大きく） */
   HEART.g.gain.setTargetAtTime(CBGM.lock * G, now, 0.2);
   const bpm = 95 + 75 * HEART.k, bl = 60 / bpm; HEART.len = bl;
   if (!HEART.next || HEART.next < now - 0.2) HEART.next = now + 0.05;
   if (CBGM.lock > 0.02 && HEART.next - now < 0.08) {
-    const tn = HEART.next; HEART.next = tn + bl; HEART.last = tn; playSfx('heartbeat', { dest: HEART.g, delay: Math.max(0, tn - now) });
+    const tn = HEART.next; HEART.next = tn + bl; HEART.last = tn; playSfx('heartbeat', { dest: HEART.g, delay: Math.max(0, tn - now) }); heartThump(tn, bl);
     setTimeout(() => { HEART.beatT = A.ctx.currentTime; }, Math.max(0, tn - now) * 1000);
     const k = CBGM.lock * (0.5 + 0.5 * HEART.k); setTimeout(() => PAD.rumble(0.35 * k + 0.08, 0.15 * k, 90), Math.max(0, tn - now) * 1000);
   }
@@ -7930,6 +8075,8 @@ function onOri(ev) {
   if (Math.abs(p) < 1.38) { let dy = y - gyro.last; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); gyro.acc += dy * (opt.gsens || 1); gyro.last = y; } else gyro.last = y;   /* 2026-11-18 ジャイロの感度 */
   gyro.pitch = clamp(p * (opt.gsens || 1), -1.5, 1.5); gyro.roll = _eu.z;   /* 2026-11-18 ななめの傾き */
 }
+/* 2026-12-22 端末の許可の画面（マイク・ジャイロ）が出ている数。0になるまで、初回はゲームを始めない */
+const PERMQ = { n: 0, gy: false, wait(p) { this.n++; const f = () => { this.n = Math.max(0, this.n - 1); }; p.then(f, f); return p; } };
 function enableGyro() {
   const start = () => {
     gyro.on = true; gyro.got = false; addEventListener('deviceorientation', onOri);
@@ -7939,7 +8086,8 @@ function enableGyro() {
   };
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') start(); else { toast('センサーの許可がないため、スワイプ操作で遊べます'); disableGyro(); opt.gyro = false; saveOpts(); try { SET.sync(); } catch (e) { } } })   /* 2026-11-14 断られたらオフに */
+      PERMQ.gy = true; const rq = PERMQ.wait(DeviceOrientationEvent.requestPermission()); rq.then(() => { PERMQ.gy = false; }, () => { PERMQ.gy = false; });
+      rq.then(r => { if (r === 'granted') start(); else { toast('センサーの許可がないため、スワイプ操作で遊べます'); disableGyro(); opt.gyro = false; saveOpts(); try { SET.sync(); } catch (e) { } } })   /* 2026-11-14 断られたらオフに */
         .catch(() => { toast('この画面ではセンサーが使えません。スワイプ操作で遊べます'); disableGyro(); });
     } else if (typeof DeviceOrientationEvent !== 'undefined') start();
     else toast('センサーがありません。スワイプ操作で遊べます');
@@ -8309,7 +8457,7 @@ const ENDCARD = {
     });
     g.globalAlpha = fade * out; y += 40 * u;
     g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 ${40 * u}px ${sans}`; g.fillText('#幽tuber', cx, y);
-    g.fillStyle = '#9a958c'; g.font = `${28 * u}px ${sans}`; g.fillText('heiseimakk1.github.io/yutuber', cx, y + 48 * u);
+    g.fillStyle = '#9a958c'; g.font = `${28 * u}px ${sans}`; g.fillText(GAME_URL.replace('https://', ''), cx, y + 48 * u);
     g.globalAlpha = 1;
   },
 };
@@ -12287,6 +12435,8 @@ F2.updStairFace = function (dt) {
   }
 };
 
+/* 2026-12-22 本人の指示：個室をノックしたあと振り向いた時、叫び声だけでなく、びっくり音（提供素材 jump_b）も鳴らす。顔が消える頃から小さくして止める */
+function toiletSting() { const r = jumpSting('jump_b', 1); if (r && A.ctx) { const n = A.ctx.currentTime, G = r.g.gain, v = G.value; G.setValueAtTime(v, n + 1.5); G.linearRampToValueAtTime(0.0001, n + 2.8); r.s.stop(n + 2.85); } return r; }
 /* 3. クマを見た後に振り向くと、徘徊女性が間近に */
 F2.updTeddyScare = function (dt) {
   if (world.mannRun && !WD.borrowed) return;
@@ -12309,7 +12459,7 @@ F2.updTeddyScare = function (dt) {
     if (!NOSG && (S.zone || 'C') === 'T' && !(typeof FEAR !== 'undefined' && FEAR.lo()) && f.dot(to) < -0.35 && turn > 0.6 && SG.ready && !WD.borrowed && CH.state === 'off' && !CAP.on && !world.selfie && S.chair !== 'run') {
       S.scare = 'face'; S.st = 0; F2.busy = true; WD.borrow(); sgPlay('Scare_MouthOpen', 0); sgSetOpacity(1); SG.root.scale.setScalar(1.15); sgEmissive(0x3a2424);
       S.poses = [[0.2, -0.12, 0.35], [-0.22, 0.1, -0.5], [0.05, 0.18, 0.8]];   /* 2026-11-13 顔がこちらを向いたまま（首の傾きだけ大きく）。顔として分かるように */ S.pi = 0; S.pt = 0;
-      this.placeSG(0.62); world.maxUsed = true; SND.hit(); wdScreamLong(0.05); world.vhs = 1; U.tear.value = 0.5;
+      this.placeSG(0.62); world.maxUsed = true; SND.hit(); toiletSting(); wdScreamLong(0.05); world.vhs = 1; U.tear.value = 0.5;
       S.yaw0 = player.yaw; S.tdir = Math.sign(Math.atan2(Math.sin(player.yaw - (S.prevYaw ?? player.yaw)), Math.cos(player.yaw - (S.prevYaw ?? player.yaw)))) || 1;
     }
   } else if (S.scare === 'face') {
@@ -12484,19 +12634,9 @@ F2.updMusic = function (dt) {
   const pc = this.pianoP; const d = camera.position.distanceTo(pc);
   // 8. 入室前、廊下から単音がぽつぽつ。本体が見えた瞬間にフェードアウト
   if (S.piano === 'wait' && this.plan.piano) {
-    if (player.lv === 1 && d < 16 && f2free() && hasSfx('clair')) { const r = playSfx('clair', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.6, roll: 0.9, lowpass: 3200, offset: rnd(0, 30) }); if (r) { r.s.loop = true; this.pn = r; S.piano = 'play'; S.pk = 0; S.hic = 1; F2.clairHeard = true; } }   // 音楽室のグランドピアノから「月の光」
+    if (player.lv === 1 && d < 16 && f2free() && hasSfx('clair')) { const r = playSfx('clair', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.6, roll: 0.9, lowpass: 3200, offset: rnd(0, 30) }); if (r) { r.s.loop = true; this.pn = r; S.piano = 'play'; F2.clairHeard = true; } }   // 音楽室のグランドピアノから「月の光」
   } else if (S.piano === 'play') {
     if (player.lv !== 1 || d > 20) { this.stopPiano(false); S.piano = 'wait'; return; }
-    /* 2026-12-22 本人：近づくほど、テンポと音程が気持ち悪くくずれていく。
-       今いる距離だけで決める（約15mではふつう → 約8mでいちばんくずれる）ので、いつ・どの速さで近づいても自然につながる。離れると元に戻る。
-       古いテープが伸びたように、遅く・低くなり、ゆらゆら揺れて、ときどき一瞬つっかえる */
-    if (this.pn && this.pn.s && A.ctx) { const k = clamp((15.5 - d) / 7.5, 0, 1), e = k * k * (3 - 2 * k), t = world.t, n = A.ctx.currentTime;
-      S.pk = (S.pk || 0) + (e - (S.pk || 0)) * Math.min(1, dt * 1.5);   // 急に変わらないよう、なめらかに追いかける
-      const K = S.pk, wob = 0.05 * Math.sin(t * 1.3) + 0.03 * Math.sin(t * 3.1 + 1.7);
-      if ((S.hic = (S.hic || 0) - dt) <= 0) S.hic = K > 0.35 && Math.random() < 0.35 ? -rnd(0.12, 0.3) : rnd(0.8, 2.2);   // ときどき一瞬つっかえる
-      const hic = S.hic < 0 ? 0.55 : 1;
-      this.pn.s.playbackRate.setTargetAtTime(Math.max(0.35, (1 - 0.3 * K + wob * K) * (1 - (1 - hic) * K)), n, 0.08);
-      if (this.pn.s.detune) this.pn.s.detune.setTargetAtTime(-90 * K + 55 * K * Math.sin(t * 0.7 + 0.4), n, 0.15); }
     const slit = glassPanes.concat(this.slitGlass ? [this.slitGlass] : []);
     if (seen(pc.clone().setY(Y2 + 1.0), { maxD: 13, ignore: slit })) award('f2piano', '誰もいない部屋で鳴るピアノ', 70);   // 2026-11-13 鳴っている間に映したら
     if (f2vis(pc.clone().setY(Y2 + 0.95), 12, slit, 0.85)) { this.stopPiano(false); S.piano = 'silent'; S.pt = 0; S.pwait = 2 + f2rng('piano')() * 2; hush(S.pwait + 1.2, 0.15); }
@@ -18872,13 +19012,14 @@ let resEarly = false;
 new MutationObserver(() => { const h = $('#resTitle'); h.classList.toggle('long', h.textContent.length > 6); }).observe($('#resTitle'), { childList: true, characterData: true, subtree: true });
 function setResMeta(line2) { $('#resMeta').innerHTML = `${TR('撮影')} ${fmt(rec.time)}　${TR(line2)}`; }   // 2026-11-14 1行に
 function showResult(blobs) {
+  FRESH.done(); MK.send('complete');   /* 2026-12-22 計測：結果画面に着いた（1プレイ1回） */
   if (resEarly) { resEarly = false; attachVideo(blobs || []); return; }
   if (false) { const mc = $('#musicCred'); if (mc) { mc.style.display = 'block'; mc.textContent = 'BGM' + (F2.clairHeard ? '・' : '：') + MUSIC_CREDIT.replace(/^音楽室のピアノ：/, F2.clairHeard ? '音楽室のピアノ：' : ''); } }
   const total = evidence.reduce((a, e) => a + e.pts, 0);
   if (!resEarly) setResMeta(`電池残り ${Math.max(0, Math.round(world.battery))}%` + (world.dark ? '（暗闇から生還）' : ''));
   { const m = MISS.total(), N = COL.LIST.length, o = N - MISS.notYet(), y = n => `<b>${n}</b>`; $('#missed').innerHTML = LANG === 'en' ? `Missed shots ${y(m)}　Happened ${y(o)}<small>/${N}</small>` : `のがした撮れ高 ${y(m)}回　発生した撮れ高 ${y(o)}<small>/${N}種</small>`; }   // 2026-11-14 未発生ではなく、起きた種類（撮れた＋のがした）
-  $('#resCount').innerHTML = LANG === 'en' ? `Captures this run <b>${evidence.length}</b>` : `今回の撮れ高 <b>${evidence.length}</b>回`;   // 2026-11-13 今回の撮れ高の数
-  $('#evScore').textContent = '0'; $('#evCount').textContent = evidence.length ? `${evidence.length}件　← スライド →` : '';
+  $('#resCount').innerHTML = LANG === 'en' ? `<div class="ryL">Captures</div><div class="ryV">${evidence.length}</div>` : `<div class="ryL">撮れ高</div><div class="ryV">${evidence.length}回</div>`;   // 2026-11-13 今回の撮れ高の数
+  $('#evScore').textContent = '0';
   const list = $('#evList'); list.innerHTML = '';
   const fresh = DEMO ? new Set() : COL.record(evidence);
   if (!DEMO) { CHAT.build(total); PHAN.onResult(); ACH.pendVid = ACH.record(total, world.runId, evidence); }   // 2026-11-14 累計いいね・歴代の神回ランキング（同じ周は二度足さない。上位3位なら動画も残す）
@@ -18889,21 +19030,32 @@ function showResult(blobs) {
     d.innerHTML = `<span class="t">${fmt(e.t)}</span><span class="n">${e.both ? `<small style="color:#ffd54f;font-weight:700;margin-right:3px">${TR('スマホ＋定点 ×2')}</small>` : e.cam === 'fix' ? `<small style="color:#ff8a80;font-weight:700;margin-right:3px">${TR('定点')}</small>` : ''}${tjw(e.label)}</span><span class="p"><i class="like"></i>${e.pts}</span><span class="rk${r === 'PH' ? ' ph' : r === 'SS' ? ' ss' : r === 'S' ? ' s' : ''}"><small>レア</small><b>${rkTxt(r)}</b>${r === 'SS' ? '<i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i>' : r === 'S' ? '<i class="spk s1"></i><i class="spk s2"></i>' : ''}</span>${fresh.has(COL.base(e.label)) ? '<span class="newTag">NEW</span>' : ''}`;
     d.addEventListener('click', () => seekTo(e.t)); list.appendChild(d); RANK_IO && RANK_IO.observe(d); }
   attachVideo(blobs || [], !blobs);
-  $('#saveMsg').textContent = ''; $('#result').classList.add('show'); $('#result').scrollTop = 0;
+  $('#saveMsg').textContent = ''; $('#result').classList.add('show'); RESFIT.run(); requestAnimationFrame(() => RESFIT.run()); $('#result').scrollTop = 0;
   RBGM.start(); likeCount(total);
   resultImg = null; setTimeout(() => makeResultImage().then(b => { resultImg = b; }).catch(() => { }), 1200);   // 共有ボタンを押した瞬間に渡せるよう、先に作っておく
 }
+/* 2026-12-22 結果画面：いま実際に見えている高さを測って、動画の大きさに使う。
+   Xアプリの中では、ページは時計の下から始まり（上の余白は不要）、下の丸いボタンの帯がページに重なる */
+const RESFIT = {
+  run() {
+    const el = $('#result'); if (!el || !el.classList.contains('show')) return; const de = document.documentElement, st = el.style;
+    let h = el.clientHeight; if (!de.classList.contains('pcFrame') && !de.classList.contains('rot')) { h = Math.min(h, innerHeight); const vv = window.visualViewport; if (vv && Math.abs(vv.scale - 1) < 0.01) h = Math.min(h, vv.height); }
+    st.setProperty('--rv', Math.round(h) + 'px');
+    if (SHARE.inX && !de.classList.contains('pcFrame')) { st.setProperty('--rb', 'max(var(--sab), 50px)'); if (innerHeight < screen.height - 40) { st.setProperty('--sat', '0px'); de.style.setProperty('--rsat', '0px'); } else { st.removeProperty('--sat'); de.style.removeProperty('--rsat'); } }
+  },
+};
+addEventListener('resize', () => RESFIT.run()); if (window.visualViewport) visualViewport.addEventListener('resize', () => RESFIT.run());
 function attachVideo(blobs, pending) {
   resultBlobs = blobs.filter(b => b && b.size > 0);
   if (resultBlobs.length) ACH.saveVid(resultBlobs);
   if (!pending && MP4FIX.need(resultBlobs)) MP4FIX.get(resultBlobs);   /* 2026-11-14 シェアを押す前に、裏でMP4へ作り直しておく */
   resultUrls.forEach(u => URL.revokeObjectURL(u)); resultUrls = resultBlobs.map(b => URL.createObjectURL(b));
   const v = $('#replay');
-  if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); $('#saveBtn').disabled = false; }   // 自動では再生しない（最初のコマだけ見せる）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
-  else { v.removeAttribute('src'); v.style.display = 'none'; $('#noVideo').style.display = 'flex'; $('#noVideo').textContent = pending ? TR('動画を仕上げています…') : rec.time > 0 && !rec.available ? 'この環境では映像を書き出せませんでした（撮れ高のみ）' : '持ち帰った映像はありません'; $('#saveBtn').disabled = true; }
+  if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); }   // 自動では再生しない（最初のコマだけ見せる）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
+  else { v.removeAttribute('src'); v.style.display = 'none'; $('#noVideo').style.display = 'flex'; if (pending) $('#noVideo').innerHTML = `<div class="ghL" role="img" aria-label="${TR('動画を仕上げています…')}"></div>`;   /* 2026-12-22 文字は横のチャット側だけに出し、こちらは回るおばけにする */
+    else $('#noVideo').textContent = rec.time > 0 && !rec.available ? 'この環境では映像を書き出せませんでした（撮れ高のみ）' : '持ち帰った映像はありません'; }
   RES_CHAT.load(DEMO ? null : CHAT.cur, resultUrls, pending ? 'pending' : '');   // 2026-11-14 同期チャット
-  { const has = resultUrls.length > 0 && !pending; for (const id of ['clipBtn', 'saveBtn', 'shareBtn']) $('#' + id).disabled = !has; }   // 2026-11-15 持ち帰った映像がない時は3つとも押せない
-  $('#clipNew').style.display = SHX.edited() ? 'none' : '';
+  { const has = resultUrls.length > 0 && !pending; $('#clipBtn').disabled = !has; SHARE.pending = !!pending; SHARE.refresh(); }   // 2026-11-15 持ち帰った映像がない時は3つとも押せない
 }
 let resultImg = null;
 // いいね数のカウントアップ（数えている間はアイコンが小さく脈打ち、止まった瞬間にポンと弾む）
@@ -18959,9 +19111,11 @@ function durOf(url) { return new Promise(r => { const e = document.createElement
   e.onloadedmetadata = () => { if (isFinite(e.duration) && e.duration > 0) return fin(e.duration); e.ontimeupdate = () => { if (isFinite(e.duration) && e.duration > 0) fin(e.duration); }; try { e.currentTime = 1e7; } catch (er) { } }; e.onerror = () => fin(0); timer=setTimeout(() => fin(isFinite(e.duration) ? e.duration : 0), 6000); e.src = url; }); }
 // 2026-11-14 月の光は表記不要の音源に差し替えたので、結果画面と共有文への表記はなし
 const MUSIC_CREDIT = '';
+/* 2026-12-22 本人の指示：カード・動画・共有文・X投稿のURLは、全部この短い住所にそろえる（実際のページへは住所の側で飛ばす） */
+const GAME_URL = 'https://games.heiseimakki.com/yutuber';
 function shareText(T) {
   const total = T ?? evidence.reduce((a, e) => a + e.pts, 0);   // 2026-11-14 神回ランキングから共有する時は、その回のいいね
-  const here = /^https?:/.test(location.href) && !/claude\.ai|claudeusercontent/.test(location.host) && !BETA ? location.origin + location.pathname : 'https://heiseimakk1.github.io/yutuber/';   // 試し版から共有しても本番のURL
+  const here = GAME_URL;   /* どこで開いていても、共有先はこの住所 */
   return (LANG === 'en' ? `Footage from the old school — ${total} likes` : `旧校舎で撮れた映像　いいね${total}`) + `\n#幽tuber\n${here}` + (F2.clairHeard && MUSIC_CREDIT ? `\n\n${MUSIC_CREDIT}` : '');
 }
 // 2026-11-13 シェアは3つ：動画と結果画像をまとめて（基本）／動画だけ（TikTok・インスタ向け）／結果画像だけ
@@ -19004,7 +19158,7 @@ async function shareOriginal() {   // これまでの共有（元の動画＋結
 const SHX = {
   ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
   edited() { try { return localStorage.getItem('yt_clipped') === '1'; } catch (e) { return false; } },
-  markEdited() { try { localStorage.setItem('yt_clipped', '1'); } catch (e) { } const b = $('#clipNew'); if (b) b.style.display = 'none'; },
+  markEdited() { try { localStorage.setItem('yt_clipped', '1'); } catch (e) { } },   /* 2026-12-22 「おすすめ」の印は、一度編集したあとも出したままにする */
   canFiles(files) { try { return !WINSHARE && !!navigator.share && !!navigator.canShare && navigator.canShare({ files }); } catch (e) { return false; } },
   download(files) { for (const f of files) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } catch (e) { } } },
   note(html, go, label) {
@@ -19014,7 +19168,7 @@ const SHX = {
   },
   save(files, msg) {
     if (!files || !files.length) return; if (msg) msg.textContent = '';
-    if (this.ios && this.canFiles(files)) { this.note(`${TR('共有の画面で')}<br><b>${TR('『ビデオを保存』')}</b>${TR('を選ぶと写真に入ります')}`, () => { navigator.share({ files }).catch(() => { }); }, TR('保存へ進む')); return; }
+    if (this.ios && this.canFiles(files)) { this.note(`${TR('共有の画面で')}<br><b>${TR(files.every(f => /^image/.test(f.type)) ? '『画像を保存』' : '『ビデオを保存』')}</b>${TR('を選ぶと写真に入ります')}`, () => { navigator.share({ files }).catch(() => { }); }, TR('保存へ進む')); return; }
     this.download(files); if (msg) msg.textContent = TR('保存しました');
   },
   st: { v: true, i: true },
@@ -19024,6 +19178,7 @@ const SHX = {
     let el = $('#shx'); if (!el) { el = document.createElement('div'); el.id = 'shx'; document.body.appendChild(el); for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation()); el.addEventListener('click', e => { if (e.target === el) this.close(); }); }
     el.innerHTML = `<div class="shxB"><button class="mX" type="button" aria-label="${TR('閉じる')}">×</button><h3>${TR(save ? '何を保存する？' : '何をシェアする？')}</h3>
       <div class="shxC"><button type="button" data-k="v"><i></i><div>${TR('動画')}</div></button><button type="button" data-k="i"${o.img === false ? ' disabled' : ''}><i></i><div>${TR('結果カード')}</div></button></div>
+      ${!save && !WINSHARE && navigator.share && navigator.canShare ? `<div class="shxHint">${TR('次の画面で、Xなどの送り先を選んでください')}</div>` : ''}
       <button type="button" class="shxGo">${TR(save ? '保存へ進む' : 'シェアする')}</button><div class="shxMsg"></div></div>`;
     el.classList.add('show'); this.draw();
     el.querySelector('.mX').onclick = () => this.close();
@@ -19042,19 +19197,87 @@ const SHX = {
     let img = null; if (S.i && o.img !== false) { m.textContent = TR('画像を作っています…'); try { img = resultImg ? new File([resultImg], `yutuber_result_${fileStamp()}.png`, { type: 'image/png' }) : await imageFile(); } catch (e) { } m.textContent = ''; }
     const files = [...vids, ...(img ? [img] : [])];   /* 2026-11-17 動画を先に（Xでは動画が左に来るように） */
     if (save) { this.close(); this.save(files, $('#saveMsg')); return; }
+    MK.send('share');   /* 2026-12-22 計測：シェアの操作（保存だけの時は、上で終わっているので数えない） */
     const post = copyPost(null, o.total), data = {}; if (files.length) { data.files = files; data.title = '幽tuber'; } if (post) data.text = post;
-    const can = !WINSHARE && !!navigator.share && (!files.length || this.canFiles(files));
+    if (vids.length && img && !this.canFiles(files) && this.canFiles(vids)) data.files = vids;   /* 2026-12-22 動画と結果カードを一緒に渡せない端末では、動画だけを渡す（Xアプリなどで動画付きの投稿ができる道を残す） */
+    const can = !WINSHARE && !!navigator.share && (!files.length || this.canFiles(data.files));
     if (!can) { this.download(files); m.textContent = TR('この環境ではシェアできないため、保存してから投稿してください') + (post ? TR('（投稿文はコピーしました）') : ''); return; }
     try { await navigator.share(data); this.close(); } catch (e) { if (!(e && e.name === 'AbortError')) { this.download(files); m.textContent = TR('この環境ではシェアできないため、保存してから投稿してください'); } }
   },
 };
 $('#clipBtn').addEventListener('click', () => { if (!resultUrls.length) return; SHX.markEdited(); VED.open(); });   // 確認なしで編集画面へ
-$('#saveBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true, mode: 'save' }); });   /* 2026-11-17 動画と結果カードを選んでから保存 */
-$('#shareBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true }); });
+/* 2026-12-22 シェアする：押すとまず「動画付きで投稿／結果画面で投稿」を選ぶ窓を出す。
+   ・動画付き・結果画面とも、ファイルと結果文を端末の共有メニューへ渡す（Xを選ぶと付いた状態で投稿画面へ進む形。Webの投稿画面にはファイルを付けられないため）
+   ・共有メニューが使えない環境（PCなど）では、ファイルを書き出してXの投稿画面を開く
+   ・文章とURLだけの投稿は、下の小さい文字から */
+const SHARE = {
+  /* 何をシェアするか。c がなければ今回の結果、あればアーカイブの回（GOD.shareCtx） */
+  c: null, pending: false,
+  IC: { v: '<rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/>', c: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/>', go: '<path d="M12 15V4M7.5 8 12 3.5 16.5 8M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>', e: '<circle cx="6.5" cy="6.5" r="2.7"/><circle cx="6.5" cy="17.5" r="2.7"/><path d="M8.8 8 20 17M8.8 16 20 7"/>', s: '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/>', t: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>' },
+  svg(k) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${this.IC[k]}</svg>`; },
+  total() { return this.c ? this.c.total : undefined; },
+  wait() { return !this.c && this.pending; },
+  has() { return this.c ? this.c.urls.length > 0 : resultUrls.length > 0 && !this.pending; },
+  vids(m) { return this.c ? vidFilesOf(this.c.blobs, m) : videoFiles(m); },
+  img() { return this.c ? this.c.img : resultImg; },
+  async mkImg() { if (this.c) { const c = this.c; if (!c.img) { c.img = await makeResultImage(c.card); if (c.keep) c.keep(c.img); } return c.img; } return resultImg || (resultImg = await makeResultImage()); },
+  link() { const t = shareText(this.total()), i = t.lastIndexOf('\nhttp'), txt = i < 0 ? t : t.slice(0, i), url = i < 0 ? '' : t.slice(i + 1).split('\n')[0]; return 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + (url ? '&url=' + encodeURIComponent(url) : ''); },
+  openX() { const a = document.createElement('a'); a.href = this.link(); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); },   /* 結果画面を閉じないよう必ず別の画面で開く */
+  /* 2026-12-22 Xアプリの中で開いているか。中からは、共有メニューでXを選んでも投稿画面がすぐ閉じてしまう（iPhone実機で確認。Safariでは動画付きで開けた）ので、「写真に保存 → 投稿画面を開く」の2段にする。?inx：試し版での確認用 */
+  inX: /Twitter/i.test(navigator.userAgent) || (BETA && /[?&]inx\b/.test(location.search)),
+  xf: null, saved: false,
+  menu() { return !WINSHARE && !!navigator.share && !!navigator.canShare; },
+  close() { const el = $('#xsh'); if (el) el.classList.remove('show'); },
+  view(step) {
+    let el = $('#xsh'); if (!el) { el = document.createElement('div'); el.id = 'xsh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation()); el.addEventListener('click', e => { if (e.target === el) this.close(); }); }
+    this.step = step; const has = this.has(), noV = this.wait() ? '動画を仕上げています…' : '持ち帰った映像はありません';
+    const O = (k, ic, t, sub, cls, off) => `<button type="button" class="xsO${cls}" data-x="${k}"${off ? ' disabled' : ''}>${this.svg(ic)}<span><b>${TR(t)}</b><small>${TR(sub)}</small></span></button>`;
+    const isV = !!(this.xf && this.xf[0].type.startsWith('video')), S = (k, n, t, sub, cls) => `<button type="button" class="xsO${cls}" data-x="${k}"><i class="xsN">${n}</i><span><b>${TR(t)}</b><small>${TR(sub)}</small></span></button>`;
+    const B = { xin: ['Xに投稿', S('xsave', this.saved ? '✓' : '1', isV ? '動画を写真に入れる' : '結果画面を写真に入れる', this.saved ? '入りました（もう一度もできます）' : isV ? '次の画面で「ビデオを保存」' : '次の画面で「画像を保存」', this.saved ? '' : ' pri') + S('xopen', '2', '投稿画面を開く', isV ? '写真のマークから、いまの動画を選ぶ' : '写真のマークから、いまの画像を選ぶ', this.saved ? ' pri' : '')],
+      top: ['シェア・保存', O('video', 'v', '動画付きで投稿', has ? '撮れた映像を見せる' : noV, ' pri', !has) + O('card', 'c', '結果画面で投稿', 'いいね数の結果カードを見せる', '') + O('save', 's', '保存だけする', '動画・結果画面を端末に残す', '')],
+      video: ['動画付きで投稿', O('now', 'go', 'このまま投稿', this.inX ? '2回押すだけで投稿画面へ' : this.menu() ? '次の画面でXなどを選びます' : '動画を書き出してXを開きます', ' pri', !has) + O('edit', 'e', '切り抜き編集してから', '見せたい所だけ切り取る', ' yel', !has)],
+      save: ['保存だけする', O('savev', 'v', '動画を保存', has ? '撮れた映像をそのまま' : noV, '', !has) + O('savec', 'c', '結果画面を保存', 'いいね数の結果カード（画像）', '')] }[step];
+    el.innerHTML = `<div class="xsB"><button class="mX" type="button" aria-label="${TR('閉じる')}">×</button><h3>${TR(B[0])}</h3>${B[1]}<div class="xsM" aria-live="polite"></div>` + (step === 'top'
+      ? `<div class="xsF"><button type="button" class="xsL" data-x="copy">${TR('結果文をコピー')}</button><button type="button" class="xsL" data-x="text">${TR('文章だけXに投稿')}</button></div>` : `<div class="xsF"><button type="button" class="xsL" data-x="back">${TR('もどる')}</button>${step === 'xin' ? `<button type="button" class="xsL" data-x="xopen2">${TR('2が開かない時')}</button>` : ''}</div>`) + '</div>';
+    el.querySelector('.mX').onclick = () => this.close(); for (const b of el.querySelectorAll('[data-x]')) b.onclick = () => this.act(b.dataset.x); el.classList.add('show');
+  },
+  open(c) { this.c = c || null; this.view('top'); if (!this.img()) this.mkImg().catch(() => { }); },
+  refresh() { const el = $('#xsh'); if (el && el.classList.contains('show') && !this.c) this.view(this.step); },   /* 動画が仕上がったら、開いている窓も押せるようにする */
+  act(k) {
+    const m = $('#xsh .xsM'); m.textContent = '';
+    if (k === 'xsave') { const f = this.xf; if (!SHX.canFiles(f)) { SHX.download(f); this.saved = true; this.view('xin'); return; }
+      navigator.share({ files: f }).then(() => { this.saved = true; if (this.step === 'xin') this.view('xin'); }).catch(e => { if (!(e && e.name === 'AbortError')) m.textContent = TR('うまく開けませんでした。もう一度押してください'); }); return; }
+    if (k === 'xopen' || k === 'xopen2') { MK.send('share'); copyPost(null, this.total()); if (k === 'xopen') this.openX(); else location.href = 'twitter://post?message=' + encodeURIComponent(shareText(this.total())); return; }
+    if (k === 'video' || k === 'save') this.view(k); else if (k === 'back') this.view('top');
+    else if (k === 'edit') { this.close(); SHX.markEdited(); VED.open(this.c ? this.c.src : undefined); }
+    else if (k === 'copy') this.copy(m);
+    else if (k === 'text') { MK.send('share'); this.openX(); this.close(); }
+    else if (k === 'now' || k === 'savev') { const v = this.vids(m); if (!v || !v.length) return; if (k === 'now') this.send(v, m); else SHX.save(v, m); }
+    else if (k === 'card' || k === 'savec') { const im = this.img(); if (!im) { m.textContent = TR('画像を作っています…'); this.mkImg().then(() => { m.textContent = TR('画像ができました。もう一度押してください'); }).catch(() => { m.textContent = TR('画像を作れませんでした'); }); return; }   /* 共有メニューは押した瞬間にしか出せないので、画像がまだの時は先に作る */
+      const f = [new File([im], `yutuber_result_${fileStamp()}.png`, { type: 'image/png' })]; if (k === 'card') this.send(f, m); else SHX.save(f, m); }
+  },
+  async copy(m) {
+    const t = shareText(this.total()); let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
+    if (!ok) try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); ok = document.execCommand('copy'); a.remove(); } catch (e) { }
+    m.textContent = LANG === 'en' && ok ? 'Copied' : TR(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) MK.send('share');
+  },
+  async send(files, m, total) {   /* total：編集画面から来た時の、その回のいいね数 */
+    if (total !== undefined) this.c = Object.assign({ urls: [], blobs: [] }, this.c, { total });
+    if (this.inX) { this.xf = files; this.saved = false; this.view('xin'); return; }
+    MK.send('share'); const post = copyPost(null, this.total());
+    if (SHX.canFiles(files)) { try { await navigator.share({ files, text: post }); this.close(); return; } catch (e) { if (e && e.name === 'AbortError') return; if (m) m.textContent = TR('うまく開けませんでした。もう一度押してください'); return; } }
+    SHX.download(files); this.openX(); if (m) m.textContent = TR(files[0].type.startsWith('video') ? '動画を書き出しました。Xの投稿画面に入れると動画付きになります' : '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります');
+  },
+};
+$('#shareBtn').addEventListener('click', () => { $('#saveMsg').textContent = ''; SHARE.open(); });
+{ const m = $('#saveMsg'); let tm = 0; new MutationObserver(() => { clearTimeout(tm); const t = m.textContent; m.classList.toggle('show', !!t); if (t) tm = setTimeout(() => m.classList.remove('show'), Math.max(2500, t.length * 130)); }).observe(m, { childList: true, characterData: true, subtree: true }); }
+
+Object.assign(EN, { '次の画面で、Xなどの送り先を選んでください': 'Next, choose where to send it, such as X', 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '動画付きで投稿': 'Post with video', '結果画面で投稿': 'Post your result', '撮れた映像を見せる': 'Show your footage', 'いいね数の結果カードを見せる': 'Show your likes on a result card', '文章だけXに投稿': 'Text only on X', 'Xに投稿': 'Post on X', '動画を写真に入れる': 'Save video to Photos', '結果画面を写真に入れる': 'Save result to Photos', '入りました（もう一度もできます）': 'Done (you can repeat this)', '次の画面で「ビデオを保存」': 'Tap “Save Video” next', '次の画面で「画像を保存」': 'Tap “Save Image” next', '投稿画面を開く': 'Open the X post screen', '写真のマークから、いまの動画を選ぶ': 'Tap the photo icon and pick the video', '写真のマークから、いまの画像を選ぶ': 'Tap the photo icon and pick the image', '2回押すだけで投稿画面へ': 'Two taps to the post screen', '2が開かない時': "If 2 doesn't open", 'シェア・保存': 'Share / Save', '保存だけする': 'Just save', '動画・結果画面を端末に残す': 'Keep the video or result on this device', '動画を保存': 'Save video', '撮れた映像をそのまま': 'Your footage as is', '結果画面を保存': 'Save result', 'いいね数の結果カード（画像）': 'Result card with your likes (image)', '『画像を保存』': '“Save Image”', 'このまま投稿': 'Post as is', '次の画面でXなどを選びます': 'Choose X or another app next', '動画を書き出してXを開きます': 'Exports the video and opens X', '切り抜き編集': 'Clip & edit', '切り抜き編集してから': 'Clip & edit first', '見せたい所だけ切り取る': 'Keep just the best part', 'もどる': 'Back', '画像ができました。もう一度押してください': 'Your image is ready. Tap again', '画像を作れませんでした': 'Could not make the image', 'うまく開けませんでした。もう一度押してください': 'Could not open. Please tap again', '動画を書き出しました。Xの投稿画面に入れると動画付きになります': 'Video exported. Add it on the X post screen', '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります': 'Result card exported. Add it on the X post screen', 'コピーできませんでした': 'Could not copy' });
 /* ---------- 結果を画像で保存（いいね数と内訳。SNS用の縦長 1080×1350） ---------- */
 const LIKE_PNG = __A('ea61b0f1d961');
 const loadImg = src => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = src; });
-async function makeResultImage() {
+async function makeResultImage(src) {   /* src：アーカイブの回（なければ今回の結果） */
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { await document.fonts.load('800 40px "Shippori Mincho"'); } catch (e) { }
   const sans = '-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif', serif = '"Shippori Mincho","Hiragino Mincho ProN",serif';
@@ -19062,9 +19285,9 @@ async function makeResultImage() {
   for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
   const [logo, like] = await Promise.all([loadImg(TITLE_LOGO).catch(() => null), loadImg(LIKE_PNG).catch(() => null)]);
   if (logo) { const lw = 520, lh = lw * logo.height / logo.width; g.drawImage(logo, (W - lw) / 2, 60, lw, lh); }
-  g.textAlign = 'center'; g.fillStyle = '#cfcac0'; g.font = `600 34px ${serif}`; g.fillText($('#resTitle').textContent, W / 2, 330);
-  g.fillStyle = '#8a867f'; g.font = `28px ${sans}`; g.fillText($('#resMeta').innerText.replace(/\s*\n\s*/g, '　'), W / 2, 378);
-  const total = evidence.reduce((a, e) => a + e.pts, 0);
+  g.textAlign = 'center'; g.fillStyle = '#cfcac0'; g.font = `600 34px ${serif}`; g.fillText(src ? src.title : $('#resTitle').textContent, W / 2, 330);
+  g.fillStyle = '#8a867f'; g.font = `28px ${sans}`; g.fillText((src ? src.meta : $('#resMeta').innerText).replace(/\s*\n\s*/g, '　'), W / 2, 378);
+  const total = src ? src.total : evidence.reduce((a, e) => a + e.pts, 0);
   g.font = `800 150px ${sans}`; const tw = g.measureText(String(total)).width, iw = 150, gap = 34, x0 = (W - (iw + gap + tw)) / 2;
   if (like) g.drawImage(like, x0, 440, iw, iw * like.height / like.width);
   { const tr = likeTier(total);   // 2026-11-14 500白・1000金・2000虹：数字の色・光・周りのキラキラ（結果画面とそろえる）
@@ -19079,19 +19302,19 @@ async function makeResultImage() {
       g.shadowBlur = 0; g.textBaseline = 'alphabetic'; } }
   g.textAlign = 'center'; g.fillStyle = '#9a958c'; g.font = `30px ${sans}`; g.fillText(LANG === 'en' ? 'L I K E S' : 'い い ね', W / 2, 640);
   // 内訳
-  const evs = evidence.slice().sort((a, b) => a.t - b.t); const maxRows = 10, rows = evs.slice(0, maxRows); let y = 720;
+  const evs = (src ? src.ev : evidence).slice().sort((a, b) => a.t - b.t); const maxRows = 10, rows = evs.slice(0, maxRows); let y = 720;
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, y - 50); g.lineTo(W - 90, y - 50); g.stroke();
   if (!rows.length) { g.fillStyle = '#8a867f'; g.font = `30px ${sans}`; g.fillText(TR('撮れ高なし。次は仕込みをするべき？'), W / 2, y + 30); }
   for (const e of rows) {
     g.textAlign = 'left'; g.fillStyle = '#ffd60a'; g.font = `700 28px ${sans}`; g.fillText(fmt(e.t), 90, y);
-    { const r = rankOf(e); g.textAlign = 'center'; if (r === 'SS') { const gr = g.createLinearGradient(208, 0, 256, 0); ['#ff6b8b', '#ffb35c', '#ffe66b', '#7dffa8', '#6bd8ff', '#9a8bff', '#ff7ae0'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else if (r === 'PH') { g.fillStyle = '#000'; g.fillRect(196, y - 46, 72, 58); g.strokeStyle = '#c9a23c'; g.lineWidth = 2; g.strokeRect(196, y - 46, 72, 58); const gr = g.createLinearGradient(200, 0, 264, 0); ['#a8801f', '#f7dc85', '#fff4c8', '#d9aa3e'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else g.fillStyle = RANK_COL[r]; g.font = `700 13px ${sans}`; g.fillText(LANG === 'en' ? 'RARE' : 'レア', 232, y - 25); g.font = `italic 800 ${r === 'PH' && LANG === 'en' ? 17 : 30}px ${sans}`; g.fillText(rkTxt(r), 232, y + 2); g.textAlign = 'left'; }
+    { const r = e._r || rankOf(e); g.textAlign = 'center'; if (r === 'SS') { const gr = g.createLinearGradient(208, 0, 256, 0); ['#ff6b8b', '#ffb35c', '#ffe66b', '#7dffa8', '#6bd8ff', '#9a8bff', '#ff7ae0'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else if (r === 'PH') { g.fillStyle = '#000'; g.fillRect(196, y - 46, 72, 58); g.strokeStyle = '#c9a23c'; g.lineWidth = 2; g.strokeRect(196, y - 46, 72, 58); const gr = g.createLinearGradient(200, 0, 264, 0); ['#a8801f', '#f7dc85', '#fff4c8', '#d9aa3e'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else g.fillStyle = RANK_COL[r]; g.font = `700 13px ${sans}`; g.fillText(LANG === 'en' ? 'RARE' : 'レア', 232, y - 25); g.font = `italic 800 ${r === 'PH' && LANG === 'en' ? 17 : 30}px ${sans}`; g.fillText(rkTxt(r), 232, y + 2); g.textAlign = 'left'; }
     g.fillStyle = '#e9e4da'; g.font = `30px ${sans}`; let lb = TR(e.label); while (g.measureText(lb).width > 580 && lb.length > 4) lb = lb.slice(0, -2) + '…'; g.fillText(lb, 280, y);
     g.textAlign = 'right'; g.font = `700 30px ${sans}`; g.fillText(String(e.pts), W - 90, y);
     if (like) g.drawImage(like, W - 90 - g.measureText(String(e.pts)).width - 42, y - 26, 32, 32 * like.height / like.width);
     y += 52;
   }
   if (evs.length > maxRows) { g.textAlign = 'center'; g.fillStyle = '#8a867f'; g.font = `26px ${sans}`; g.fillText(TR(`ほか ${evs.length - maxRows} 件`), W / 2, y + 4); }
-  g.textAlign = 'center'; g.fillStyle = '#e9e4da'; g.font = `700 36px ${sans}`; g.fillText('#幽tuber', W / 2, H - 70);
+  g.textAlign = 'center'; g.fillStyle = '#e9e4da'; g.font = `700 36px ${sans}`; g.fillText('#幽tuber', W / 2, H - 84); g.fillStyle = '#9a958c'; g.font = `28px ${sans}`; g.fillText(GAME_URL.replace('https://', ''), W / 2, H - 38);
   try { GOLDFR.draw(g, W, H, 1); } catch (e) { }   /* 2026-11-17 伝説のサムネイル枠 */
   return new Promise(ok => c.toBlob(ok, 'image/png'));
 }
@@ -19550,7 +19773,7 @@ function micOn() {
   if (rec.mic) { note.textContent = TR('話すとメーターが動きます'); return; }
   if (!ensureAudio() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !A.rec) { note.textContent = TR('マイクが使えないため、ゲーム音だけを録ります'); return; }
   note.textContent = TR('マイクの許可を待っています…');
-  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => {
+  PERMQ.wait(navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })).then(s => {
     if (!opt.mic) { s.getTracks().forEach(t => t.stop()); return; }
     rec.mic = s; MIC.src = A.ctx.createMediaStreamSource(s); rec.micGain = A.ctx.createGain(); rec.micGain.gain.value = rec.active ? 1 : 0;
     MIC.src.connect(rec.micGain); rec.micGain.connect(A.rec);
@@ -19716,7 +19939,7 @@ const TUT = {
       if (r) Object.assign(hole.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: (r.full ? vpH() - r.y - 8 : r.h) + 'px' });   // 2026-11-14 見回す範囲は画面の下まで
       $('#tTag').textContent = tag ? TR(tag) : '';
       $('#tStep').textContent = `${TR('遊び方')}  ${i + 1} / ${S.length}`; $('#tIco').innerHTML = ico || ''; $('#tTitle').textContent = TR(ti); $('#tText').innerHTML = tutHtml(TR(tx));
-      $('#tNext').textContent = TR(i === S.length - 1 ? 'はじめる' : '次へ'); $('#tBack').textContent = TR('もどる'); $('#tBack').style.visibility = i === 0 ? 'hidden' : 'visible'; $('#tBack').style.display = i === 0 ? 'none' : ''; $('#tBox').querySelector('.tBtns').style.justifyContent = 'center';   /* 2026-11-16 1枚目は「次へ」を真ん中に */
+      $('#tNext').textContent = TR(i === S.length - 1 ? (prev === 'play' ? 'はじめる' : '設定にもどる') : '次へ'); $('#tBack').textContent = TR('もどる'); $('#tBack').style.visibility = i === 0 ? 'hidden' : 'visible'; $('#tBack').style.display = i === 0 ? 'none' : ''; $('#tBox').querySelector('.tBtns').style.justifyContent = 'center';   /* 2026-11-16 1枚目は「次へ」を真ん中に */
       if (FRAME.on) { $('#tNext').insertAdjacentHTML('beforeend', '<kbd>Enter</kbd>'); $('#tBack').insertAdjacentHTML('beforeend', '<kbd>Esc</kbd>'); }   // 2026-11-14 PC：キーでも進む・戻ることを表示
       const stk = $('#tStick'), swp = $('#tSwipe'), isStick = !FRAME.on && tag === '移動スティック', isLook = !FRAME.on && tag === '視点の操作', pcLook = FRAME.on && tag === 'マウスで見回す';
       stk.classList.toggle('on', isStick); swp.classList.toggle('on', isLook); $('#tTag').style.top = isStick || isLook ? '14%' : '';   // 歩く・見回す：指のお手本をぐるぐる動かして見せる
@@ -19742,7 +19965,7 @@ const TUT = {
       }
       { const q = frameRect(box); if (q.top < 8) { box.style.bottom = 'auto'; box.style.top = '8px'; } }   // 2026-11-14 背の高い説明（小窓つき）が画面の上にはみ出さないように
     };
-    const end = () => { if(closed)return;closed=true; el.classList.remove('show', 'pass'); world.tutLive = false; if(prev==='play')resetPtrs(); removeEventListener('pointerdown', touch, true); removeEventListener('keydown', touch, true); $('#tStick').classList.remove('on'); $('#tSwipe').classList.remove('on'); { const ab = $('#actBtn'); if (world.tutAct) { ab.classList.remove('show'); ab.textContent = ''; } world.tutAct = false; ab._tutWas = undefined; $('#tGif').classList.remove('on'); } $('#tNext').onclick = $('#tBack').onclick = $('#tSkipTop').onclick = null; removeEventListener('keydown', kd, true); try { localStorage.setItem('yt_tut', '1'); } catch (e) { } if (prev === 'play' && world.state === 'paused' && !SET.open) { world.state = 'play'; lastT = performance.now(); } done && done(); };
+    const end = () => { if(closed)return;closed=true; el.classList.remove('show', 'pass'); world.tutLive = false; if(prev==='play')resetPtrs(); removeEventListener('pointerdown', touch, true); removeEventListener('keydown', touch, true); $('#tStick').classList.remove('on'); $('#tSwipe').classList.remove('on'); { const ab = $('#actBtn'); if (world.tutAct) { ab.classList.remove('show'); ab.textContent = ''; } world.tutAct = false; ab._tutWas = undefined; $('#tGif').classList.remove('on'); } $('#tNext').onclick = $('#tBack').onclick = $('#tSkipTop').onclick = null; removeEventListener('keydown', kd, true); if (prev === 'play' && world.state === 'paused' && !SET.open) { world.state = 'play'; lastT = performance.now(); } done && done(); };
     const kd = e => { if (e.code === 'Backspace' || e.code === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (i > 0) { i--; draw(); } } else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopImmediatePropagation(); i < S.length - 1 ? (i++, draw()) : end(); } };
     $('#tNext').onclick = e => { e && e.stopPropagation(); if (i < S.length - 1) { i++; draw(); } else end(); };
     $('#tSkipTop').onclick = e => { e && e.stopPropagation(); end(); };
@@ -19765,7 +19988,7 @@ const TUT = {
       [null, '', '逃げて、帰る', '怪異に追われたら距離をとるか隠れよう。しゃがむと見つかりづらくなります。' + (PAD.using ? '（右スティック押し込みでしゃがめます）' : pc ? `（${KB.of('crouch')} キーでしゃがめます）` : '') + '\n捕まるとゲームオーバーで収益が半分になります。撮り終えたら玄関から外へ出れば生還できます。'],   /* 2026-11-16 */
     ];
   },
-  need() { if (TEST && !/[#&?]tut/.test(location.href)) return false; try { return !localStorage.getItem('yt_tut'); } catch (e) { return false; } },
+  need() { if ((TEST || BETA) && /[?&]fresh\b/.test(location.search)) return true;   /* 確認用 ?fresh：何度でも初回の流れ */ if (TEST && !/[#&?]tut/.test(location.href)) return false; try { return !localStorage.getItem('yt_tut'); } catch (e) { return false; } },
 };
 $('#setTut').addEventListener('click', e => {
   e.stopPropagation(); const st = $('#settings'); st.style.visibility = 'hidden';
@@ -20145,7 +20368,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
    ========================================================= */
 const NOTICE = {
   KEY: 'yt_notice1', ASK: 'yt_permAsk1',
-  FIRST: /[?&]first\b/.test(location.search),   // 2026-11-15 ?first：何度でも「初めて遊ぶ時」の流れ（注意書き→マイク・ジャイロの説明）を見られる
+  FIRST: /[?&]first\b/.test(location.search) || (BETA && /[?&]fresh\b/.test(location.search)),   // 2026-11-15 ?first：何度でも「初めて遊ぶ時」の流れ（注意書き→マイク・ジャイロの説明）を見られる
   seen() { if (this.FIRST) return false; if (TEST && !/[?&]notice/.test(location.search)) return true; try { return !!localStorage.getItem(this.KEY); } catch (e) { return true; } },   // 確認モードでは ?notice の時だけ出す
   mobile() { return !FRAME.on; },
   el() { let el = $('#notice'); if (!el) { el = document.createElement('div'); el.id = 'notice'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation()); } return el; },
@@ -20179,11 +20402,11 @@ const NOTICE = {
       el.querySelector('[data-c="mic"]').onclick = () => done(true, false); el.querySelector('[data-c="none"]').onclick = () => done(false, false);
     } else {
       el.innerHTML = `<div class="nBox"><h2>${en ? 'For a better experience' : 'より楽しむための設定'}</h2>
-        <div class="nL"><i>🎙</i><div>${en ? 'Mic: Talk, scream — your voice might become a highlight!?' : 'マイク：実況したり叫んだり、あなたの声が撮れ高になるかも！？'}</div></div>
-        <div class="nL"><i>📱</i><div>${en ? 'Gyro: Tilt your phone to look around.' : 'ジャイロ：スマホを傾けると、その方向を見回せます。'}</div></div>
-        <div class="nS" style="margin-left:0">${en ? '* Neither is sent anywhere. You can change them later in Settings.' : '※ どちらも、どこにも送られません。あとから設定でオン・オフできます。'}</div>
+        <div class="nL"><i>🎙</i><div>${en ? 'Mic: <b class="nHi">Your voice</b> is recorded in your video. Commentate and turn your voice into <b class="nHi">a highlight</b>!' : 'マイク：撮影した動画に<b class="nHi">あなたの声</b>がのります。実況してあなたの声を<b class="nHi">撮れ高</b>にしましょう！'}</div></div>
+        <div class="nL"><i>📱</i><div>${en ? 'Gyro: <b class="nHi">Tilt your phone</b> to look around.' : 'ジャイロ：<b class="nHi">スマホを傾ける</b>と、その方向を見回せます。'}</div></div>
+        <div class="nS" style="margin-left:0">${en ? '* <b class="nHi">Neither is sent anywhere.</b> You can change them later in Settings.' : '※ どちらも、<b class="nHi">どこにも送られません</b>。あとから設定でオン・オフできます。'}</div>
         <div id="nPick" style="display:none;flex-direction:column;gap:8px"><div class="nTg on" data-k="mic"><span>🎙 ${en ? 'Mic' : 'マイク'}</span><div class="sw"></div></div><div class="nTg on" data-k="gyro"><span>📱 ${en ? 'Gyro' : 'ジャイロ'}</span><div class="sw"></div></div><button class="pri" id="nPickGo">${en ? 'Start with these' : 'これで始める'}</button></div>
-        <div class="nBtns" id="nMain"><button class="pri" data-c="both">${en ? 'Use both' : '両方使う'}</button><button data-c="pick">${en ? 'Choose' : '選んで使う'}</button><button data-c="none">${en ? 'Play without' : '使わずに遊ぶ'}</button></div></div>`;
+        <div class="nBtns" id="nMain"><button data-c="pick">${en ? 'Choose' : '選んで使う'}</button><button data-c="none">${en ? 'Play without' : '使わずに遊ぶ'}</button><button class="pri yel" data-c="both">${en ? 'Use both' : '両方使う'}</button></div></div>`;
       el.querySelector('[data-c="both"]').onclick = () => done(true, true);
       el.querySelector('[data-c="none"]').onclick = () => done(false, false);
       el.querySelector('[data-c="pick"]').onclick = () => { $('#nPick').style.display = 'flex'; $('#nMain').style.display = 'none'; };
@@ -20196,7 +20419,7 @@ const NOTICE = {
   info() {
     const el = this.el(), en = LANG === 'en';
     el.innerHTML = `<div class="nBox"><h2>${en ? 'Notes & Privacy' : '注意事項・プライバシー'}</h2>${this.html()}
-      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。'}</div>
+      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は送りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
       <div class="nBtns"><button class="pri" id="nClose">${en ? 'Close' : '閉じる'}</button></div></div>`;
     $('#nClose').onclick = () => el.classList.remove('show'); el.classList.add('show');
   },
@@ -20212,14 +20435,15 @@ setInterval(() => { if (world.state !== 'title') return; let f = null; try { f =
   try { startRowInit(); } catch (e) { } toast(TR('新しい出入り口が開放されました！') + '\n' + TR('次の探索から、入る場所を「玄関」か「2階の非常口」から選べます（スタート地点）'), 6000); }, 700);
 Object.assign(EN, { '新しい出入り口が開放されました！': 'A new entrance has opened!', '次の探索から、入る場所を「玄関」か「2階の非常口」から選べます（スタート地点）': 'From your next visit, you can choose to enter from the front door or the 2F emergency exit (Start point).' });
 // 「旧校舎に入る」：初めての時だけ、先にマイク・ジャイロの説明を出す（ほかの処理より先に止める）
-$('#goBtn').addEventListener('click', e => { if(FOOT.on||LOADFLOW.busy){e.stopImmediatePropagation();e.preventDefault();return;} if (world.prolog) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (PROLOGUE.need()) { e.stopImmediatePropagation(); e.preventDefault(); PROLOGUE.run(() => $('#goBtn').click()); return; }   /* 2026-11-20 190番：初めての時は、先にプロローグ */
+$('#goBtn').addEventListener('click', e => { if(FOOT.on||LOADFLOW.busy){e.stopImmediatePropagation();e.preventDefault();return;} if (world.prolog) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (PROLOGUE.need()) { e.stopImmediatePropagation(); e.preventDefault(); if (opt.gyro && !NOTICE.needAsk()) enableGyro();   /* 2026-12-22 オープニングは自動で進むので、iPhoneのジャイロの許可は「押した瞬間」のここで取る */ PROLOGUE.just = true; PROLOGUE.run(() => $('#goBtn').click()); return; }   /* 2026-11-20 190番：初めての時は、先にプロローグ */
   if (!NOTICE.needAsk()) return; e.stopImmediatePropagation(); e.preventDefault(); NOTICE.ask(() => $('#goBtn').click()); }, true);
 $('#setNotice').addEventListener('click', e => { e.stopPropagation(); NOTICE.info(); });
+{ const b = $('#pvLink'); if (LANG === 'en') b.textContent = 'Privacy policy'; b.addEventListener('click', e => { e.stopPropagation(); if (MK.PRIVACY_URL) window.open(MK.PRIVACY_URL, '_blank', 'noopener'); else NOTICE.info(); }); }
 $('#goBtn').addEventListener('click', async () => {
   const transfer=LOADFLOW.open();if(!transfer)return;
   try{
   PACALL.unlock();   // 校内放送の読み上げを、iPhoneでも鳴らせるように
-  if (opt.gyro) enableGyro();
+  if (opt.gyro && !gyro.on && !PERMQ.gy) enableGyro();
   ensureAudio(); titleSeStop(0.35);
   if (opt.mic && !rec.mic) micOn();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => { }); } catch (e) { }
@@ -20306,17 +20530,43 @@ const ENTRYVIEW = {
        $('#tut').classList.contains('show'))return;
     if(renderer.getContext().isContextLost())return;
     this.pending=null;
-    if(p.tut&&TUT.need())TUT.show();
+    if(p.tut&&TUT.need())GUIDE.start();   /* 2026-12-22 初回のチュートリアルはやめ、短い操作案内だけにした。くわしい方は設定から */
   }
 };
 
+/* 2026-12-22 初めてのプレイだけに出す操作の案内。左＝移動、右＝カメラ操作、上＝残容量の一言。
+   出ている間もふつうに動ける。遊んでいる時間で約10秒（お知らせ・設定などで止まっている間は数えない）。2回目からは出ない */
+const GUIDE = { SEC: 10, on: false, left: 0, last: 0,
+  start() {
+    const el = $('#guide'), en = LANG === 'en', pc = FRAME.on, pad = PAD.using; el.classList.toggle('pc', pc && !pad); el.classList.toggle('pad', pad);
+    $('#gdCap').textContent = en ? 'Watch your storage as you record!' : '残容量に気をつけて録画しよう！';
+    el.querySelector('.gdL>b').textContent = en ? 'Move' : '移動'; el.querySelector('.gdR>b').textContent = en ? 'Look around' : 'カメラ操作';
+    if (pc) { const k = el.querySelectorAll('.gdKeys kbd'); ['up', 'left', 'down', 'right'].forEach((a, i) => { k[i].textContent = KB.of(a); }); }
+    try { localStorage.setItem('yt_tut', '1'); } catch (e) { }
+    this.on = true; this.left = this.SEC; this.last = performance.now(); el.classList.add('on'); this.run = world.runId; this.place(); requestAnimationFrame(() => this.tick());
+  },
+  /* 2026-12-22 本人の指示：スマホのスティックのお手本は、倍率の「1x」の左の高さに。狭い画面では重ならない大きさに縮める */
+  place() {
+    const el = $('#guide'), L = el.querySelector('.gdL'), S = L.querySelector('.gdStick'), z = $('#zoomRow'); L.style.top = L.style.left = S.style.zoom = ''; if (el.classList.contains('pc') || el.classList.contains('pad') || !z) return;
+    const r = frameRect(z); if (!r.width || r.left < 60) return; const d = Math.min(104, r.left - 14); L.style.left = r.left / 2 + 'px'; S.style.zoom = d / 104;
+    const art = L.querySelector('.gdArt'); L.style.top = (r.top + r.height / 2 - art.offsetTop - art.offsetHeight / 2) + 'px';
+  },
+  tick() {
+    if (!this.on) return; const now = performance.now(), dt = Math.min(0.25, (now - this.last) / 1000), el = $('#guide'); this.last = now;
+    if (this.run !== world.runId || world.state === 'title' || world.state === 'over' || world.state === 'end' || world.capture || world.outro > 0) return this.stop();
+    const play = world.state === 'play'; el.style.display = play ? '' : 'none'; if (play) this.left -= dt; if (this.left <= 0) return this.stop();
+    el.querySelector('.gdL').classList.toggle('busy', !!(input.sx || input.sy));   /* 本物のスティックを使っている間は、お手本を薄くする */
+    requestAnimationFrame(() => this.tick());
+  },
+  stop() { this.on = false; const el = $('#guide'); el.style.display = ''; el.classList.remove('on'); },
+};
+addEventListener('resize', () => { if (GUIDE.on) GUIDE.place(); });
 function beginPlay() {
   $('#hud').classList.remove('off'); PHAN.place(); KOK.reset(); MYNAME.reset(); NEWEV.reset(); POSTER.reset(); HOMAGE.reset(); RAP.reset(); NEWWING.reset();   // 2026-11-15 化け物の周だけ、お札5枚
-  world.state = 'play'; world.playT0 = world.t; OUMA.begin(); FWEB.place(); CMX.reset();
+  world.state = 'play'; world.playT0 = world.t; MK.play(); OUMA.begin(); FWEB.place(); CMX.reset();
   const needTutorial=TUT.need();
   ENTRYVIEW.begin(performance.now(),needTutorial); postMat.uniforms.grain.value = 1;
   if (DEV) $('#dev').classList.add('show'), $('#devInfo').style.display = 'block';
-  if (!needTutorial) setTimeout(() => toast(PAD.using ? '左スティックで歩く／右スティックで見回す' : FRAME.on ? `${KB.of('up')}${KB.of('left')}${KB.of('down')}${KB.of('right')}で歩く／クリックしてマウスで見回す` : '左1/3で移動／中央から右で視点操作', 3200), 600);
   if (DEMO === 'result') demoResult();
 }
 const DEMO = (location.search.match(/[?&]demo=(\w+)/) || [])[1] || '';
@@ -20330,7 +20580,16 @@ function demoResult() {   // リザルト画面の確認用：3秒だけ録画�
 }
 /* ---------- 開始直後の黒画面：「怪奇現象をカメラに収めろ！」→ノイズで歪む→ゲームへ（タップで飛ばせる・環境音だけ鳴る） ---------- */
 const INTRO = {
+  /* 2026-12-22 本人の指示：オープニングを見た直後（初回）は「心霊動画の撮れ高を〜」を出さず、そのまま校舎に入る。
+     許可の画面が出ている間だけ黒い画面で待つ（4秒たっても終わらない時は、タップでも進める） */
+  skipIn(done) {
+    const el = $('#intro'), cv = $('#introCv'), hint = el.querySelector('.skip'), gh = el.querySelector('.iGhost'), t0 = performance.now(); cv.width = cv.width; hint.classList.remove('on'); gh.style.visibility = 'hidden'; el.classList.add('show');
+    let fin = false; const go = () => { if (fin) return; fin = true; clearInterval(iv); hint.classList.remove('on'); el.removeEventListener('pointerdown', tap); try { done(); } catch (e) { console.warn('開始', e); } let n = 0; const off = () => { if (++n < 4) requestAnimationFrame(off); else { el.classList.remove('show'); gh.style.visibility = ''; } }; requestAnimationFrame(off); };
+    const tap = () => { if (performance.now() - t0 > 4000) go(); }; el.addEventListener('pointerdown', tap);
+    const iv = setInterval(() => { if (document.hidden) return; if (!PERMQ.n) return go(); if (performance.now() - t0 > 4000 && !hint.classList.contains('on')) { gh.style.visibility = ''; hint.textContent = TR(matchMedia('(pointer:coarse)').matches ? 'タップで進む' : 'クリックで進む'); hint.classList.add('on'); } }, 80);
+  },
   run(done) {
+    if (PROLOGUE.just) { PROLOGUE.just = false; return this.skipIn(done); }
     const el = $('#intro'), cv = $('#introCv'), cx = cv.getContext('2d');
     const dpr = FRAME.on ? Math.min(1.5,Math.max(1,FRAME.k)) : Math.min(1.45,devicePixelRatio||1), W = vpW(), H = vpH();
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -20468,28 +20727,28 @@ class StoryReadLock {
 
 const PROLOGUE = {
   KEY: 'yt_story1', answered: false,
-  need() { if (this.answered) return false; if (/[?&](first|story)\b/.test(location.search)) return true; if (TEST) return false;   /* 確認モード（?test）では ?first・?story の時だけ出す（自動の確かめを止めないように） */ try { return localStorage.getItem(this.KEY) !== '1'; } catch (e) { return false; } },
+  need() { if (this.answered) return false; if (/[?&](first|story)\b/.test(location.search) || (BETA && /[?&]fresh\b/.test(location.search))) return true; if (TEST) return false;   /* 確認モード（?test）では ?first・?story の時だけ出す（自動の確かめを止めないように） */ try { return localStorage.getItem(this.KEY) !== '1'; } catch (e) { return false; } },
   mark() { this.answered = true; try { localStorage.setItem(this.KEY, '1'); } catch (e) { } },
-  /* [ ] で囲んだ所は赤い文字（2026-12-21 本人の指示：心霊チャンネル・止まった・最後の動画・校舎・撮りに行く） */
-  LINES: [['大好きな[心霊チャンネル]の更新が[止まった]。', 'My favorite [ghost-hunting channel] [stopped] updating.'], ['[最後の動画]は、取り壊し前のとある[校舎]。', 'The [last video] was filmed at a certain [school], about to be torn down.'], ['あの人が見たものを、私も[撮りに行く]。', "I'm [going to film] what she saw."]],
+  /* [ ] で囲んだ所は赤い文字（2026-12-21 本人の指示）。2026-12-22 本人が選んだ文に変更 */
+  LINES: [['大好きな[心霊チャンネル]の更新が[止まった]。', 'My favorite [ghost-hunting channel] [stopped] updating.'], ['[最後の動画]の舞台は、閉鎖中の[校舎]。', 'Its [last video] was shot in a closed-down [school].'], ['スマホを片手に、[真相]を確かめに行く。', "Phone in hand, I'm going to find [the truth]."]],
   run(done) {
     const en = LANG === 'en', pc = FRAME.on; this.mark(); world.prolog = true;
     try { ensureAudio(); titleSeStop(0.6); } catch (e) { }
-    if (!document.getElementById('prologSt')) { const st = document.createElement('style'); st.id = 'prologSt'; st.textContent = '#prolog{position:fixed;inset:0;z-index:150;background:#000;touch-action:none}#prolog canvas{position:absolute;inset:0;width:100%;height:100%}#prolog .plHint{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 9%);text-align:center;font-size:12px;letter-spacing:.18em;color:rgba(255,255,255,.75);opacity:0;transition:opacity .5s;pointer-events:none}#prolog .plHint.on{opacity:1;animation:plBlink 2.2s ease-in-out infinite}@keyframes plBlink{50%{opacity:.3}}#prolog .plSkip{position:absolute;right:14px;top:calc(var(--sat) + 14px);padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:rgba(255,255,255,.8);font:600 12px system-ui;letter-spacing:.08em}'; document.head.appendChild(st); }
-    const el = document.createElement('div'); el.id = 'prolog'; el.innerHTML = `<canvas></canvas><div class="plHint">${en ? (pc ? 'Click to continue' : 'Tap to continue') : (pc ? 'クリックして進む' : '画面をタップして進む')}</div><button class="plSkip" type="button">${en ? 'Skip' : 'スキップ'}</button>`; document.body.appendChild(el);
-    const cv = el.querySelector('canvas'), cx = cv.getContext('2d'), hint = el.querySelector('.plHint'), W = vpW(), H = vpH(), dpr = Math.min(2, devicePixelRatio || 1) * (pc ? Math.max(1, FRAME.k) : 1);
+    if (!document.getElementById('prologSt')) { const st = document.createElement('style'); st.id = 'prologSt'; st.textContent = '#prolog{position:fixed;inset:0;z-index:150;background:#000;touch-action:none}#prolog canvas{position:absolute;inset:0;width:100%;height:100%}#prolog .plSkip{position:absolute;right:14px;top:calc(var(--sat) + 14px);padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:rgba(255,255,255,.8);font:600 12px system-ui;letter-spacing:.08em}'; document.head.appendChild(st); }
+    const el = document.createElement('div'); el.id = 'prolog'; el.innerHTML = `<canvas></canvas><button class="plSkip" type="button">${en ? 'Skip' : 'スキップ'}</button>`; document.body.appendChild(el);
+    const cv = el.querySelector('canvas'), cx = cv.getContext('2d'), W = vpW(), H = vpH(), dpr = Math.min(2, devicePixelRatio || 1) * (pc ? Math.max(1, FRAME.k) : 1);
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const F = s => `700 ${s}px "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif`, lines = this.LINES.map(l => en ? l[1] : l[0]);
     let fs = 21; { cx.font = F(1); const mw = Math.max(...lines.map(l => cx.measureText(l.replace(/[\[\]]/g, '')).width)); fs = Math.min(en ? 17 : 21, (W * 0.88) / mw); }   // 1行が折り返さずに入る大きさ（文は変えない）
     const gap = fs * 2.6, y0 = H / 2 - gap;
     const txt = document.createElement('canvas'); txt.width = W * dpr; txt.height = H * dpr; const tg = txt.getContext('2d'); tg.setTransform(dpr, 0, 0, dpr, 0, 0);   // 出し終わった行（最後の乱れに使う）
-    const sh = []; let n = 0, fin = false, out = 0, noise = null; const T_IN = 1.4, read = new StoryReadLock();
-    const show = () => { if (fin || n >= lines.length) return; read.reset(); sh.push({ i: n, t: performance.now() }); n++; hint.classList.remove('on'); };
+    const sh = []; let n = 0, fin = false, out = 0, noise = null; const T_IN = 1.4, T_NEXT = 0.5, T_LAST = 2;   /* 2026-12-22 自動で進む：1行が出終わって0.5秒で次の行、最後の行は2秒見せて次へ */
+    const show = () => { if (fin || n >= lines.length) return; sh.push({ i: n, t: performance.now() }); n++; };
     const drawLine = (g, i, a, blur, dx) => { g.save(); g.font = F(fs); g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = a; if (blur > 0.3) g.filter = `blur(${blur.toFixed(1)}px)`; g.shadowBlur = 12; g.textAlign = 'left';
       const segs = lines[i].split(/(\[[^\]]*\])/).filter(Boolean).map(t => t[0] === '[' ? [t.slice(1, -1), 1] : [t, 0]); let x = W / 2 + dx - g.measureText(segs.map(t => t[0]).join('')).width / 2;
       for (const [t, red] of segs) { g.shadowColor = red ? 'rgba(200,20,20,.45)' : 'rgba(255,240,220,.25)'; g.fillStyle = red ? '#d0302a' : '#e9e4da'; g.fillText(t, x, y0 + i * gap); x += g.measureText(t).width; } g.restore(); };
-    const end = () => { if (fin) return; fin = true; read.reset(); el.removeEventListener('pointerdown', tap); removeEventListener('keydown', keyTap, true); try { if (noise) noise.s.stop(); } catch (e) { } el.remove(); world.prolog = false; try { done(); } catch (e) { console.warn('プロローグのあと', e); } };
-    const goOut = () => { if (out) return; out = performance.now(); hint.classList.remove('on'); sh.forEach(s => drawLine(tg, s.i, 1, 0, 0));
+    const end = () => { if (fin) return; fin = true; el.removeEventListener('pointerdown', tap); removeEventListener('keydown', keyTap, true); try { if (noise) noise.s.stop(); } catch (e) { } el.remove(); world.prolog = false; try { done(); } catch (e) { console.warn('プロローグのあと', e); } };
+    const goOut = () => { if (out) return; out = performance.now(); sh.forEach(s => drawLine(tg, s.i, 1, 0, 0));
       try { noise = A.ctx && playSfx('static_cam', { gain: 0.35, offset: Math.random() * 1.5 }); if (noise) { noise.s.loop = true; const c = A.ctx.currentTime, G = noise.g.gain, v = G.value; G.setValueAtTime(v, c + 0.32); G.linearRampToValueAtTime(0.0001, c + 0.5); noise.s.stop(c + 0.55); } } catch (e) { } };
     const tap = e => {
       e.stopPropagation();e.preventDefault();
@@ -20498,8 +20757,7 @@ const PROLOGUE = {
       if(!last){show();return;}
       // A tap can still finish the reveal, but cannot advance at the same time.
       if(now-last.t<T_IN*1000){last.t=now-T_IN*1000;return;}
-      if(!read.accept(e))return;
-      if(n<lines.length)show();else goOut();
+      if(n<lines.length)show();else if(now-last.t>T_IN*1000+350)goOut();   /* 連打で最後の行を読まずに飛ばさない */
     };
     const keyTap=e=>{if(['Enter','Space'].includes(e.code)&&!e.target?.closest?.('.plSkip')){e.stopImmediatePropagation();tap(e);}};
     el.addEventListener('pointerdown', tap);
@@ -20515,12 +20773,11 @@ const PROLOGUE = {
         cx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 260 * k; i++) { cx.globalAlpha = rnd(0.05, 0.35) * fade; cx.fillStyle = Math.random() < 0.5 ? '#fff' : '#888'; cx.fillRect(Math.random() * W, Math.random() * H, rnd(1, 3), rnd(1, 2)); }
         if (Math.random() < 0.15) { cx.globalAlpha = 0.18 * fade; cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); }
       } else {
-        const flick = Math.random() < 0.03 ? 0.6 : 1; let waiting = sh.length > 0;
-        for (const s of sh) { const p = Math.min(1, (now - s.t) / 1000 / T_IN); if (p < 1) waiting = false; const e2 = 1 - Math.pow(1 - p, 2);
+        const flick = Math.random() < 0.03 ? 0.6 : 1; 
+        for (const s of sh) { const p = Math.min(1, (now - s.t) / 1000 / T_IN); const e2 = 1 - Math.pow(1 - p, 2);
           drawLine(cx, s.i, e2 * flick, (1 - e2) * 7, (1 - e2) * Math.sin(now / 90 + s.i) * 5 + (Math.random() < 0.02 ? rnd(-3, 3) : 0));   // にじんで揺らぎながら浮かび上がる
           if (p < 1) { cx.save(); cx.globalCompositeOperation = 'lighter'; drawLine(cx, s.i, 0.25 * (1 - e2), 2, -4 * (1 - e2)); cx.restore(); } }   // 出始めは少し色がずれて二重に見える
-        if(waiting)read.shown(now);
-        hint.classList.toggle('on',read.ready());
+        { const L = sh[sh.length - 1]; if (document.hidden) { if (L) L.t += now - (this.ft || now); } else if (L) { const w = (now - L.t) / 1000 - T_IN; if (n < lines.length) { if (w >= T_NEXT) show(); } else if (w >= T_LAST) goOut(); } this.ft = now; }
         if (Math.random() < 0.012) { cx.globalAlpha = 0.5; cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H); }   // ときどきチカッと暗く
       }
       CRTFX.draw(cx, W, H, 1);
@@ -20826,10 +21083,10 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.78';
+const VERSION = '1.0.93';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
-if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
+if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
 /* 2026-11-14 神回ランキング上位3位の動画の保存先（端末の中のデータベース。リセットで消す） */
 const VDB = {
   NAME: AWT_ON ? (BETA ? 'beta_yutuber_db_awt' : 'yutuber_db_awt') : BETA ? (window.PLAY5 ? 'beta_yutuber_db_t5' : 'beta_yutuber_db') : 'yutuber_db', db: null,   /* 2026-11-20 175番の2：撮れ高テストの動画は別の保存場所 */   /* 2026-11-17 確認用 ?play5 は別の保存場所（はじめに試し版の動画を写す） */
@@ -20931,12 +21188,13 @@ const GOD = {
   urls: [], seg: 0,
   build() {
     if (this.el) return; const el = document.createElement('div'); el.id = 'godView';
-    el.innerHTML = `<div class="gvBox"><div class="gvHead"><div><div class="gvT" id="gvT"></div><div class="gvSub" id="gvSub"></div></div><button id="gvClose">閉じる</button></div><div id="gvNoVid"></div><div id="gvRow"><div id="gvWrap"><video id="gvVid" playsinline controls preload="auto"></video></div><div id="gvChat"></div></div><div id="gvShareRow"><button id="gvShare" type="button">${TR('動画と結果をシェア')}</button><div id="gvMsg"></div><button id="gvDel" type="button">${TR('この動画を消す')}</button></div><div id="gvList"></div></div>`;
-    document.body.appendChild(el); this.el = el; el.querySelector('.gvBox').appendChild(el.querySelector('#gvShareRow'));   /* 2026-11-17 シェア・消すは一番下へ */
+    el.innerHTML = `<div class="gvBox"><div class="gvHead"><div><div class="gvT" id="gvT"></div><div class="gvSub" id="gvSub"></div></div><button id="gvClose">閉じる</button></div><div id="gvNoVid"></div><div id="gvRow"><div id="gvWrap"><video id="gvVid" playsinline controls preload="auto"></video></div><div id="gvChat"></div></div><div id="gvShareRow"><button id="gvClip" type="button"><em>${TR('おすすめ')}</em>${TR('切り抜き編集')}</button><button id="gvShare" type="button">${TR('シェア・保存')}</button></div><div id="gvList"></div><div id="gvDelRow"><div id="gvMsg"></div><button id="gvDel" type="button">${TR('この動画を消す')}</button></div></div>`;
+    document.body.appendChild(el); this.el = el;   /* 2026-12-22 結果画面と同じ「切り抜き編集／シェア・保存」を動画のすぐ下に。消すだけ一番下 */
     for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation());
     el.querySelector('#gvClose').addEventListener('click', () => this.close());
     el.querySelector('#gvDel').addEventListener('click', e => { e.stopPropagation(); const i = this.i; POPINFO.show(TR('この回の動画を消しますか？'), TR('内訳は残ります。'), [[TR('やめる'), null], [TR('消す'), async () => { await ACH.delVid(i); this.open(i); }, true]]); });   // 2026-11-15 1本ずつ消す
-    el.querySelector('#gvShare').addEventListener('click', e => { e.stopPropagation(); if (this.urls.length) VED.ask(this.shareSrc()); });
+    el.querySelector('#gvShare').addEventListener('click', e => { e.stopPropagation(); try { $('#gvVid').pause(); } catch (er) { } SHARE.open(this.shareCtx()); });
+    el.querySelector('#gvClip').addEventListener('click', e => { e.stopPropagation(); if (this.urls.length) VED.open(this.shareSrc()); });
     this.chat = new ChatView(el.querySelector('#gvChat'), el.querySelector('#gvVid'), () => this.seg);
     el.querySelector('#gvVid').addEventListener('ended', () => { if (this.seg < this.urls.length - 1) { const v = $('#gvVid'); v.src = this.urls[++this.seg]; v.play().catch(() => { }); } });
   },
@@ -20944,7 +21202,7 @@ const GOD = {
     this.build(); const b = ACH.load().best[i]; if (!b) return; const L = n => Number(n).toLocaleString('ja-JP');
     $('#gvT').innerHTML = `<b>${i + 1}${TR('位')}</b>${TR('歴代の神回')}`; if (i < 3 && b.v) { const row = document.createElement('div'); row.className = 'gvTtl'; row.innerHTML = '<div class="gvTt"><span></span></div><button type="button"></button>'; const sp = row.querySelector('span'), bt = row.querySelector('button'); bt.textContent = TR('タイトルを編集');   // 2026-11-14 編集は動画を開いてから
       $('#gvT').appendChild(row); VTITLE.show(sp, b.id); bt.addEventListener('click', e => { e.stopPropagation(); VTITLE.edit(b.id, () => { VTITLE.show(sp, b.id); const li = document.querySelector(`.achList li[data-i="${i}"] .atl span`); if (li) VTITLE.show(li, b.id); }); }); } $('#gvSub').innerHTML = `<i class="like"></i>${L(b.n)}　${b.d}`;
-    const v = $('#gvVid'), nv = $('#gvNoVid'); this.clear(); this.i = i; this.cd = null; this.blobs = null; $('#gvRow').classList.add('none'); $('#gvShareRow').classList.add('none'); $('#gvMsg').textContent = ''; nv.style.display = 'block';
+    const v = $('#gvVid'), nv = $('#gvNoVid'); this.clear(); this.i = i; this.cd = null; this.blobs = null; $('#gvRow').classList.add('none'); $('#gvDelRow').classList.add('none'); $('#gvClip').disabled = true; this.cimg = null; $('#gvMsg').textContent = ''; nv.style.display = 'block';
     nv.textContent = i < 3 ? TR(b.v ? '動画を読み込んでいます…' : i >= GKEEP.get() ? '動画は残さない設定です（設定で変えられます）' : 'この回の動画は残っていません') : TR('収録動画は上位3位までです');
     const list = $('#gvList'); list.innerHTML = '';
     if (!b.ev || !b.ev.length) list.innerHTML = `<div class="achNone">${TR(b.ev ? '撮れ高なし。次は仕込みをするべき？' : 'この回の内訳は記録されていません')}</div>`;
@@ -20955,7 +21213,7 @@ const GOD = {
     }
     this.el.classList.add('show');
     if (i < 3 && b.v) {
-      try { const blobs = await VDB.get(b.id); if (blobs && blobs.length) { this.blobs = blobs; if (MP4FIX.need(blobs)) MP4FIX.get(blobs); this.urls = blobs.map(x => URL.createObjectURL(x)); this.seg = 0; v.src = this.urls[0]; $('#gvRow').classList.remove('none'); $('#gvShareRow').classList.remove('none'); nv.style.display = 'none'; } else nv.textContent = TR('この回の動画は残っていません'); }
+      try { const blobs = await VDB.get(b.id); if (blobs && blobs.length) { this.blobs = blobs; if (MP4FIX.need(blobs)) MP4FIX.get(blobs); this.urls = blobs.map(x => URL.createObjectURL(x)); this.seg = 0; v.src = this.urls[0]; $('#gvRow').classList.remove('none'); $('#gvDelRow').classList.remove('none'); $('#gvClip').disabled = false; nv.style.display = 'none'; } else nv.textContent = TR('この回の動画は残っていません'); }
       catch (e) { nv.textContent = TR('この回の動画は残っていません'); }
     }
     this.side = null; if (this.urls.length) try { const g = await VDB.get(b.id + ':game'), m = await VDB.get(b.id + ':mic'); if (g && g.length === this.blobs.length) this.side = { game: g, mic: m && m.length === g.length ? m : null }; } catch (e) { }   // 2026-11-14 個別の音量用
@@ -20970,6 +21228,10 @@ const GOD = {
     const b = ACH.load().best[this.i], cd = this.cd, ev = (b && b.ev) || [];
     return { urls: this.urls, side: this.side || null, player: $('#gvVid'), view: this.chat, cd, ec: false, marks: ev.map(([label, pts, r, t]) => ({ t: t || 0, label })), total: b ? b.n : 0,
       card: { lost: !!(cd && cd.end && cd.end.lost), total: b ? b.n : 0, top: ev.slice().map(([label, pts, r]) => ({ label, pts, _r: r || 'D' })) }, orig: () => this.shareOrig() };
+  },
+  shareCtx() {   /* シェアの窓に渡す、この回の中身（動画が残っていない回でも、結果画面だけは出せる） */
+    const i0 = this.i, b = ACH.load().best[i0], src = this.shareSrc();
+    return { urls: this.urls, blobs: this.blobs || [], total: src.total, src, img: this.cimg || null, keep: im => { if (this.i === i0) this.cimg = im; }, card: { title: `${this.i + 1}${TR('位')} ${TR('歴代の神回')}`, meta: b ? String(b.d || '') : '', total: src.total, ev: ((b && b.ev) || []).map(([label, pts, r, t]) => ({ label, pts, _r: r || 'D', t: t || 0 })) } };
   },
   async shareOrig() {
     const b = ACH.load().best[this.i], msg = $('#gvMsg'); msg.textContent = ''; if (!this.blobs || !this.blobs.length) return; const post = copyPost(msg, b ? b.n : 0);
@@ -22178,7 +22440,7 @@ const VED = {
     $('#veExP').textContent = ''; $('#veExBtns').innerHTML = ''; const msg = $('#veExMsg'); msg.textContent = '';
     const mk = (t, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); fn(); }; $('#veExBtns').appendChild(b); return b; };
     // 2026-11-15 作り終わったら、選んだ方（保存／シェア）を大きく。もう一方も押せる（共有の画面は、押した瞬間でないと出せない決まり）
-    const doSave = () => SHX.save([f], msg), doShare = () => SHX.open({ vids: () => [f], total: this.src.total, img: this.src.view === RES_CHAT });
+    const doSave = () => SHX.save([f], msg), doShare = () => SHARE.send([f], msg, this.src.total);   /* 2026-12-22 編集のあとは、そのまま共有メニューへ */
     mk(vt('back'), 'sec', () => el.classList.remove('exp'));
     if (this.after === 'save') { mk(vt('shareNow'), 'sec', doShare); mk(vt('saveNow'), '', doSave); }
     else { mk(vt('saveNow'), 'sec', doSave); mk(vt('shareNow'), '', doShare); }
@@ -22319,7 +22581,23 @@ const HUB = {
 #hubFrame .c3{left:0;bottom:0;border-left-width:2px;border-bottom-width:2px}#hubFrame .c4{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}`; document.head.appendChild(css); }
 $('#setTitleBack').addEventListener('click', () => { try { sessionStorage.removeItem('yt_hub'); } catch (e) { } const u = new URL(location.href); u.searchParams.delete('hub'); location.replace(u.toString()); });
 Object.assign(EN, { '撮影をやめる': 'Quit this shoot', 'もう一度押すと撮影をやめます（録画は消えます）': 'Tap again to quit this shoot (the recording will be lost)', 'タイトルにもどる': 'Back to title', '心霊チャンネル': 'Ghost Channel' });
-HUB.init(); { const ci = $('#chName'); if (ci) ci.addEventListener('input', () => HUB.render()); }
+/* 2026-12-22 初めての人のタイトル（FRESH）：ロゴ・設定・名前・「撮影をはじめる」と下の小さい文字だけにする。
+   ランク・所持金・紹介文・アーカイブ・ショップ・持ち物は、1回撮影して結果（捕まった時も）まで行ったら、これまで通り出す。確認用：?fresh */
+const FRESH = {
+  KEY: 'yt_played',
+  is() { if ((TEST || BETA) && /[?&]fresh\b/.test(location.search)) return true; try { if (localStorage.getItem(this.KEY) === '1') return false; } catch (e) { return false; }
+    try { const d = ACH.load(); if ((d.total | 0) > 0 || (d.list && d.list.length)) return false; } catch (e) { } try { if ((SHOP.load().yen | 0) > 0) return false; } catch (e) { } return true; },   /* 前から遊んでいる人には出さない */
+  done() { try { localStorage.setItem(this.KEY, '1'); } catch (e) { } },
+  init() { const st = $('#start'); if (st) st.classList.toggle('fresh', !HUB.on && this.is()); },
+};
+{ const css = document.createElement('style'); css.textContent = `
+#start.fresh .rankLine,#start.fresh #yenLine,#start.fresh .tSub,#start.fresh #shopRow,#start.fresh #colBtn{display:none!important}
+#start.fresh .opts{margin-top:30px}#start.fresh #goBtn{margin-top:24px;margin-bottom:22px}
+#start.fresh .nmL{color:#ffd60a;font-weight:800;flex-direction:column;align-items:flex-start;gap:1px}#start.fresh .nmL small{font-weight:500}
+#start.fresh #chName{border:1.5px solid #ffd60a;animation:frGlow 2.2s ease-in-out infinite}
+#start.fresh #chName:focus,#start.fresh #chName:not(:placeholder-shown){animation:none;box-shadow:0 0 8px rgba(255,214,10,.35)}
+@keyframes frGlow{0%,100%{border-color:rgba(255,214,10,.45);box-shadow:0 0 0 rgba(255,214,10,0)}50%{border-color:#ffd60a;box-shadow:0 0 12px rgba(255,214,10,.6)}}`; document.head.appendChild(css); }
+HUB.init(); FRESH.init(); { const ci = $('#chName'); if (ci) ci.addEventListener('input', () => HUB.render()); }
 function RANKTAG() { try { SHOP.title(); } catch (e) { } try { HUB.render(); } catch (e) { } try { setTimeout(() => RECTIP.try(), 800); } catch (e) { } try { const g = document.querySelector('#start .tSub'); if (g) { g.classList.add('tGoal'); g.innerHTML = LANG === 'en' ? '<span>Make your name as a ghost-tuber with viral ghost videos</span><span>and uncover <b>the truth</b> behind the vanished ghost channel!</span>' : '<span>バズる心霊動画で幽tuberとして名を上げて</span><span>消えた心霊チャンネルの<b>真相</b>を追え！</span>'; g.style.fontSize = ''; requestAnimationFrame(() => { try { const pr = g.parentElement, W = Math.min(pr ? pr.clientWidth : 1e9, document.documentElement.clientWidth) - 28; if (!(W > 0)) return; let f = parseFloat(getComputedStyle(g).fontSize); for (let i = 0; i < 12 && [...g.children].some(c => c.scrollWidth > W + 0.5); i++) { f *= 0.94; g.style.fontSize = f + 'px'; } } catch (e) { } }); } } catch (e) { }   /* 2026-11-20 198番：タイトルの下の文を、ゲームのゴールの1文に */ const el = $('#rankTag'); if (!el) return; const d = ACH.load(), q = (TEST || BETA || DEV) && location.search.match(/[?&]rank=(\d)/); el.textContent = yrankName(q ? Math.min(5, +q[1]) : Math.min(d.rk || 0, yrankIdx(d.total))); }   /* 確認用 ?rank= の時は表示もそのランクに */
 RANKTAG();
 // コメントでの呼び名（任意）：空欄ならチャンネル名
@@ -26962,6 +27240,7 @@ const PHAN = {
     { const d = this.load(); if (this.trollShown && !this.banThis) d.ign = (d.ign | 0) + 1; this.trollShown = false; this.banThis = false; this.save(); }   /* 210番：荒らしが出たのにBANしなかった動画の数 */
     let sw = false; try { sw = STORY.fix() && STORY.wing(); } catch (e) { }
     this.troll0 = this.trollN > 0 || (this.runSt === 0 && sw) || ((this.runSt === 0 && chance(this.load().rs ? 0.1 : 0.25)) || (this.runSt === 9 && chance(0.05)) || ((TEST || BETA) && /[?&]troll\b/.test(location.search)));   // 段階0：数周に1回くらい
+    if (FRESH.is() && !((TEST || BETA) && /[?&]troll\b/.test(location.search))) { this.troll0 = false; this.trollN = 0; }   /* 2026-12-22 本人の指示：初めての1回は荒らしコメントを出さない（結果画面まで行ったら、次の回から今まで通り） */
     if (this.tag) this.tag.visible = false;
     this.tk = this.on ? 1 : 0; this.tkSet = true; postMat.uniforms.tint.value.set(1, 1, 1);
     if (TEST || DEV) console.log('PHAN run', this.runSt, this.on ? 'monster' : '', this.troll0 ? 'troll' : '');
@@ -27394,7 +27673,7 @@ if (TEST && window.__G) Object.assign(window.__G, { PHAN, ITEM, OFUDA, CAP, SG, 
    ・音量・言語・キー操作・チャンネル名などの設定は残す。撮った映像は端末に保存していない（読み込み直しで消える）
    ========================================================= */
 const RESET = {
-  keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', FIRSTHALL.key, 'yt_start',
+  keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_played', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', FIRSTHALL.key, 'yt_start',
     /* 2026-11-20 175番の4：お金・持ち物・エンディングの記録も含めて、プレイの記録は全部消す（設定・言語・キー・難しさ・ハードの解放などの「設定」は残す） */
     SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_storyflow', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
   nb(t) { return t.split('|').map(x => '<span style="display:inline-block">' + x + '</span>').join(''); },   /* 2026-11-20 175番：スマホの縦画面で言葉の途中で折り返さないよう、まとまりごとに区切る */
@@ -28182,7 +28461,7 @@ const OUMA = {
     if (A.ctx) (hasSfx('ouma_bgm') ? Promise.resolve() : sfxDecode('ouma_bgm')).then(() => { if (world.state !== 'play' && world.state !== 'paused') return; this.bgm = playSfx('ouma_bgm', { ear: 0, gain: 0.0001, lowpass: 1700 }); if (this.bgm) this.bgm.g.gain.setTargetAtTime(this.bgmGain(), A.ctx.currentTime, 1.5); }).catch(() => { });
     try { XCHAT.log('ouma'); } catch (e) { }
     let seen = false; try { seen = localStorage.getItem(this.KEY) === '1'; } catch (e) { }
-    if (!seen || WF('oumanote')) { const tryShow = () => { if (world.state === 'play' && !$('#notePop.show') && !$('#tut.show')) this.note(); else if (world.state === 'play' || world.state === 'paused') setTimeout(tryShow, 500); }; setTimeout(tryShow, 1200); }
+    if (!seen || WF('oumanote')) { const tryShow = () => { if (world.state === 'play' && !GUIDE.on && !$('#notePop.show') && !$('#tut.show')) this.note(); else if (world.state === 'play' || world.state === 'paused') setTimeout(tryShow, 500); }; setTimeout(tryShow, 1200); }
   },
   note() {
     try { localStorage.setItem(this.KEY, '1'); } catch (e) { } const en = LANG === 'en';
@@ -31225,7 +31504,7 @@ for (const b of document.querySelectorAll('#diffSeg button')) b.addEventListener
 /* 2026-11-19 ハードでも赤いマントは効く（本人の決定） */
 { const E0 = SHOP.endRun.bind(SHOP); SHOP.endRun = function (likes) { const was = this.ended === world.runId, L = E0(likes); try { if (!was && L && world.hardRun && L.yen > 0) { const b = Math.round(L.yen * 0.2); const d = this.load(); d.yen += b; this.save(); L.yen += b; L.hardB = b; } } catch (e) { } return L; }; }
 { const R0 = SHOP.showRes.bind(SHOP); SHOP.showRes = function () { const r = R0.apply(this, arguments); try { const h = $('#resHeadL'); let b = $('#resHardTag'); if (!b) { b = document.createElement('span'); b.id = 'resHardTag'; b.className = 'resHard'; b.textContent = 'HARD'; $('#resTitle').after(b); } b.style.display = world.hardRun ? '' : 'none'; } catch (e) { } return r; }; }
-Object.assign(EN, { '難易度': 'Difficulty', 'ふつう': 'Normal', 'ハード': 'Hard', 'ハード：怪異が早く出て足も速く、隠れていても見つかりやすい。怪異に声でも気づかれるようになります。報酬1.2倍。': 'Hard: monsters appear sooner and move faster, and find you more easily when hiding. Spirits can also notice your voice. Rewards ×1.2.' });
+Object.assign(EN, { 'チュートリアルを見る': 'View tutorial', '設定にもどる': 'Back to settings', 'とじる ✕': 'Close ✕', '難易度': 'Difficulty', 'ふつう': 'Normal', 'ハード': 'Hard', 'ハード：怪異が早く出て足も速く、隠れていても見つかりやすい。怪異に声でも気づかれるようになります。報酬1.2倍。': 'Hard: monsters appear sooner and move faster, and find you more easily when hiding. Spirits can also notice your voice. Rewards ×1.2.' });
 { const lang = $('#setLang'), dr = $('#setDiffRow'), fr = $('#setFearRow'); if (fr && dr && fr.parentNode === dr.parentNode) fr.after(dr); else if (lang && dr) lang.before(dr); }   /* 2026-12-15 難易度も「遊び方」へ */
 /* 2026-11-18 実況マイクの注意書き（端末の音量・ハードの声） */
 /* 2026-11-21 本人の決定：iPhoneで実況マイクがオンの時、画面収録の注意を1回だけお知らせ（タイトル画面の時）。
