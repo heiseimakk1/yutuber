@@ -283,7 +283,7 @@ html.curHide,html.curHide *{cursor:none!important}
 .opt.on .sw{background:#34c759}.opt.on .sw::after{left:23px}
 .gearBtn{display:flex;align-items:center;gap:6px;height:38px;min-width:38px;justify-content:center;padding:0 8px;border-radius:19px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:13px}
 #gearBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 12px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0}
-#startGear{position:absolute;left:14px;top:calc(var(--sat) + 14px);padding:0 12px 0 9px;z-index:2}
+#startGear{position:absolute;right:14px;left:auto;top:calc(var(--sat) + 14px);padding:0 12px 0 9px;z-index:2}
 #start{padding-top:calc(var(--sat) + 66px);justify-content:flex-start;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 18%,rgba(0,0,0,.3) 34%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.72) 100%);text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.85)}
 #start .opts,#start .howto{padding:10px 14px;background:rgba(5,5,6,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:14px}        
 #start .logoTitle{margin-top:auto!important}#start .howto{margin-bottom:auto}    
@@ -19017,7 +19017,7 @@ let resEarly = false;
 new MutationObserver(() => { const h = $('#resTitle'); h.classList.toggle('long', h.textContent.length > 6); }).observe($('#resTitle'), { childList: true, characterData: true, subtree: true });
 function setResMeta(line2) { $('#resMeta').innerHTML = `${TR('撮影')} ${fmt(rec.time)}　${TR(line2)}`; }   // 2026-11-14 1行に
 function showResult(blobs) {
-  MK.send('complete');   /* 2026-12-22 計測：結果画面に着いた（1プレイ1回） */
+  FRESH.done(); MK.send('complete');   /* 2026-12-22 計測：結果画面に着いた（1プレイ1回） */
   if (resEarly) { resEarly = false; attachVideo(blobs || []); return; }
   if (false) { const mc = $('#musicCred'); if (mc) { mc.style.display = 'block'; mc.textContent = 'BGM' + (F2.clairHeard ? '・' : '：') + MUSIC_CREDIT.replace(/^音楽室のピアノ：/, F2.clairHeard ? '音楽室のピアノ：' : ''); } }
   const total = evidence.reduce((a, e) => a + e.pts, 0);
@@ -21072,7 +21072,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.85';
+const VERSION = '1.0.86';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -22570,7 +22570,23 @@ const HUB = {
 #hubFrame .c3{left:0;bottom:0;border-left-width:2px;border-bottom-width:2px}#hubFrame .c4{right:0;bottom:0;border-right-width:2px;border-bottom-width:2px}`; document.head.appendChild(css); }
 $('#setTitleBack').addEventListener('click', () => { try { sessionStorage.removeItem('yt_hub'); } catch (e) { } const u = new URL(location.href); u.searchParams.delete('hub'); location.replace(u.toString()); });
 Object.assign(EN, { '撮影をやめる': 'Quit this shoot', 'もう一度押すと撮影をやめます（録画は消えます）': 'Tap again to quit this shoot (the recording will be lost)', 'タイトルにもどる': 'Back to title', '心霊チャンネル': 'Ghost Channel' });
-HUB.init(); { const ci = $('#chName'); if (ci) ci.addEventListener('input', () => HUB.render()); }
+/* 2026-12-22 初めての人のタイトル（FRESH）：ロゴ・設定・名前・「撮影をはじめる」と下の小さい文字だけにする。
+   ランク・所持金・紹介文・アーカイブ・ショップ・持ち物は、1回撮影して結果（捕まった時も）まで行ったら、これまで通り出す。確認用：?fresh */
+const FRESH = {
+  KEY: 'yt_played',
+  is() { if ((TEST || BETA) && /[?&]fresh\b/.test(location.search)) return true; try { if (localStorage.getItem(this.KEY) === '1') return false; } catch (e) { return false; }
+    try { const d = ACH.load(); if ((d.total | 0) > 0 || (d.list && d.list.length)) return false; } catch (e) { } try { if ((SHOP.load().yen | 0) > 0) return false; } catch (e) { } return true; },   /* 前から遊んでいる人には出さない */
+  done() { try { localStorage.setItem(this.KEY, '1'); } catch (e) { } },
+  init() { const st = $('#start'); if (st) st.classList.toggle('fresh', !HUB.on && this.is()); },
+};
+{ const css = document.createElement('style'); css.textContent = `
+#start.fresh .rankLine,#start.fresh #yenLine,#start.fresh .tSub,#start.fresh #shopRow,#start.fresh #colBtn{display:none!important}
+#start.fresh .opts{margin-top:30px}#start.fresh #goBtn{margin-top:24px;margin-bottom:22px}
+#start.fresh .nmL{color:#ffd60a;font-weight:800;flex-direction:column;align-items:flex-start;gap:1px}#start.fresh .nmL small{font-weight:500}
+#start.fresh #chName{border:1.5px solid #ffd60a;animation:frGlow 2.2s ease-in-out infinite}
+#start.fresh #chName:focus,#start.fresh #chName:not(:placeholder-shown){animation:none;box-shadow:0 0 8px rgba(255,214,10,.35)}
+@keyframes frGlow{0%,100%{border-color:rgba(255,214,10,.45);box-shadow:0 0 0 rgba(255,214,10,0)}50%{border-color:#ffd60a;box-shadow:0 0 12px rgba(255,214,10,.6)}}`; document.head.appendChild(css); }
+HUB.init(); FRESH.init(); { const ci = $('#chName'); if (ci) ci.addEventListener('input', () => HUB.render()); }
 function RANKTAG() { try { SHOP.title(); } catch (e) { } try { HUB.render(); } catch (e) { } try { setTimeout(() => RECTIP.try(), 800); } catch (e) { } try { const g = document.querySelector('#start .tSub'); if (g) { g.classList.add('tGoal'); g.innerHTML = LANG === 'en' ? '<span>Make your name as a ghost-tuber with viral ghost videos</span><span>and uncover <b>the truth</b> behind the vanished ghost channel!</span>' : '<span>バズる心霊動画で幽tuberとして名を上げて</span><span>消えた心霊チャンネルの<b>真相</b>を追え！</span>'; g.style.fontSize = ''; requestAnimationFrame(() => { try { const pr = g.parentElement, W = Math.min(pr ? pr.clientWidth : 1e9, document.documentElement.clientWidth) - 28; if (!(W > 0)) return; let f = parseFloat(getComputedStyle(g).fontSize); for (let i = 0; i < 12 && [...g.children].some(c => c.scrollWidth > W + 0.5); i++) { f *= 0.94; g.style.fontSize = f + 'px'; } } catch (e) { } }); } } catch (e) { }   /* 2026-11-20 198番：タイトルの下の文を、ゲームのゴールの1文に */ const el = $('#rankTag'); if (!el) return; const d = ACH.load(), q = (TEST || BETA || DEV) && location.search.match(/[?&]rank=(\d)/); el.textContent = yrankName(q ? Math.min(5, +q[1]) : Math.min(d.rk || 0, yrankIdx(d.total))); }   /* 確認用 ?rank= の時は表示もそのランクに */
 RANKTAG();
 // コメントでの呼び名（任意）：空欄ならチャンネル名
@@ -27645,7 +27661,7 @@ if (TEST && window.__G) Object.assign(window.__G, { PHAN, ITEM, OFUDA, CAP, SG, 
    ・音量・言語・キー操作・チャンネル名などの設定は残す。撮った映像は端末に保存していない（読み込み直しで消える）
    ========================================================= */
 const RESET = {
-  keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', FIRSTHALL.key, 'yt_start',
+  keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_played', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', FIRSTHALL.key, 'yt_start',
     /* 2026-11-20 175番の4：お金・持ち物・エンディングの記録も含めて、プレイの記録は全部消す（設定・言語・キー・難しさ・ハードの解放などの「設定」は残す） */
     SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_storyflow', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
   nb(t) { return t.split('|').map(x => '<span style="display:inline-block">' + x + '</span>').join(''); },   /* 2026-11-20 175番：スマホの縦画面で言葉の途中で折り返さないよう、まとまりごとに区切る */
