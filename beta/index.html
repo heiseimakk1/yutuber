@@ -2,6 +2,8 @@
 <html lang="ja">
 <head>
 <script>
+/* 2026-12-22 計測：どの投稿から来たか（utm_〜）を、下で URL の ? を消す前に控える（ほかの ? は渡さない） */
+(function () { try { var q = (location.search || '').replace(/^\?/, '').split('&').filter(function (x) { return /^utm_[a-z_]+=/.test(x); }); window.MK_LAND = location.origin + location.pathname + (q.length ? '?' + q.join('&') : ''); } catch (e) { } })();
 /* 2026-11-20 184番の3：本番（試し版でない方）では、確認用の開き方（?perm= ?mic30 ?test ?first ?shopall #dev #chk など）を効かなくする。
    ゲームが URL を読むより先に、URL の ? と # を取り除く（試し版 /beta/ と、手元の確認（localhost）では今どおり） */
 (function () { try { if (/\/beta\//.test(location.pathname) || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:') return; if (location.search || location.hash) history.replaceState(null, '', location.pathname); } catch (e) { } })();
@@ -21,6 +23,44 @@
 <meta charset="utf-8">
 <script>/* 2026-11-25 通知の部品（parts/notify）を読み込む。試し版は1つ上のフォルダ */ (function () { var b = location.pathname.indexOf('/beta/') >= 0 ? '../' : ''; window.PARTS_BASE = b + 'parts/'; document.write('<script src="' + b + 'parts/notify/notify.js?v=1"><\/script>'); })();</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script>
+/* =========================================================
+   2026-12-22 計測（全作品共通の形）
+   ・GA4：どこから来たかを見る。測定IDは全作品共通
+   ・自前：開始 start／完走 complete／シェア share だけを、1プレイ1回まで送る。Cookie・個人情報なし。失敗してもゲームは止めない
+   ・作品ごとに変えるのは GAME_ID と PRIVACY_URL だけ。送る項目を変える時は body だけ直す
+   ・手元の確認（localhost）・?test・?demo・?play5・?shoot では送らない
+   ・試し版の ?mdebug：送った結果を画面に出す（送信の確認用。押した分は本物の数字に入る）
+   ========================================================= */
+var MK = {
+  GA_ID: 'G-FMFN3D5CKV', URL: 'https://makki-metrics.heiseimakki.workers.dev/event', GAME_ID: 'youtuber',
+  PRIVACY_URL: '',   /* プライバシーポリシーの住所が決まったら、ここに入れる（空の間はゲーム内の説明を開く） */
+  body: function (ev) { return JSON.stringify({ game: MK.GAME_ID, event: ev }); },
+  local: /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname),
+  debug: /\/beta\//.test(location.pathname) && /[?&]mdebug\b/.test(location.search),
+  run: 0, sent: {},
+  off: function () { return !MK.debug && (MK.local || /[?&#](test|dev|demo|play5|shoot)/.test(location.href)); },
+  play: function () { MK.run = 1; MK.sent = {}; MK.send('start'); },
+  send: function (ev) { try { if (!MK.run || MK.sent[ev]) return; MK.sent[ev] = 1; if (MK.off()) return; MK.post(ev); } catch (e) { } },
+  post: function (ev) {
+    try { fetch(MK.URL, { method: 'POST', body: MK.body(ev), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { if (MK.debug) r.text().then(function (t) { MK.log(ev + ' → ' + r.status + ' ' + t.slice(0, 160)); }); })
+      .catch(function (e) { if (MK.debug) MK.log(ev + ' → ' + e.message); }); } catch (e) { }
+  },
+  log: function (t) { var d = document.getElementById('mkLog'); if (d) { var p = document.createElement('div'); p.textContent = t; d.appendChild(p); } },
+};
+(function () {
+  if (!MK.off() && MK.GA_ID) try {
+    window.dataLayer = window.dataLayer || []; window.gtag = function () { dataLayer.push(arguments); };
+    gtag('js', new Date()); gtag('config', MK.GA_ID, { page_location: window.MK_LAND || (location.origin + location.pathname) });
+    var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + MK.GA_ID; document.head.appendChild(s);
+  } catch (e) { }
+  if (MK.debug) addEventListener('DOMContentLoaded', function () {
+    var d = document.createElement('div'); d.id = 'mkLog'; d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999999;background:#fff;color:#111;font:12px/1.5 sans-serif;padding:6px'; d.textContent = '計測の確認：';
+    ['start', 'complete', 'share'].forEach(function (ev) { var b = document.createElement('button'); b.textContent = ev; b.style.cssText = 'margin:0 6px;padding:8px;border:1px solid #111;color:#111;background:#eee'; b.addEventListener('click', function (e) { e.stopPropagation(); MK.post(ev); }); d.appendChild(b); });
+    document.documentElement.appendChild(d); });
+})();
+</script>
 <title>幽tuber -撮レ高ヲ狙エ-</title>
 <meta name="description" content="撮れ高を狙うほど、こわくなる。夜の旧校舎で心霊現象を撮って、いいねを稼ぐホラー撮影ゲーム。">
 <meta property="og:type" content="website">
@@ -195,6 +235,7 @@ html.pcFrame #stick{display:none!important}
 #fxPanel .fxBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:8px}
 #fxPanel button{height:32px;padding:0 14px;border-radius:16px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.08);color:#fff}
 #fxPanel button.pri{background:#ffcc00;color:#000;border:none}
+.pvLink{background:none;border:none;color:#9a958c;font-size:11px;text-decoration:underline;padding:8px 14px;margin:0 auto}#start.hub .pvLink{display:none!important}
 .warnLine{display:none;margin-top:6px;font-size:11px;color:#9a958c;text-align:center}.warnLine.show{display:block}
 
 #notice{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;background:#050506;color:#e9e4da;padding:calc(var(--sat) + 18px) 18px calc(var(--sab) + 18px);overflow:auto}
@@ -1005,6 +1046,7 @@ body>.heroSp{position:fixed;z-index:70}
   <button class="colBtn" id="colBtn">心霊アーカイブ</button>
   <div class="verTag"></div>
   <div class="warnLine" id="warnLine">⚠ 大きな音・点滅があります</div>
+  <button type="button" class="pvLink" id="pvLink">プライバシーポリシー</button>
   <div class="browserHint" id="browserHint"></div>
   <div class="homeHint" id="homeHint">ホーム画面に追加して遊ぶと、記録が消えにくくなります</div>
   <div class="howto" id="howto"></div>
@@ -18872,6 +18914,7 @@ let resEarly = false;
 new MutationObserver(() => { const h = $('#resTitle'); h.classList.toggle('long', h.textContent.length > 6); }).observe($('#resTitle'), { childList: true, characterData: true, subtree: true });
 function setResMeta(line2) { $('#resMeta').innerHTML = `${TR('撮影')} ${fmt(rec.time)}　${TR(line2)}`; }   // 2026-11-14 1行に
 function showResult(blobs) {
+  MK.send('complete');   /* 2026-12-22 計測：結果画面に着いた（1プレイ1回） */
   if (resEarly) { resEarly = false; attachVideo(blobs || []); return; }
   if (false) { const mc = $('#musicCred'); if (mc) { mc.style.display = 'block'; mc.textContent = 'BGM' + (F2.clairHeard ? '・' : '：') + MUSIC_CREDIT.replace(/^音楽室のピアノ：/, F2.clairHeard ? '音楽室のピアノ：' : ''); } }
   const total = evidence.reduce((a, e) => a + e.pts, 0);
@@ -19042,6 +19085,7 @@ const SHX = {
     let img = null; if (S.i && o.img !== false) { m.textContent = TR('画像を作っています…'); try { img = resultImg ? new File([resultImg], `yutuber_result_${fileStamp()}.png`, { type: 'image/png' }) : await imageFile(); } catch (e) { } m.textContent = ''; }
     const files = [...vids, ...(img ? [img] : [])];   /* 2026-11-17 動画を先に（Xでは動画が左に来るように） */
     if (save) { this.close(); this.save(files, $('#saveMsg')); return; }
+    MK.send('share');   /* 2026-12-22 計測：シェアの操作（保存だけの時は、上で終わっているので数えない） */
     const post = copyPost(null, o.total), data = {}; if (files.length) { data.files = files; data.title = '幽tuber'; } if (post) data.text = post;
     const can = !WINSHARE && !!navigator.share && (!files.length || this.canFiles(files));
     if (!can) { this.download(files); m.textContent = TR('この環境ではシェアできないため、保存してから投稿してください') + (post ? TR('（投稿文はコピーしました）') : ''); return; }
@@ -20196,7 +20240,7 @@ const NOTICE = {
   info() {
     const el = this.el(), en = LANG === 'en';
     el.innerHTML = `<div class="nBox"><h2>${en ? 'Notes & Privacy' : '注意事項・プライバシー'}</h2>${this.html()}
-      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。'}</div>
+      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は送りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
       <div class="nBtns"><button class="pri" id="nClose">${en ? 'Close' : '閉じる'}</button></div></div>`;
     $('#nClose').onclick = () => el.classList.remove('show'); el.classList.add('show');
   },
@@ -20215,6 +20259,7 @@ Object.assign(EN, { '新しい出入り口が開放されました！': 'A new e
 $('#goBtn').addEventListener('click', e => { if(FOOT.on||LOADFLOW.busy){e.stopImmediatePropagation();e.preventDefault();return;} if (world.prolog) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (PROLOGUE.need()) { e.stopImmediatePropagation(); e.preventDefault(); PROLOGUE.run(() => $('#goBtn').click()); return; }   /* 2026-11-20 190番：初めての時は、先にプロローグ */
   if (!NOTICE.needAsk()) return; e.stopImmediatePropagation(); e.preventDefault(); NOTICE.ask(() => $('#goBtn').click()); }, true);
 $('#setNotice').addEventListener('click', e => { e.stopPropagation(); NOTICE.info(); });
+{ const b = $('#pvLink'); if (LANG === 'en') b.textContent = 'Privacy policy'; b.addEventListener('click', e => { e.stopPropagation(); if (MK.PRIVACY_URL) window.open(MK.PRIVACY_URL, '_blank', 'noopener'); else NOTICE.info(); }); }
 $('#goBtn').addEventListener('click', async () => {
   const transfer=LOADFLOW.open();if(!transfer)return;
   try{
@@ -20312,7 +20357,7 @@ const ENTRYVIEW = {
 
 function beginPlay() {
   $('#hud').classList.remove('off'); PHAN.place(); KOK.reset(); MYNAME.reset(); NEWEV.reset(); POSTER.reset(); HOMAGE.reset(); RAP.reset(); NEWWING.reset();   // 2026-11-15 化け物の周だけ、お札5枚
-  world.state = 'play'; world.playT0 = world.t; OUMA.begin(); FWEB.place(); CMX.reset();
+  world.state = 'play'; world.playT0 = world.t; MK.play(); OUMA.begin(); FWEB.place(); CMX.reset();
   const needTutorial=TUT.need();
   ENTRYVIEW.begin(performance.now(),needTutorial); postMat.uniforms.grain.value = 1;
   if (DEV) $('#dev').classList.add('show'), $('#devInfo').style.display = 'block';
@@ -20826,7 +20871,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.78';
+const VERSION = '1.0.79';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
