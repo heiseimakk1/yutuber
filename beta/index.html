@@ -633,7 +633,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #gvWrap{aspect-ratio:430/932;max-width:62%;height:100%;background:#000;border-radius:10px;overflow:hidden;position:relative;flex:none}
 #godView #gvVid{width:100%;height:100%;border-radius:0;object-fit:contain}
 #gvChat{flex:1;min-width:0;height:100%}#godView #gvChat .chatBox{height:100%;margin-top:0}#gvChat .chatBox .cm{font-size:12px;gap:5px}#gvChat .chatHead{flex-wrap:wrap;row-gap:0;padding:5px 8px 4px}#gvChat .chatHead span{font-size:9.5px}#gvChat .chatList{padding:3px 6px 6px}
-#gvShareRow{flex:none}#gvShareRow.none{display:none}#gvShare{width:100%;min-height:46px;border:none;border-radius:12px;background:#e0362f;color:#fff;font:700 15px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#gvMsg{font-size:11.5px;color:#b4afa6;margin-top:6px;line-height:1.5}#gvMsg:empty{display:none}
+#gvShareRow{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}#gvDelRow{flex:none}#gvDelRow.none{display:none}#gvShare,#gvClip{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border:none;border-radius:12px;background:#e0332f;color:#fff;font:800 15px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#gvClip{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}#gvClip em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}#gvClip:disabled{opacity:.4;filter:grayscale(.7);cursor:default}#gvShare:active,#gvClip:active{opacity:.6}#gvMsg{font-size:11.5px;color:#b4afa6;margin-top:6px;line-height:1.5}#gvMsg:empty{display:none}
 #gvList{min-height:120px}
 
 #godView .gvBox{overflow-y:auto;-webkit-overflow-scrolling:touch}#godView #gvList{flex:none;overflow:visible;min-height:0}#godView #gvRow{max-height:calc(50 * var(--vh))}#godView #gvWrap{max-height:calc(50 * var(--vh))}#godView #gvShareRow{padding-bottom:10px}
@@ -792,7 +792,6 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 .rowBtns button.clip{position:relative;background:#ff3b30;border-color:#ff3b30;color:#fff;font-size:17px;font-weight:800;padding:17px 6px;box-shadow:0 4px 18px rgba(255,59,48,.35)}
 .rowBtns button.clip em{position:absolute;top:-8px;right:10px;font-style:normal;font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:#ffd60a;color:#1a1400;letter-spacing:.04em}
 .rowBtns button:disabled{opacity:.35;filter:grayscale(.7);box-shadow:none;cursor:default}
-#clipSub{font-size:11.5px;color:#9a958c;margin-top:5px;text-align:center;max-width:360px}
 #shx{position:fixed;inset:0;z-index:64;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px;box-sizing:border-box}#shx.show{display:flex}
 #shx .shxB{position:relative;width:min(340px,100%);padding:22px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;box-sizing:border-box}
 #shx h3{margin:0 0 12px;font-size:17px;text-align:center}#shx .shxP{display:flex;gap:8px;margin-bottom:12px}#shx .shxP button{flex:1;padding:10px 4px;border-radius:10px;border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da;font:700 13px system-ui}#shx .shxP button.on{border-color:#ffd60a;color:#ffd60a;background:rgba(255,214,10,.08)}
@@ -805,16 +804,23 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #shNote{position:fixed;inset:0;z-index:65;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px}#shNote.show{display:flex}#shNote .snB{width:min(320px,100%);padding:20px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;text-align:center;font-size:14px;line-height:1.7}#shNote .snB b{color:#ffd60a}#shNote .snB div{display:flex;gap:8px;margin-top:14px}#shNote .snB button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a3a3e;background:#18181b;color:#fff;font:700 14px system-ui}#shNote .snB button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
 #shBlock{position:relative}#saveMsg{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:8px 14px;border-radius:10px;background:#ffd60a;color:#1a1400;font-size:13px;font-weight:700;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}#saveMsg.show{opacity:1}   /* お知らせはボタンのすぐ上に出し、しばらくして消す（縦の短い画面でも見えるように） */
 /* 2026-12-22 共有の並び。動画の大きさは、画面の高さから「上の見出し＋下のボタン」を引いた残りに収める（広い画面では今までと同じ60%幅） */
-#shBlock{width:100%;max-width:360px;margin-top:10px;display:flex;flex-direction:column;gap:8px;flex:none}
-#shBlock button,#xBtn{box-sizing:border-box;border-radius:12px;font:700 14px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-#shBlock #shareBtn{height:56px;border:none;background:#ff3b30;color:#fff;font-size:17px;font-weight:800}
-#xBtn{height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1px solid #6a665e;background:#000;color:#fff;text-decoration:none}
-#xBtn b{font-size:15px;line-height:1.2}#xBtn small{font-size:11px;line-height:1.2;font-weight:500;color:#cfcac0}
-#shBlock .shRow{display:flex;gap:8px}#shBlock .shRow button{flex:1;height:48px;border:1px solid #3a3a3e;background:#18181b;color:#fff}
-#shBlock button:active,#xBtn:active{opacity:.6}#shBlock button:disabled{opacity:.35;filter:grayscale(.7);cursor:default}
-#result .rowBtns button.clip{background:#18181b;border-color:#3a3a3e;font-size:15px;padding:14px 6px;box-shadow:none}
-#result{--rh:362px}#result #replayWrap{--rw:max(112px,calc((100 * var(--vh) - var(--sat) - var(--sab) - var(--rh)) * .4614));flex:0 0 auto;width:min(60%,var(--rw))}
-@media (max-height:700px){html:not(.pcFrame):not(.rot) #result{--rh:304px;padding-top:calc(var(--sat) + 8px)}html:not(.pcFrame):not(.rot) #resSum #likeHero .like{font-size:28px}html:not(.pcFrame):not(.rot) #resSum #likeHero b{font-size:36px}html:not(.pcFrame):not(.rot) #resSum{margin:0 0 4px}
+#shBlock{width:100%;max-width:360px;margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:none}
+#shBlock button{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border-radius:12px;font:800 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#shBlock #shareBtn{border:none;background:#e0332f;color:#fff}#shBlock #clipBtn{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}
+#clipBtn em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;font-weight:800;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}
+#shBlock button:active{opacity:.6}#shBlock button:disabled{opacity:.4;filter:grayscale(.7);cursor:default}
+/* 2026-12-22 シェアの窓：動画付き／結果画面 を選ぶ → 動画付きは「このまま」か「編集してから」 */
+#xsh{position:fixed;inset:0;z-index:64;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.72);padding:16px;box-sizing:border-box}#xsh.show{display:flex}
+#xsh .xsB{position:relative;width:min(340px,100%);max-height:100%;overflow:auto;padding:22px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;box-sizing:border-box;display:flex;flex-direction:column;gap:10px}
+#xsh h3{margin:0 0 6px;font-size:17px;text-align:center;color:#fff}
+#xsh .xsO{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:14px;min-height:66px;padding:10px 16px;border-radius:12px;border:1px solid #4a4740;background:#1c1c1f;color:#fff;text-align:left;font:800 16px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#xsh .xsO svg{width:28px;height:28px;display:block}#xsh .xsO b{display:block;font-weight:800}#xsh .xsO small{display:block;margin-top:3px;font-size:12px;font-weight:500;line-height:1.4;color:#cfcac0}
+#xsh .xsO.pri{background:#e0332f;border-color:#e0332f}#xsh .xsO.pri small{color:#fff}#xsh .xsO.yel{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}
+#xsh .xsO:active{opacity:.6}#xsh .xsO:disabled{opacity:.4;filter:grayscale(.7);cursor:default}#xsh .xsF{display:flex;justify-content:center;gap:4px;margin-bottom:-6px}
+#xsh .xsL{align-self:center;min-height:44px;padding:0 10px;background:none;border:none;color:#cfcac0;font:500 13px/44px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#xsh .xsM{font-size:12.5px;line-height:1.5;color:#ffd60a;text-align:center}#xsh .xsM:empty{display:none}
+#result{--rh:388px}#result #replayWrap{--rw:max(112px,calc((100 * var(--vh) - var(--sat) - var(--sab) - var(--rh)) * .4614));flex:0 0 auto;width:min(60%,var(--rw))}
+@media (max-height:700px){html:not(.pcFrame):not(.rot) #result{--rh:334px;padding-top:calc(var(--sat) + 8px)}html:not(.pcFrame):not(.rot) #resSum #likeHero .like{font-size:28px}html:not(.pcFrame):not(.rot) #resSum #likeHero b{font-size:36px}html:not(.pcFrame):not(.rot) #resSum{margin:0 0 4px}
 html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=b10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=f10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=cm]{display:none}}
 #over .title{font-size:38px}
 .logoTitle{margin:0 0 10px;line-height:0;text-shadow:none}
@@ -1142,16 +1148,13 @@ body>.heroSp{position:fixed;z-index:70}
   <div id="resTop"><div id="permIcons"></div><div id="resHeadL"><h2 id="resTitle">生還</h2><div class="meta" id="resMeta"></div></div><div id="resR"><button id="retakeBtn">再撮影</button></div></div>
   <div id="resSum"><div id="resCount">今回の撮れ高 <b id="resCountN">0</b>回</div><div id="likeRow"><div id="likeHero"><i class="like" id="likeIcon"></i><b id="evScore">0</b></div><div id="likeSub">いいね</div></div></div>
   <div id="replayRow"><div id="replayWrap"><video id="replay" playsinline preload="auto"></video><div id="noVideo">持ち帰った映像はありません</div></div><div id="resChatHost"></div></div>
-  <!-- 2026-12-22 共有の並び：シェアする → Xで投稿 → 保存・結果文をコピー（全作品共通の形）。動画のすぐ下に置き、縦の短い画面でもスクロールなしで見えるようにする -->
+  <!-- 2026-12-22 動画の下は「切り抜き編集」と「シェアする」の2つだけ（横に半分ずつ）。Xで投稿・保存・コピーは「シェアする」を押した先の窓（SHARE）にまとめる -->
   <div id="shBlock">
-    <button type="button" id="shareBtn">シェアする</button>
-    <a id="xBtn" href="https://x.com/intent/post" target="_blank" rel="noopener"><b>Xで投稿</b><small id="xNote">保存した動画を付けて投稿してください</small></a>
-    <div class="shRow"><button type="button" id="saveBtn">保存</button><button type="button" id="copyBtn">結果文をコピー</button></div>
+    <button type="button" id="clipBtn"><em id="clipNew">おすすめ</em><span id="clipL">切り抜き編集</span></button>
+    <button type="button" id="shareBtn">シェア・保存</button>
     <div id="saveMsg" aria-live="polite"></div>
   </div>
   <div id="evWrap"><div id="missed"></div><div id="evHead"><span>いいねの内訳</span><span id="evCount"></span></div><div id="evList"></div></div>
-  <div class="rowBtns"><button class="clip" id="clipBtn"><span id="clipL">動画を切り抜き編集</span><em id="clipNew">おすすめ</em></button></div>
-  <div id="clipSub">切り抜き・コメント・結果カード</div>
   <div class="rowBtns"><button class="pri" id="againBtn">タイトルにもどる</button></div>
   <div id="musicCred" style="display:none;font-size:11px;color:#9a9a9a;line-height:1.6;margin:6px 4px 0;text-align:center"></div>
   <button class="credBtn" data-cred>使用素材・クレジット</button>
@@ -18961,12 +18964,11 @@ function attachVideo(blobs, pending) {
   if (!pending && MP4FIX.need(resultBlobs)) MP4FIX.get(resultBlobs);   /* 2026-11-14 シェアを押す前に、裏でMP4へ作り直しておく */
   resultUrls.forEach(u => URL.revokeObjectURL(u)); resultUrls = resultBlobs.map(b => URL.createObjectURL(b));
   const v = $('#replay');
-  if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); $('#saveBtn').disabled = false; }   // 自動では再生しない（最初のコマだけ見せる）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
-  else { v.removeAttribute('src'); v.style.display = 'none'; $('#noVideo').style.display = 'flex'; $('#noVideo').textContent = pending ? TR('動画を仕上げています…') : rec.time > 0 && !rec.available ? 'この環境では映像を書き出せませんでした（撮れ高のみ）' : '持ち帰った映像はありません'; $('#saveBtn').disabled = true; }
+  if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); }   // 自動では再生しない（最初のコマだけ見せる）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
+  else { v.removeAttribute('src'); v.style.display = 'none'; $('#noVideo').style.display = 'flex'; if (pending) $('#noVideo').innerHTML = `<div class="ghL" role="img" aria-label="${TR('動画を仕上げています…')}"></div>`;   /* 2026-12-22 文字は横のチャット側だけに出し、こちらは回るおばけにする */
+    else $('#noVideo').textContent = rec.time > 0 && !rec.available ? 'この環境では映像を書き出せませんでした（撮れ高のみ）' : '持ち帰った映像はありません'; }
   RES_CHAT.load(DEMO ? null : CHAT.cur, resultUrls, pending ? 'pending' : '');   // 2026-11-14 同期チャット
-  { const has = resultUrls.length > 0 && !pending; for (const id of ['clipBtn', 'saveBtn', 'shareBtn']) $('#' + id).disabled = !has;
-    $('#xNote').textContent = resultUrls.length || pending ? TR('保存した動画を付けて投稿してください') : TR('結果とゲームのURLが入ります'); }   // 2026-11-15 持ち帰った映像がない時は3つとも押せない
-  $('#clipNew').style.display = SHX.edited() ? 'none' : '';
+  { const has = resultUrls.length > 0 && !pending; $('#clipBtn').disabled = !has; SHARE.pending = !!pending; SHARE.refresh(); }   // 2026-11-15 持ち帰った映像がない時は3つとも押せない
 }
 let resultImg = null;
 // いいね数のカウントアップ（数えている間はアイコンが小さく脈打ち、止まった瞬間にポンと弾む）
@@ -19067,7 +19069,7 @@ async function shareOriginal() {   // これまでの共有（元の動画＋結
 const SHX = {
   ios: /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1),
   edited() { try { return localStorage.getItem('yt_clipped') === '1'; } catch (e) { return false; } },
-  markEdited() { try { localStorage.setItem('yt_clipped', '1'); } catch (e) { } const b = $('#clipNew'); if (b) b.style.display = 'none'; },
+  markEdited() { try { localStorage.setItem('yt_clipped', '1'); } catch (e) { } },   /* 2026-12-22 「おすすめ」の印は、一度編集したあとも出したままにする */
   canFiles(files) { try { return !WINSHARE && !!navigator.share && !!navigator.canShare && navigator.canShare({ files }); } catch (e) { return false; } },
   download(files) { for (const f of files) { try { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); } catch (e) { } } },
   note(html, go, label) {
@@ -19077,7 +19079,7 @@ const SHX = {
   },
   save(files, msg) {
     if (!files || !files.length) return; if (msg) msg.textContent = '';
-    if (this.ios && this.canFiles(files)) { this.note(`${TR('共有の画面で')}<br><b>${TR('『ビデオを保存』')}</b>${TR('を選ぶと写真に入ります')}`, () => { navigator.share({ files }).catch(() => { }); }, TR('保存へ進む')); return; }
+    if (this.ios && this.canFiles(files)) { this.note(`${TR('共有の画面で')}<br><b>${TR(files.every(f => /^image/.test(f.type)) ? '『画像を保存』' : '『ビデオを保存』')}</b>${TR('を選ぶと写真に入ります')}`, () => { navigator.share({ files }).catch(() => { }); }, TR('保存へ進む')); return; }
     this.download(files); if (msg) msg.textContent = TR('保存しました');
   },
   st: { v: true, i: true },
@@ -19115,21 +19117,68 @@ const SHX = {
   },
 };
 $('#clipBtn').addEventListener('click', () => { if (!resultUrls.length) return; SHX.markEdited(); VED.open(); });   // 確認なしで編集画面へ
-$('#saveBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true, mode: 'save' }); });   /* 2026-11-17 動画と結果カードを選んでから保存 */
-/* 2026-12-22 Xで投稿：文章とゲームのURLだけをXの投稿画面へ渡す（動画はWebからは付けられない）。結果画面を閉じないよう必ず別の画面で開く */
-$('#xBtn').addEventListener('click', e => { const t = shareText(), i = t.lastIndexOf('\nhttp'), txt = i < 0 ? t : t.slice(0, i), url = i < 0 ? '' : t.slice(i + 1).split('\n')[0];
-  e.currentTarget.href = 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + (url ? '&url=' + encodeURIComponent(url) : ''); MK.send('share'); });
+/* 2026-12-22 シェアする：押すとまず「動画付きで投稿／結果画面で投稿」を選ぶ窓を出す。
+   ・動画付き・結果画面とも、ファイルと結果文を端末の共有メニューへ渡す（Xを選ぶと付いた状態で投稿画面へ進む形。Webの投稿画面にはファイルを付けられないため）
+   ・共有メニューが使えない環境（PCなど）では、ファイルを書き出してXの投稿画面を開く
+   ・文章とURLだけの投稿は、下の小さい文字から */
+const SHARE = {
+  /* 何をシェアするか。c がなければ今回の結果、あればアーカイブの回（GOD.shareCtx） */
+  c: null, pending: false,
+  IC: { v: '<rect x="3" y="6" width="12.5" height="12" rx="2.5"/><path d="M15.5 10.5 21 7.5v9l-5.5-3z"/>', c: '<rect x="4.5" y="3.5" width="15" height="17" rx="2.5"/><path d="M8 9h8M8 13h8M8 17h5"/>', go: '<path d="M12 15V4M7.5 8 12 3.5 16.5 8M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>', e: '<circle cx="6.5" cy="6.5" r="2.7"/><circle cx="6.5" cy="17.5" r="2.7"/><path d="M8.8 8 20 17M8.8 16 20 7"/>', s: '<path d="M12 4v11M7.5 11 12 15.5 16.5 11M5 19.5h14"/>', t: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>' },
+  svg(k) { return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${this.IC[k]}</svg>`; },
+  total() { return this.c ? this.c.total : undefined; },
+  wait() { return !this.c && this.pending; },
+  has() { return this.c ? this.c.urls.length > 0 : resultUrls.length > 0 && !this.pending; },
+  vids(m) { return this.c ? vidFilesOf(this.c.blobs, m) : videoFiles(m); },
+  img() { return this.c ? this.c.img : resultImg; },
+  async mkImg() { if (this.c) { const c = this.c; if (!c.img) { c.img = await makeResultImage(c.card); if (c.keep) c.keep(c.img); } return c.img; } return resultImg || (resultImg = await makeResultImage()); },
+  link() { const t = shareText(this.total()), i = t.lastIndexOf('\nhttp'), txt = i < 0 ? t : t.slice(0, i), url = i < 0 ? '' : t.slice(i + 1).split('\n')[0]; return 'https://x.com/intent/post?text=' + encodeURIComponent(txt) + (url ? '&url=' + encodeURIComponent(url) : ''); },
+  openX() { const a = document.createElement('a'); a.href = this.link(); a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); },   /* 結果画面を閉じないよう必ず別の画面で開く */
+  menu() { return !WINSHARE && !!navigator.share && !!navigator.canShare; },
+  close() { const el = $('#xsh'); if (el) el.classList.remove('show'); },
+  view(step) {
+    let el = $('#xsh'); if (!el) { el = document.createElement('div'); el.id = 'xsh'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation()); el.addEventListener('click', e => { if (e.target === el) this.close(); }); }
+    this.step = step; const has = this.has(), noV = this.wait() ? '動画を仕上げています…' : '持ち帰った映像はありません';
+    const O = (k, ic, t, sub, cls, off) => `<button type="button" class="xsO${cls}" data-x="${k}"${off ? ' disabled' : ''}>${this.svg(ic)}<span><b>${TR(t)}</b><small>${TR(sub)}</small></span></button>`;
+    const B = { top: ['シェア・保存', O('video', 'v', '動画付きで投稿', has ? '撮れた映像を見せる' : noV, ' pri', !has) + O('card', 'c', '結果画面で投稿', 'いいね数の結果カードを見せる', '') + O('save', 's', '保存だけする', '動画・結果画面を端末に残す', '')],
+      video: ['動画付きで投稿', O('now', 'go', 'このまま投稿', this.menu() ? '次の画面でXなどを選びます' : '動画を書き出してXを開きます', ' pri', !has) + O('edit', 'e', '切り抜き編集してから', '見せたい所だけ切り取る', ' yel', !has)],
+      save: ['保存だけする', O('savev', 'v', '動画を保存', has ? '撮れた映像をそのまま' : noV, '', !has) + O('savec', 'c', '結果画面を保存', 'いいね数の結果カード（画像）', '')] }[step];
+    el.innerHTML = `<div class="xsB"><button class="mX" type="button" aria-label="${TR('閉じる')}">×</button><h3>${TR(B[0])}</h3>${B[1]}<div class="xsM" aria-live="polite"></div>` + (step === 'top'
+      ? `<div class="xsF"><button type="button" class="xsL" data-x="copy">${TR('結果文をコピー')}</button><button type="button" class="xsL" data-x="text">${TR('文章だけXに投稿')}</button></div>` : `<div class="xsF"><button type="button" class="xsL" data-x="back">${TR('もどる')}</button></div>`) + '</div>';
+    el.querySelector('.mX').onclick = () => this.close(); for (const b of el.querySelectorAll('[data-x]')) b.onclick = () => this.act(b.dataset.x); el.classList.add('show');
+  },
+  open(c) { this.c = c || null; this.view('top'); if (!this.img()) this.mkImg().catch(() => { }); },
+  refresh() { const el = $('#xsh'); if (el && el.classList.contains('show') && !this.c) this.view(this.step); },   /* 動画が仕上がったら、開いている窓も押せるようにする */
+  act(k) {
+    const m = $('#xsh .xsM'); m.textContent = '';
+    if (k === 'video' || k === 'save') this.view(k); else if (k === 'back') this.view('top');
+    else if (k === 'edit') { this.close(); SHX.markEdited(); VED.open(this.c ? this.c.src : undefined); }
+    else if (k === 'copy') this.copy(m);
+    else if (k === 'text') { MK.send('share'); this.openX(); this.close(); }
+    else if (k === 'now' || k === 'savev') { const v = this.vids(m); if (!v || !v.length) return; if (k === 'now') this.send(v, m); else SHX.save(v, m); }
+    else if (k === 'card' || k === 'savec') { const im = this.img(); if (!im) { m.textContent = TR('画像を作っています…'); this.mkImg().then(() => { m.textContent = TR('画像ができました。もう一度押してください'); }).catch(() => { m.textContent = TR('画像を作れませんでした'); }); return; }   /* 共有メニューは押した瞬間にしか出せないので、画像がまだの時は先に作る */
+      const f = [new File([im], `yutuber_result_${fileStamp()}.png`, { type: 'image/png' })]; if (k === 'card') this.send(f, m); else SHX.save(f, m); }
+  },
+  async copy(m) {
+    const t = shareText(this.total()); let ok = false;
+    try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
+    if (!ok) try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); ok = document.execCommand('copy'); a.remove(); } catch (e) { }
+    m.textContent = LANG === 'en' && ok ? 'Copied' : TR(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) MK.send('share');
+  },
+  async send(files, m, total) {   /* total：編集画面から来た時の、その回のいいね数 */
+    if (total !== undefined) this.c = Object.assign({ urls: [], blobs: [] }, this.c, { total }); MK.send('share'); const post = copyPost(null, this.total());
+    if (SHX.canFiles(files)) { try { await navigator.share({ files, text: post }); this.close(); return; } catch (e) { if (e && e.name === 'AbortError') return; if (m) m.textContent = TR('うまく開けませんでした。もう一度押してください'); return; } }
+    SHX.download(files); this.openX(); if (m) m.textContent = TR(files[0].type.startsWith('video') ? '動画を書き出しました。Xの投稿画面に入れると動画付きになります' : '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります');
+  },
+};
+$('#shareBtn').addEventListener('click', () => { $('#saveMsg').textContent = ''; SHARE.open(); });
 { const m = $('#saveMsg'); let tm = 0; new MutationObserver(() => { clearTimeout(tm); const t = m.textContent; m.classList.toggle('show', !!t); if (t) tm = setTimeout(() => m.classList.remove('show'), Math.max(2500, t.length * 130)); }).observe(m, { childList: true, characterData: true, subtree: true }); }
-$('#copyBtn').addEventListener('click', async () => { const m = $('#saveMsg'), t = shareText(); m.textContent = ''; let ok = false;
-  try { await navigator.clipboard.writeText(t); ok = true; } catch (e) { }
-  if (!ok) try { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;left:0;top:0;opacity:0;font-size:16px'; document.body.appendChild(a); a.select(); a.setSelectionRange(0, t.length); ok = document.execCommand('copy'); a.remove(); } catch (e) { }
-  m.textContent = LANG === 'en' && ok ? 'Copied' : TR(ok ? 'コピーしました' : 'コピーできませんでした'); if (ok) MK.send('share'); });
-Object.assign(EN, { '次の画面で、Xなどの送り先を選んでください': 'Next, choose where to send it, such as X', 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '保存した動画を付けて投稿してください': 'Attach your saved video to the post', '結果とゲームのURLが入ります': 'Your result and the game link are filled in', 'コピーできませんでした': 'Could not copy' });
-$('#shareBtn').addEventListener('click', () => { const msg = $('#saveMsg'); msg.textContent = ''; SHX.open({ vids: m => videoFiles(m), img: true }); });
+
+Object.assign(EN, { '次の画面で、Xなどの送り先を選んでください': 'Next, choose where to send it, such as X', 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '動画付きで投稿': 'Post with video', '結果画面で投稿': 'Post your result', '撮れた映像を見せる': 'Show your footage', 'いいね数の結果カードを見せる': 'Show your likes on a result card', '文章だけXに投稿': 'Text only on X', 'シェア・保存': 'Share / Save', '保存だけする': 'Just save', '動画・結果画面を端末に残す': 'Keep the video or result on this device', '動画を保存': 'Save video', '撮れた映像をそのまま': 'Your footage as is', '結果画面を保存': 'Save result', 'いいね数の結果カード（画像）': 'Result card with your likes (image)', '『画像を保存』': '“Save Image”', 'このまま投稿': 'Post as is', '次の画面でXなどを選びます': 'Choose X or another app next', '動画を書き出してXを開きます': 'Exports the video and opens X', '切り抜き編集': 'Clip & edit', '切り抜き編集してから': 'Clip & edit first', '見せたい所だけ切り取る': 'Keep just the best part', 'もどる': 'Back', '画像ができました。もう一度押してください': 'Your image is ready. Tap again', '画像を作れませんでした': 'Could not make the image', 'うまく開けませんでした。もう一度押してください': 'Could not open. Please tap again', '動画を書き出しました。Xの投稿画面に入れると動画付きになります': 'Video exported. Add it on the X post screen', '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります': 'Result card exported. Add it on the X post screen', 'コピーできませんでした': 'Could not copy' });
 /* ---------- 結果を画像で保存（いいね数と内訳。SNS用の縦長 1080×1350） ---------- */
 const LIKE_PNG = __A('ea61b0f1d961');
 const loadImg = src => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = src; });
-async function makeResultImage() {
+async function makeResultImage(src) {   /* src：アーカイブの回（なければ今回の結果） */
   const W = 1080, H = 1350, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
   try { await document.fonts.load('800 40px "Shippori Mincho"'); } catch (e) { }
   const sans = '-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif', serif = '"Shippori Mincho","Hiragino Mincho ProN",serif';
@@ -19137,9 +19186,9 @@ async function makeResultImage() {
   for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.035})`; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
   const [logo, like] = await Promise.all([loadImg(TITLE_LOGO).catch(() => null), loadImg(LIKE_PNG).catch(() => null)]);
   if (logo) { const lw = 520, lh = lw * logo.height / logo.width; g.drawImage(logo, (W - lw) / 2, 60, lw, lh); }
-  g.textAlign = 'center'; g.fillStyle = '#cfcac0'; g.font = `600 34px ${serif}`; g.fillText($('#resTitle').textContent, W / 2, 330);
-  g.fillStyle = '#8a867f'; g.font = `28px ${sans}`; g.fillText($('#resMeta').innerText.replace(/\s*\n\s*/g, '　'), W / 2, 378);
-  const total = evidence.reduce((a, e) => a + e.pts, 0);
+  g.textAlign = 'center'; g.fillStyle = '#cfcac0'; g.font = `600 34px ${serif}`; g.fillText(src ? src.title : $('#resTitle').textContent, W / 2, 330);
+  g.fillStyle = '#8a867f'; g.font = `28px ${sans}`; g.fillText((src ? src.meta : $('#resMeta').innerText).replace(/\s*\n\s*/g, '　'), W / 2, 378);
+  const total = src ? src.total : evidence.reduce((a, e) => a + e.pts, 0);
   g.font = `800 150px ${sans}`; const tw = g.measureText(String(total)).width, iw = 150, gap = 34, x0 = (W - (iw + gap + tw)) / 2;
   if (like) g.drawImage(like, x0, 440, iw, iw * like.height / like.width);
   { const tr = likeTier(total);   // 2026-11-14 500白・1000金・2000虹：数字の色・光・周りのキラキラ（結果画面とそろえる）
@@ -19154,12 +19203,12 @@ async function makeResultImage() {
       g.shadowBlur = 0; g.textBaseline = 'alphabetic'; } }
   g.textAlign = 'center'; g.fillStyle = '#9a958c'; g.font = `30px ${sans}`; g.fillText(LANG === 'en' ? 'L I K E S' : 'い い ね', W / 2, 640);
   // 内訳
-  const evs = evidence.slice().sort((a, b) => a.t - b.t); const maxRows = 10, rows = evs.slice(0, maxRows); let y = 720;
+  const evs = (src ? src.ev : evidence).slice().sort((a, b) => a.t - b.t); const maxRows = 10, rows = evs.slice(0, maxRows); let y = 720;
   g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 2; g.beginPath(); g.moveTo(90, y - 50); g.lineTo(W - 90, y - 50); g.stroke();
   if (!rows.length) { g.fillStyle = '#8a867f'; g.font = `30px ${sans}`; g.fillText(TR('撮れ高なし。次は仕込みをするべき？'), W / 2, y + 30); }
   for (const e of rows) {
     g.textAlign = 'left'; g.fillStyle = '#ffd60a'; g.font = `700 28px ${sans}`; g.fillText(fmt(e.t), 90, y);
-    { const r = rankOf(e); g.textAlign = 'center'; if (r === 'SS') { const gr = g.createLinearGradient(208, 0, 256, 0); ['#ff6b8b', '#ffb35c', '#ffe66b', '#7dffa8', '#6bd8ff', '#9a8bff', '#ff7ae0'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else if (r === 'PH') { g.fillStyle = '#000'; g.fillRect(196, y - 46, 72, 58); g.strokeStyle = '#c9a23c'; g.lineWidth = 2; g.strokeRect(196, y - 46, 72, 58); const gr = g.createLinearGradient(200, 0, 264, 0); ['#a8801f', '#f7dc85', '#fff4c8', '#d9aa3e'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else g.fillStyle = RANK_COL[r]; g.font = `700 13px ${sans}`; g.fillText(LANG === 'en' ? 'RARE' : 'レア', 232, y - 25); g.font = `italic 800 ${r === 'PH' && LANG === 'en' ? 17 : 30}px ${sans}`; g.fillText(rkTxt(r), 232, y + 2); g.textAlign = 'left'; }
+    { const r = e._r || rankOf(e); g.textAlign = 'center'; if (r === 'SS') { const gr = g.createLinearGradient(208, 0, 256, 0); ['#ff6b8b', '#ffb35c', '#ffe66b', '#7dffa8', '#6bd8ff', '#9a8bff', '#ff7ae0'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else if (r === 'PH') { g.fillStyle = '#000'; g.fillRect(196, y - 46, 72, 58); g.strokeStyle = '#c9a23c'; g.lineWidth = 2; g.strokeRect(196, y - 46, 72, 58); const gr = g.createLinearGradient(200, 0, 264, 0); ['#a8801f', '#f7dc85', '#fff4c8', '#d9aa3e'].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); g.fillStyle = gr; } else g.fillStyle = RANK_COL[r]; g.font = `700 13px ${sans}`; g.fillText(LANG === 'en' ? 'RARE' : 'レア', 232, y - 25); g.font = `italic 800 ${r === 'PH' && LANG === 'en' ? 17 : 30}px ${sans}`; g.fillText(rkTxt(r), 232, y + 2); g.textAlign = 'left'; }
     g.fillStyle = '#e9e4da'; g.font = `30px ${sans}`; let lb = TR(e.label); while (g.measureText(lb).width > 580 && lb.length > 4) lb = lb.slice(0, -2) + '…'; g.fillText(lb, 280, y);
     g.textAlign = 'right'; g.font = `700 30px ${sans}`; g.fillText(String(e.pts), W - 90, y);
     if (like) g.drawImage(like, W - 90 - g.measureText(String(e.pts)).width - 42, y - 26, 32, 32 * like.height / like.width);
@@ -20902,7 +20951,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.82';
+const VERSION = '1.0.83';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -21007,12 +21056,13 @@ const GOD = {
   urls: [], seg: 0,
   build() {
     if (this.el) return; const el = document.createElement('div'); el.id = 'godView';
-    el.innerHTML = `<div class="gvBox"><div class="gvHead"><div><div class="gvT" id="gvT"></div><div class="gvSub" id="gvSub"></div></div><button id="gvClose">閉じる</button></div><div id="gvNoVid"></div><div id="gvRow"><div id="gvWrap"><video id="gvVid" playsinline controls preload="auto"></video></div><div id="gvChat"></div></div><div id="gvShareRow"><button id="gvShare" type="button">${TR('動画と結果をシェア')}</button><div id="gvMsg"></div><button id="gvDel" type="button">${TR('この動画を消す')}</button></div><div id="gvList"></div></div>`;
-    document.body.appendChild(el); this.el = el; el.querySelector('.gvBox').appendChild(el.querySelector('#gvShareRow'));   /* 2026-11-17 シェア・消すは一番下へ */
+    el.innerHTML = `<div class="gvBox"><div class="gvHead"><div><div class="gvT" id="gvT"></div><div class="gvSub" id="gvSub"></div></div><button id="gvClose">閉じる</button></div><div id="gvNoVid"></div><div id="gvRow"><div id="gvWrap"><video id="gvVid" playsinline controls preload="auto"></video></div><div id="gvChat"></div></div><div id="gvShareRow"><button id="gvClip" type="button"><em>${TR('おすすめ')}</em>${TR('切り抜き編集')}</button><button id="gvShare" type="button">${TR('シェア・保存')}</button></div><div id="gvList"></div><div id="gvDelRow"><div id="gvMsg"></div><button id="gvDel" type="button">${TR('この動画を消す')}</button></div></div>`;
+    document.body.appendChild(el); this.el = el;   /* 2026-12-22 結果画面と同じ「切り抜き編集／シェア・保存」を動画のすぐ下に。消すだけ一番下 */
     for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation());
     el.querySelector('#gvClose').addEventListener('click', () => this.close());
     el.querySelector('#gvDel').addEventListener('click', e => { e.stopPropagation(); const i = this.i; POPINFO.show(TR('この回の動画を消しますか？'), TR('内訳は残ります。'), [[TR('やめる'), null], [TR('消す'), async () => { await ACH.delVid(i); this.open(i); }, true]]); });   // 2026-11-15 1本ずつ消す
-    el.querySelector('#gvShare').addEventListener('click', e => { e.stopPropagation(); if (this.urls.length) VED.ask(this.shareSrc()); });
+    el.querySelector('#gvShare').addEventListener('click', e => { e.stopPropagation(); try { $('#gvVid').pause(); } catch (er) { } SHARE.open(this.shareCtx()); });
+    el.querySelector('#gvClip').addEventListener('click', e => { e.stopPropagation(); if (this.urls.length) VED.open(this.shareSrc()); });
     this.chat = new ChatView(el.querySelector('#gvChat'), el.querySelector('#gvVid'), () => this.seg);
     el.querySelector('#gvVid').addEventListener('ended', () => { if (this.seg < this.urls.length - 1) { const v = $('#gvVid'); v.src = this.urls[++this.seg]; v.play().catch(() => { }); } });
   },
@@ -21020,7 +21070,7 @@ const GOD = {
     this.build(); const b = ACH.load().best[i]; if (!b) return; const L = n => Number(n).toLocaleString('ja-JP');
     $('#gvT').innerHTML = `<b>${i + 1}${TR('位')}</b>${TR('歴代の神回')}`; if (i < 3 && b.v) { const row = document.createElement('div'); row.className = 'gvTtl'; row.innerHTML = '<div class="gvTt"><span></span></div><button type="button"></button>'; const sp = row.querySelector('span'), bt = row.querySelector('button'); bt.textContent = TR('タイトルを編集');   // 2026-11-14 編集は動画を開いてから
       $('#gvT').appendChild(row); VTITLE.show(sp, b.id); bt.addEventListener('click', e => { e.stopPropagation(); VTITLE.edit(b.id, () => { VTITLE.show(sp, b.id); const li = document.querySelector(`.achList li[data-i="${i}"] .atl span`); if (li) VTITLE.show(li, b.id); }); }); } $('#gvSub').innerHTML = `<i class="like"></i>${L(b.n)}　${b.d}`;
-    const v = $('#gvVid'), nv = $('#gvNoVid'); this.clear(); this.i = i; this.cd = null; this.blobs = null; $('#gvRow').classList.add('none'); $('#gvShareRow').classList.add('none'); $('#gvMsg').textContent = ''; nv.style.display = 'block';
+    const v = $('#gvVid'), nv = $('#gvNoVid'); this.clear(); this.i = i; this.cd = null; this.blobs = null; $('#gvRow').classList.add('none'); $('#gvDelRow').classList.add('none'); $('#gvClip').disabled = true; this.cimg = null; $('#gvMsg').textContent = ''; nv.style.display = 'block';
     nv.textContent = i < 3 ? TR(b.v ? '動画を読み込んでいます…' : i >= GKEEP.get() ? '動画は残さない設定です（設定で変えられます）' : 'この回の動画は残っていません') : TR('収録動画は上位3位までです');
     const list = $('#gvList'); list.innerHTML = '';
     if (!b.ev || !b.ev.length) list.innerHTML = `<div class="achNone">${TR(b.ev ? '撮れ高なし。次は仕込みをするべき？' : 'この回の内訳は記録されていません')}</div>`;
@@ -21031,7 +21081,7 @@ const GOD = {
     }
     this.el.classList.add('show');
     if (i < 3 && b.v) {
-      try { const blobs = await VDB.get(b.id); if (blobs && blobs.length) { this.blobs = blobs; if (MP4FIX.need(blobs)) MP4FIX.get(blobs); this.urls = blobs.map(x => URL.createObjectURL(x)); this.seg = 0; v.src = this.urls[0]; $('#gvRow').classList.remove('none'); $('#gvShareRow').classList.remove('none'); nv.style.display = 'none'; } else nv.textContent = TR('この回の動画は残っていません'); }
+      try { const blobs = await VDB.get(b.id); if (blobs && blobs.length) { this.blobs = blobs; if (MP4FIX.need(blobs)) MP4FIX.get(blobs); this.urls = blobs.map(x => URL.createObjectURL(x)); this.seg = 0; v.src = this.urls[0]; $('#gvRow').classList.remove('none'); $('#gvDelRow').classList.remove('none'); $('#gvClip').disabled = false; nv.style.display = 'none'; } else nv.textContent = TR('この回の動画は残っていません'); }
       catch (e) { nv.textContent = TR('この回の動画は残っていません'); }
     }
     this.side = null; if (this.urls.length) try { const g = await VDB.get(b.id + ':game'), m = await VDB.get(b.id + ':mic'); if (g && g.length === this.blobs.length) this.side = { game: g, mic: m && m.length === g.length ? m : null }; } catch (e) { }   // 2026-11-14 個別の音量用
@@ -21046,6 +21096,10 @@ const GOD = {
     const b = ACH.load().best[this.i], cd = this.cd, ev = (b && b.ev) || [];
     return { urls: this.urls, side: this.side || null, player: $('#gvVid'), view: this.chat, cd, ec: false, marks: ev.map(([label, pts, r, t]) => ({ t: t || 0, label })), total: b ? b.n : 0,
       card: { lost: !!(cd && cd.end && cd.end.lost), total: b ? b.n : 0, top: ev.slice().map(([label, pts, r]) => ({ label, pts, _r: r || 'D' })) }, orig: () => this.shareOrig() };
+  },
+  shareCtx() {   /* シェアの窓に渡す、この回の中身（動画が残っていない回でも、結果画面だけは出せる） */
+    const i0 = this.i, b = ACH.load().best[i0], src = this.shareSrc();
+    return { urls: this.urls, blobs: this.blobs || [], total: src.total, src, img: this.cimg || null, keep: im => { if (this.i === i0) this.cimg = im; }, card: { title: `${this.i + 1}${TR('位')} ${TR('歴代の神回')}`, meta: b ? String(b.d || '') : '', total: src.total, ev: ((b && b.ev) || []).map(([label, pts, r, t]) => ({ label, pts, _r: r || 'D', t: t || 0 })) } };
   },
   async shareOrig() {
     const b = ACH.load().best[this.i], msg = $('#gvMsg'); msg.textContent = ''; if (!this.blobs || !this.blobs.length) return; const post = copyPost(msg, b ? b.n : 0);
@@ -22254,7 +22308,7 @@ const VED = {
     $('#veExP').textContent = ''; $('#veExBtns').innerHTML = ''; const msg = $('#veExMsg'); msg.textContent = '';
     const mk = (t, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); fn(); }; $('#veExBtns').appendChild(b); return b; };
     // 2026-11-15 作り終わったら、選んだ方（保存／シェア）を大きく。もう一方も押せる（共有の画面は、押した瞬間でないと出せない決まり）
-    const doSave = () => SHX.save([f], msg), doShare = () => SHX.open({ vids: () => [f], total: this.src.total, img: this.src.view === RES_CHAT });
+    const doSave = () => SHX.save([f], msg), doShare = () => SHARE.send([f], msg, this.src.total);   /* 2026-12-22 編集のあとは、そのまま共有メニューへ */
     mk(vt('back'), 'sec', () => el.classList.remove('exp'));
     if (this.after === 'save') { mk(vt('shareNow'), 'sec', doShare); mk(vt('saveNow'), '', doSave); }
     else { mk(vt('saveNow'), 'sec', doSave); mk(vt('shareNow'), '', doShare); }
