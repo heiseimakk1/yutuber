@@ -105,7 +105,8 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 #topL{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 12px);display:flex;gap:8px}
 .chip{font-size:12px;font-weight:600;padding:7px 11px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff}
 .chip.on{background:rgba(255,214,10,.2);border-color:#ffd60a;color:#ffd60a}
-#battery{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 24px);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-shadow:0 1px 2px #000}
+/* 2026-12-22 本人の指示：右上は 電池 → 設定・持ち物・カメラ切替 の順に縦に並べる。正面ボタンは左上、残容量はいつも真ん中 */
+#battery{position:absolute;right:calc(var(--sar) + 14px);top:calc(var(--sat) + 13px);display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;text-shadow:0 1px 2px #000}
 #batIcon{display:block;box-sizing:border-box;width:26px;height:13px;border:1.6px solid #fff;border-radius:3.5px;position:relative;padding:1.5px}
 #batIcon::after{content:"";position:absolute;right:-4.5px;top:3px;width:2.5px;height:5px;background:#fff;border-radius:0 1.5px 1.5px 0}
 #batFill{display:block;height:100%;background:#fff;border-radius:1.5px;width:100%;transition:width .4s,background .3s}
@@ -113,7 +114,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 #battery.low{color:#ff3b30}
 #battery.mid #batFill{background:#ffd60a}
 #battery.mid{color:#ffd60a}
-#camBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 108px);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;padding:0}
+#camBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 135px);width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25);display:flex;align-items:center;justify-content:center;padding:0}
 #camBtn.on{background:rgba(255,204,0,.35);border-color:#ffcc00}
 #rec{position:absolute;left:50%;top:calc(var(--sat) + 12px);transform:translateX(-50%);display:none;align-items:center;gap:7px;background:rgba(0,0,0,.35);padding:5px 12px;border-radius:7px;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 #rec.on{display:flex}
@@ -282,7 +283,7 @@ html.curHide,html.curHide *{cursor:none!important}
 .sw::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
 .opt.on .sw{background:#34c759}.opt.on .sw::after{left:23px}
 .gearBtn{display:flex;align-items:center;gap:6px;height:38px;min-width:38px;justify-content:center;padding:0 8px;border-radius:19px;background:rgba(0,0,0,.45);border:1.5px solid rgba(255,255,255,.55);color:#fff;font-size:13px}
-#gearBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 12px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0}
+#gearBtn{position:absolute;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 39px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0}
 #startGear{position:absolute;right:14px;left:auto;top:calc(var(--sat) + 14px);padding:0 12px 0 9px;z-index:2}
 #start{padding-top:calc(var(--sat) + 66px);justify-content:flex-start;background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 18%,rgba(0,0,0,.3) 34%,rgba(0,0,0,.55) 52%,rgba(0,0,0,.72) 100%);text-shadow:0 1px 3px #000,0 0 10px rgba(0,0,0,.85)}
 #start .opts,#start .howto{padding:10px 14px;background:rgba(5,5,6,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:14px}        
@@ -339,9 +340,8 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #inv .setBox{margin:auto}
 .opt input.rng{width:100%;padding:0;border:none;background:none}
 #invTitle{font-family:"Shippori Mincho",serif;font-size:22px;letter-spacing:.2em}
-#invBtn{position:absolute;left:auto;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 60px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25)}
-#centerBtn{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 49px);min-height:44px;min-width:44px;padding:0 10px;font-size:12px;margin:0;display:flex;align-items:center}
-#hud.gy #cap{transform:translateX(calc(-50% - 28px))}    
+#invBtn{position:absolute;left:auto;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 87px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25)}
+#centerBtn{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 10px);min-height:36px;min-width:48px;justify-content:center;border-radius:18px;padding:0 10px;font-size:12px;margin:0;display:flex;align-items:center}
 #invCnt{position:absolute;right:-4px;top:-4px;min-width:16px;height:16px;border-radius:8px;background:#ffd60a;color:#111;font-size:10px;line-height:16px;text-align:center;display:none}
 #invCnt.on{display:block}
 #inv{position:fixed;inset:0;z-index:40;display:none;background:rgba(4,4,6,.86);padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);overflow-y:auto}
@@ -12435,6 +12435,8 @@ F2.updStairFace = function (dt) {
   }
 };
 
+/* 2026-12-22 本人の指示：個室をノックしたあと振り向いた時、叫び声だけでなく、びっくり音（提供素材 jump_b）も鳴らす。顔が消える頃から小さくして止める */
+function toiletSting() { const r = jumpSting('jump_b', 1); if (r && A.ctx) { const n = A.ctx.currentTime, G = r.g.gain, v = G.value; G.setValueAtTime(v, n + 1.5); G.linearRampToValueAtTime(0.0001, n + 2.8); r.s.stop(n + 2.85); } return r; }
 /* 3. クマを見た後に振り向くと、徘徊女性が間近に */
 F2.updTeddyScare = function (dt) {
   if (world.mannRun && !WD.borrowed) return;
@@ -12457,7 +12459,7 @@ F2.updTeddyScare = function (dt) {
     if (!NOSG && (S.zone || 'C') === 'T' && !(typeof FEAR !== 'undefined' && FEAR.lo()) && f.dot(to) < -0.35 && turn > 0.6 && SG.ready && !WD.borrowed && CH.state === 'off' && !CAP.on && !world.selfie && S.chair !== 'run') {
       S.scare = 'face'; S.st = 0; F2.busy = true; WD.borrow(); sgPlay('Scare_MouthOpen', 0); sgSetOpacity(1); SG.root.scale.setScalar(1.15); sgEmissive(0x3a2424);
       S.poses = [[0.2, -0.12, 0.35], [-0.22, 0.1, -0.5], [0.05, 0.18, 0.8]];   /* 2026-11-13 顔がこちらを向いたまま（首の傾きだけ大きく）。顔として分かるように */ S.pi = 0; S.pt = 0;
-      this.placeSG(0.62); world.maxUsed = true; SND.hit(); wdScreamLong(0.05); world.vhs = 1; U.tear.value = 0.5;
+      this.placeSG(0.62); world.maxUsed = true; SND.hit(); toiletSting(); wdScreamLong(0.05); world.vhs = 1; U.tear.value = 0.5;
       S.yaw0 = player.yaw; S.tdir = Math.sign(Math.atan2(Math.sin(player.yaw - (S.prevYaw ?? player.yaw)), Math.cos(player.yaw - (S.prevYaw ?? player.yaw)))) || 1;
     }
   } else if (S.scare === 'face') {
@@ -12632,19 +12634,9 @@ F2.updMusic = function (dt) {
   const pc = this.pianoP; const d = camera.position.distanceTo(pc);
   // 8. 入室前、廊下から単音がぽつぽつ。本体が見えた瞬間にフェードアウト
   if (S.piano === 'wait' && this.plan.piano) {
-    if (player.lv === 1 && d < 16 && f2free() && hasSfx('clair')) { const r = playSfx('clair', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.6, roll: 0.9, lowpass: 3200, offset: rnd(0, 30) }); if (r) { r.s.loop = true; this.pn = r; S.piano = 'play'; S.pk = 0; S.hic = 1; F2.clairHeard = true; } }   // 音楽室のグランドピアノから「月の光」
+    if (player.lv === 1 && d < 16 && f2free() && hasSfx('clair')) { const r = playSfx('clair', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.6, roll: 0.9, lowpass: 3200, offset: rnd(0, 30) }); if (r) { r.s.loop = true; this.pn = r; S.piano = 'play'; F2.clairHeard = true; } }   // 音楽室のグランドピアノから「月の光」
   } else if (S.piano === 'play') {
     if (player.lv !== 1 || d > 20) { this.stopPiano(false); S.piano = 'wait'; return; }
-    /* 2026-12-22 本人：近づくほど、テンポと音程が気持ち悪くくずれていく。
-       今いる距離だけで決める（約15mではふつう → 約8mでいちばんくずれる）ので、いつ・どの速さで近づいても自然につながる。離れると元に戻る。
-       古いテープが伸びたように、遅く・低くなり、ゆらゆら揺れて、ときどき一瞬つっかえる */
-    if (this.pn && this.pn.s && A.ctx) { const k = clamp((15.5 - d) / 7.5, 0, 1), e = k * k * (3 - 2 * k), t = world.t, n = A.ctx.currentTime;
-      S.pk = (S.pk || 0) + (e - (S.pk || 0)) * Math.min(1, dt * 1.5);   // 急に変わらないよう、なめらかに追いかける
-      const K = S.pk, wob = 0.05 * Math.sin(t * 1.3) + 0.03 * Math.sin(t * 3.1 + 1.7);
-      if ((S.hic = (S.hic || 0) - dt) <= 0) S.hic = K > 0.35 && Math.random() < 0.35 ? -rnd(0.12, 0.3) : rnd(0.8, 2.2);   // ときどき一瞬つっかえる
-      const hic = S.hic < 0 ? 0.55 : 1;
-      this.pn.s.playbackRate.setTargetAtTime(Math.max(0.35, (1 - 0.3 * K + wob * K) * (1 - (1 - hic) * K)), n, 0.08);
-      if (this.pn.s.detune) this.pn.s.detune.setTargetAtTime(-90 * K + 55 * K * Math.sin(t * 0.7 + 0.4), n, 0.15); }
     const slit = glassPanes.concat(this.slitGlass ? [this.slitGlass] : []);
     if (seen(pc.clone().setY(Y2 + 1.0), { maxD: 13, ignore: slit })) award('f2piano', '誰もいない部屋で鳴るピアノ', 70);   // 2026-11-13 鳴っている間に映したら
     if (f2vis(pc.clone().setY(Y2 + 0.95), 12, slit, 0.85)) { this.stopPiano(false); S.piano = 'silent'; S.pt = 0; S.pwait = 2 + f2rng('piano')() * 2; hush(S.pwait + 1.2, 0.15); }
@@ -21091,7 +21083,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.92';
+const VERSION = '1.0.93';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
