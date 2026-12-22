@@ -707,6 +707,15 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #veMicRow.dim{opacity:.4}#veMicRow.dim input{pointer-events:none}#veNoMic,#veVolNote,#veLeak{margin:-6px 0 6px}#veNoMic:empty,#veVolNote:empty,#veLeak:empty,#veWarn:empty{display:none}#veVolH{min-height:36px}#veVolH b{font-size:13px;color:#b4afa6;font-weight:600}#veVr{padding:6px 0}
 #veInfo{font-size:12px;color:#b4afa6;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#veWarn{font-size:12px;line-height:1.5;color:#ffb340;margin-top:2px}#veExK{white-space:pre-line}
 .veFoot{flex:none;padding:8px 16px 12px;display:flex;gap:8px}#veGoSave{flex:1;min-height:52px;border:1px solid #4a4740;border-radius:12px;background:#1c1c1f;color:#fff;font:700 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#veGo{flex:1.4;width:100%;min-height:52px;border:none;border-radius:12px;background:#e0362f;color:#fff;font:700 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}
+/* 2026-12-23 切り抜き編集の配置：動画は左、右に主な切り替え。動画の高さは画面の約4割までにして、下の設定（スワイプで見る所）を広くする。トリミングのバーの上の余白も詰める */
+#vedit .veHead{height:40px}
+#vedit .veStage{flex:0 0 auto;height:clamp(190px,calc(var(--vh, 1vh) * 40),430px);min-height:0;display:flex;align-items:stretch;justify-content:flex-start;gap:12px;padding:0 14px}
+#veVid{position:relative;flex:0 1 auto;max-width:58%;height:100%;display:flex;align-items:center;justify-content:center}
+#vedit #veCv{height:100%;width:auto;max-width:100%}
+#veSide{flex:1 1 0;min-width:0;display:flex;flex-direction:column;justify-content:flex-start;overflow-y:auto;padding-top:2px}
+#veSide .veRowO{min-height:40px;font-size:13px;gap:8px}#veSide .veRowO span{min-width:0;line-height:1.35}#veSide .veNote{font-size:11px;line-height:1.5;margin:-4px 0 8px}
+#vedit .veTL{padding:4px 20px 0}#vedit #veMarks{height:20px}#vedit #veMarks:empty{height:4px}#vedit #veMkL{margin-top:3px;min-height:16px;line-height:16px}
+#vedit .veOpts{flex:1 1 auto;max-height:none;min-height:0;margin-top:4px!important}
 #veList{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;background:#0b0b0c;padding-top:var(--sat,0px)}#vedit.list #veList{display:flex}
 .veLH{display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;flex:none;border-bottom:1px solid #222;font-size:15px}
 #veListDone{min-width:72px;height:38px;border-radius:10px;border:none;background:#e9e4da;color:#111;font:700 14px system-ui,sans-serif;cursor:pointer}
@@ -1226,7 +1235,10 @@ body>.heroSp{position:fixed;z-index:70}
 <div id="shAsk" role="dialog" aria-modal="true" aria-labelledby="shAskT"><div class="shBox"><button id="shAskX" class="mX" type="button">×</button><div id="shAskT"></div><p id="shAskS"></p><div class="shBtns"><button id="shAskNo" type="button"></button><button id="shAskYes" type="button"></button></div></div></div>
 <div id="vedit" role="dialog" aria-modal="true">
   <div class="veHead"><button id="veBack" type="button"></button><b id="veTitle"></b><span></span></div>
-  <div class="veStage"><canvas id="veCv" width="2" height="2"></canvas><button id="vePlay" type="button"></button><div id="veMsg"></div></div>
+  <!-- 2026-12-23 本人：動画を左に寄せ、右に「コメントを重ねる」「結果カード」の切り替えをまとめる（Xの中など縦が短い画面で、下の設定が見えなくなっていたため） -->
+  <div class="veStage"><div id="veVid"><canvas id="veCv" width="2" height="2"></canvas><button id="vePlay" type="button"></button><div id="veMsg"></div></div>
+    <div id="veSide"><div class="veRowO"><span id="veLcm"></span><button id="veCm" class="tg" type="button" role="switch"></button></div><div id="veNoSync" class="veNote"></div>
+      <div class="veRowO"><span id="veLcard"></span><button id="veCard" class="tg" type="button" role="switch"></button></div><div id="veCardNote" class="veNote"></div></div></div>
   <div class="veTL"><div id="veMarks"></div><div id="veTrack"><div id="veSel"></div><div id="vePh"></div><div id="veHA" class="veH"></div><div id="veHB" class="veH"></div></div>
     <div id="veMkL"></div><div class="veTimes"><span><i id="veLst"></i><b id="veSt"></b></span><span><i id="veLend"></i><b id="veEn"></b></span><span><i id="veLlen"></i><b id="veLn"></b></span></div><div id="veInfo"></div><div id="veWarn"></div></div>
   <div class="veOpts">
@@ -1240,8 +1252,6 @@ body>.heroSp{position:fixed;z-index:70}
       <div class="veRowO" id="veVaRow"><span id="veLall"></span><input id="veVa" class="veVR" type="range" min="0" max="100" step="1" value="100"><b id="veVaV" class="veVV"></b></div>
       <div id="veVolNote" class="veNote"></div>
     </div>
-    <div class="veRowO"><span id="veLcm"></span><button id="veCm" class="tg" type="button" role="switch"></button></div>
-    <div id="veNoSync" class="veNote"></div>
     <div id="veCmOpts">
       <div class="veRowO"><span id="veLpos"></span><div class="seg"><button id="vePosT" type="button"></button><button id="vePosB" type="button"></button></div></div>
       <div class="veRowO"><span id="veLflow"></span><div class="seg"><button id="veFlH" type="button"></button><button id="veFlV" type="button"></button></div></div>
@@ -1249,8 +1259,6 @@ body>.heroSp{position:fixed;z-index:70}
       <div class="veRowO"><span id="veLsize"></span><div class="seg"><button id="veSzS" type="button"></button><button id="veSzM" type="button"></button><button id="veSzL" type="button"></button></div></div>
       <div class="veRowO"><button id="vePick" class="link" type="button"></button><span id="veHid" class="veNote"></span></div>
     </div>
-    <div class="veRowO"><span id="veLcard"></span><button id="veCard" class="tg" type="button" role="switch"></button></div>
-    <div id="veCardNote" class="veNote"></div>
     <div class="veRowO" id="veThumbRow"><span id="veLthumb">サムネイル<small style="display:block;font-size:11px;color:#8a867f">結果カードの背景にうっすら</small></span><div class="seg" id="veThumb"><button data-t="rec" type="button">おすすめ</button><button data-t="now" type="button">いまの場面</button><button data-t="off" type="button">なし</button></div></div>
   </div>
   <div class="veFoot"><button id="veGoSave" class="sec" type="button"></button><button id="veGo" type="button"></button></div>
@@ -5814,16 +5822,23 @@ const RHIDE = { list: [], at: -1, box: new THREE.Box3(), room: new THREE.Box3(ne
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); this.box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (!this.box.intersectsBox(this.room) && !this.box.intersectsBox(this.hall)) this.list.push(o); }); },
   on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1) o.layers.mask = 1 << 8; },
   off() { for (const o of this.list) if (o.layers.mask === 1 << 8) o.layers.mask = 1; } };
+/* 2026-12-23 本人：玄関のガラスに映る自分もブルブルしていた（トイレの鏡と同じ原因：歩いている間も1コマおきにしか描き直していなかった）。
+   鏡と同じく、歩いている・向きを変えている間は毎コマ描き直す。その代わり、ガラスを描く間だけ、ガラスから遠い物（玄関から離れた廊下の奥・2階）を描かない。暗くてほとんど映らない所なので見た目は同じ */
+const GHIDE = { list: [], at: -1, box: new THREE.Box3(), near: new THREE.Box3(new THREE.Vector3(-9, -0.5, doorZ - 12), new THREE.Vector3(9, 3.4, doorZ + 1.5)),
+  scan() { this.at = performance.now(); this.list.length = 0; for (const G of [F1G, F2G]) G.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 || !o.geometry || !o.geometry.attributes.position) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); this.box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (!this.box.intersectsBox(this.near)) this.list.push(o); }); },
+  on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1) o.layers.mask = 1 << 8; },
+  off() { for (const o of this.list) if (o.layers.mask === 1 << 8) o.layers.mask = 1; } };
 function wrapReflector(r, extra) {
   const orig = r.onBeforeRender;
   const thr = !r._thr; r._thr = true;   /* 間引きと切り抜きは一番内側の1か所だけ（このつつみは2回かかるので、重なると全く描かれなくなる） */
   const L = { cam: null, n: 0, p: new THREE.Vector3(), q: new THREE.Quaternion() }, p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
   r.onBeforeRender = function (...a) {
     if (thr) { const cam = a[2]; cam.matrixWorld.decompose(p, q, s); L.n++;
-      const still = r !== mirror || L.cam === cam && p.distanceToSquared(L.p) < 1e-6 && Math.abs(q.dot(L.q)) > 0.99999;   /* 1mm・約0.5度まで。玄関のガラスは暗くてほとんど映らず、校舎の奥まで描くことになって重いので、歩いていても1コマおきのまま */
+      const still = (r !== mirror && r !== doorGlass) || L.cam === cam && p.distanceToSquared(L.p) < 1e-6 && Math.abs(q.dot(L.q)) > 0.99999;   /* 1mm・約0.5度まで。玄関のガラスは暗くてほとんど映らず、校舎の奥まで描くことになって重いので、歩いていても1コマおきのまま */
       if (still && L.n < (this.getWorldPosition(_v).distanceTo(p) > 7 ? 3 : 2)) return;
       L.cam = cam; L.n = 0; L.p.copy(p); L.q.copy(q); a[2] = RCROP.make(this, cam); }
-    const v = avatar.root.visible; avatar.root.visible = !world.dark; const ex = extra && extra(true), hide = thr && r === mirror; if (hide) RHIDE.on(); try { orig.apply(this, a); } finally { if (hide) RHIDE.off(); } avatar.root.visible = v; extra && extra(false, ex); };
+    const v = avatar.root.visible; avatar.root.visible = !world.dark; const ex = extra && extra(true), hide = thr && r === mirror, gh = thr && r === doorGlass; if (hide) RHIDE.on(); if (gh) GHIDE.on(); try { orig.apply(this, a); } finally { if (hide) RHIDE.off(); if (gh) GHIDE.off(); } avatar.root.visible = v; extra && extra(false, ex); };
 }
 wrapReflector(mirror); wrapReflector(doorGlass);
 
@@ -19030,7 +19045,7 @@ function showResult(blobs) {
     d.innerHTML = `<span class="t">${fmt(e.t)}</span><span class="n">${e.both ? `<small style="color:#ffd54f;font-weight:700;margin-right:3px">${TR('スマホ＋定点 ×2')}</small>` : e.cam === 'fix' ? `<small style="color:#ff8a80;font-weight:700;margin-right:3px">${TR('定点')}</small>` : ''}${tjw(e.label)}</span><span class="p"><i class="like"></i>${e.pts}</span><span class="rk${r === 'PH' ? ' ph' : r === 'SS' ? ' ss' : r === 'S' ? ' s' : ''}"><small>レア</small><b>${rkTxt(r)}</b>${r === 'SS' ? '<i class="spk s1"></i><i class="spk s2"></i><i class="spk s3"></i>' : r === 'S' ? '<i class="spk s1"></i><i class="spk s2"></i>' : ''}</span>${fresh.has(COL.base(e.label)) ? '<span class="newTag">NEW</span>' : ''}`;
     d.addEventListener('click', () => seekTo(e.t)); list.appendChild(d); RANK_IO && RANK_IO.observe(d); }
   attachVideo(blobs || [], !blobs);
-  $('#saveMsg').textContent = ''; $('#result').classList.add('show'); RESFIT.run(); requestAnimationFrame(() => RESFIT.run()); $('#result').scrollTop = 0;
+  $('#saveMsg').textContent = ''; $('#result').classList.add('show'); RESFIT.run(); requestAnimationFrame(() => RESFIT.run()); [250, 700, 1500, 3000].forEach(ms => setTimeout(() => RESFIT.run(), ms));   /* 2026-12-23 Xの中では、下の帯が動き終わっても大きさの変化が届かないことがあり、動画が小さいままだった。少しの間、測り直す */ $('#result').scrollTop = 0;
   RBGM.start(); likeCount(total);
   resultImg = null; setTimeout(() => makeResultImage().then(b => { resultImg = b; }).catch(() => { }), 1200);   // 共有ボタンを押した瞬間に渡せるよう、先に作っておく
 }
@@ -21083,7 +21098,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.94';
+const VERSION = '1.0.95';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
@@ -22169,7 +22184,7 @@ const VED = {
       this.marks.sort((p, q) => p.g - q.g);
     }
     this.hasCm = !!(cd && cd.items && VW.map && VW.data === cd);
-    this.set = { cm: this.hasCm, pos: 'top', op: 0.7, size: 'm', card: true, flow: (() => { try { return localStorage.getItem('yt_ve_flow') === 'v' ? 'v' : 'h'; } catch (e) { return 'h'; } })() }; this.hidden = new Set((src.cd && src.cd.ban) || []);   /* 2026-11-15 チャット欄でBANしたコメントは非表示から */ this.layKey = '';
+    this.set = { cm: this.hasCm, pos: 'top', op: 0.7, size: 'm', card: false, flow: (() => { try { return localStorage.getItem('yt_ve_flow') === 'v' ? 'v' : 'h'; } catch (e) { return 'h'; } })() }; this.hidden = new Set((src.cd && src.cd.ban) || []);   /* 2026-11-15 チャット欄でBANしたコメントは非表示から */ this.layKey = '';
     this.vset = { m: 1, g: 1, a: 1 }; if (this.vg) this.vg.gain.value = this.split ? 0 : 1; this.applyVol();   // 音量は開いている間ずっと保持（範囲・コメントを変えても）
     // 結果カード（今回のプレイ全体の結果。切り出しに合わせた再計算はしない）
     this.cardD = { lost: src.card.lost, total: src.card.total, top: src.card.top, imgs: {}, noise: Array.from({ length: 900 }, () => [Math.random(), Math.random(), Math.random() * 0.04]) };
