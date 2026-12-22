@@ -8075,6 +8075,8 @@ function onOri(ev) {
   if (Math.abs(p) < 1.38) { let dy = y - gyro.last; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); gyro.acc += dy * (opt.gsens || 1); gyro.last = y; } else gyro.last = y;   /* 2026-11-18 ジャイロの感度 */
   gyro.pitch = clamp(p * (opt.gsens || 1), -1.5, 1.5); gyro.roll = _eu.z;   /* 2026-11-18 ななめの傾き */
 }
+/* 2026-12-22 端末の許可の画面（マイク・ジャイロ）が出ている数。0になるまで、初回はゲームを始めない */
+const PERMQ = { n: 0, gy: false, wait(p) { this.n++; const f = () => { this.n = Math.max(0, this.n - 1); }; p.then(f, f); return p; } };
 function enableGyro() {
   const start = () => {
     gyro.on = true; gyro.got = false; addEventListener('deviceorientation', onOri);
@@ -8084,7 +8086,8 @@ function enableGyro() {
   };
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-      DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') start(); else { toast('センサーの許可がないため、スワイプ操作で遊べます'); disableGyro(); opt.gyro = false; saveOpts(); try { SET.sync(); } catch (e) { } } })   /* 2026-11-14 断られたらオフに */
+      PERMQ.gy = true; const rq = PERMQ.wait(DeviceOrientationEvent.requestPermission()); rq.then(() => { PERMQ.gy = false; }, () => { PERMQ.gy = false; });
+      rq.then(r => { if (r === 'granted') start(); else { toast('センサーの許可がないため、スワイプ操作で遊べます'); disableGyro(); opt.gyro = false; saveOpts(); try { SET.sync(); } catch (e) { } } })   /* 2026-11-14 断られたらオフに */
         .catch(() => { toast('この画面ではセンサーが使えません。スワイプ操作で遊べます'); disableGyro(); });
     } else if (typeof DeviceOrientationEvent !== 'undefined') start();
     else toast('センサーがありません。スワイプ操作で遊べます');
@@ -19776,7 +19779,7 @@ function micOn() {
   if (rec.mic) { note.textContent = TR('話すとメーターが動きます'); return; }
   if (!ensureAudio() || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !A.rec) { note.textContent = TR('マイクが使えないため、ゲーム音だけを録ります'); return; }
   note.textContent = TR('マイクの許可を待っています…');
-  navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => {
+  PERMQ.wait(navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })).then(s => {
     if (!opt.mic) { s.getTracks().forEach(t => t.stop()); return; }
     rec.mic = s; MIC.src = A.ctx.createMediaStreamSource(s); rec.micGain = A.ctx.createGain(); rec.micGain.gain.value = rec.active ? 1 : 0;
     MIC.src.connect(rec.micGain); rec.micGain.connect(A.rec);
@@ -20371,7 +20374,7 @@ try { if (navigator.storage && navigator.storage.persist) navigator.storage.pers
    ========================================================= */
 const NOTICE = {
   KEY: 'yt_notice1', ASK: 'yt_permAsk1',
-  FIRST: /[?&]first\b/.test(location.search),   // 2026-11-15 ?first：何度でも「初めて遊ぶ時」の流れ（注意書き→マイク・ジャイロの説明）を見られる
+  FIRST: /[?&]first\b/.test(location.search) || (BETA && /[?&]fresh\b/.test(location.search)),   // 2026-11-15 ?first：何度でも「初めて遊ぶ時」の流れ（注意書き→マイク・ジャイロの説明）を見られる
   seen() { if (this.FIRST) return false; if (TEST && !/[?&]notice/.test(location.search)) return true; try { return !!localStorage.getItem(this.KEY); } catch (e) { return true; } },   // 確認モードでは ?notice の時だけ出す
   mobile() { return !FRAME.on; },
   el() { let el = $('#notice'); if (!el) { el = document.createElement('div'); el.id = 'notice'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation()); } return el; },
@@ -20438,7 +20441,7 @@ setInterval(() => { if (world.state !== 'title') return; let f = null; try { f =
   try { startRowInit(); } catch (e) { } toast(TR('新しい出入り口が開放されました！') + '\n' + TR('次の探索から、入る場所を「玄関」か「2階の非常口」から選べます（スタート地点）'), 6000); }, 700);
 Object.assign(EN, { '新しい出入り口が開放されました！': 'A new entrance has opened!', '次の探索から、入る場所を「玄関」か「2階の非常口」から選べます（スタート地点）': 'From your next visit, you can choose to enter from the front door or the 2F emergency exit (Start point).' });
 // 「旧校舎に入る」：初めての時だけ、先にマイク・ジャイロの説明を出す（ほかの処理より先に止める）
-$('#goBtn').addEventListener('click', e => { if(FOOT.on||LOADFLOW.busy){e.stopImmediatePropagation();e.preventDefault();return;} if (world.prolog) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (PROLOGUE.need()) { e.stopImmediatePropagation(); e.preventDefault(); PROLOGUE.run(() => $('#goBtn').click()); return; }   /* 2026-11-20 190番：初めての時は、先にプロローグ */
+$('#goBtn').addEventListener('click', e => { if(FOOT.on||LOADFLOW.busy){e.stopImmediatePropagation();e.preventDefault();return;} if (world.prolog) { e.stopImmediatePropagation(); e.preventDefault(); return; } if (PROLOGUE.need()) { e.stopImmediatePropagation(); e.preventDefault(); if (opt.gyro && !NOTICE.needAsk()) enableGyro();   /* 2026-12-22 オープニングは自動で進むので、iPhoneのジャイロの許可は「押した瞬間」のここで取る */ PROLOGUE.just = true; PROLOGUE.run(() => $('#goBtn').click()); return; }   /* 2026-11-20 190番：初めての時は、先にプロローグ */
   if (!NOTICE.needAsk()) return; e.stopImmediatePropagation(); e.preventDefault(); NOTICE.ask(() => $('#goBtn').click()); }, true);
 $('#setNotice').addEventListener('click', e => { e.stopPropagation(); NOTICE.info(); });
 { const b = $('#pvLink'); if (LANG === 'en') b.textContent = 'Privacy policy'; b.addEventListener('click', e => { e.stopPropagation(); if (MK.PRIVACY_URL) window.open(MK.PRIVACY_URL, '_blank', 'noopener'); else NOTICE.info(); }); }
@@ -20446,7 +20449,7 @@ $('#goBtn').addEventListener('click', async () => {
   const transfer=LOADFLOW.open();if(!transfer)return;
   try{
   PACALL.unlock();   // 校内放送の読み上げを、iPhoneでも鳴らせるように
-  if (opt.gyro) enableGyro();
+  if (opt.gyro && !gyro.on && !PERMQ.gy) enableGyro();
   ensureAudio(); titleSeStop(0.35);
   if (opt.mic && !rec.mic) micOn();
   try { navigator.wakeLock && navigator.wakeLock.request('screen').catch(() => { }); } catch (e) { }
@@ -20576,7 +20579,16 @@ function demoResult() {   // リザルト画面の確認用：3秒だけ録画�
 }
 /* ---------- 開始直後の黒画面：「怪奇現象をカメラに収めろ！」→ノイズで歪む→ゲームへ（タップで飛ばせる・環境音だけ鳴る） ---------- */
 const INTRO = {
+  /* 2026-12-22 本人の指示：オープニングを見た直後（初回）は「心霊動画の撮れ高を〜」を出さず、そのまま校舎に入る。
+     許可の画面が出ている間だけ黒い画面で待つ（4秒たっても終わらない時は、タップでも進める） */
+  skipIn(done) {
+    const el = $('#intro'), cv = $('#introCv'), hint = el.querySelector('.skip'), gh = el.querySelector('.iGhost'), t0 = performance.now(); cv.width = cv.width; hint.classList.remove('on'); gh.style.visibility = 'hidden'; el.classList.add('show');
+    let fin = false; const go = () => { if (fin) return; fin = true; clearInterval(iv); hint.classList.remove('on'); el.removeEventListener('pointerdown', tap); try { done(); } catch (e) { console.warn('開始', e); } let n = 0; const off = () => { if (++n < 4) requestAnimationFrame(off); else { el.classList.remove('show'); gh.style.visibility = ''; } }; requestAnimationFrame(off); };
+    const tap = () => { if (performance.now() - t0 > 4000) go(); }; el.addEventListener('pointerdown', tap);
+    const iv = setInterval(() => { if (document.hidden) return; if (!PERMQ.n) return go(); if (performance.now() - t0 > 4000 && !hint.classList.contains('on')) { gh.style.visibility = ''; hint.textContent = TR(matchMedia('(pointer:coarse)').matches ? 'タップで進む' : 'クリックで進む'); hint.classList.add('on'); } }, 80);
+  },
   run(done) {
+    if (PROLOGUE.just) { PROLOGUE.just = false; return this.skipIn(done); }
     const el = $('#intro'), cv = $('#introCv'), cx = cv.getContext('2d');
     const dpr = FRAME.on ? Math.min(1.5,Math.max(1,FRAME.k)) : Math.min(1.45,devicePixelRatio||1), W = vpW(), H = vpH();
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -21070,7 +21082,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.89';
+const VERSION = '1.0.90';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
