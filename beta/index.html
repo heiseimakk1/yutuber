@@ -20714,28 +20714,28 @@ class StoryReadLock {
 
 const PROLOGUE = {
   KEY: 'yt_story1', answered: false,
-  need() { if (this.answered) return false; if (/[?&](first|story)\b/.test(location.search)) return true; if (TEST) return false;   /* 確認モード（?test）では ?first・?story の時だけ出す（自動の確かめを止めないように） */ try { return localStorage.getItem(this.KEY) !== '1'; } catch (e) { return false; } },
+  need() { if (this.answered) return false; if (/[?&](first|story)\b/.test(location.search) || (BETA && /[?&]fresh\b/.test(location.search))) return true; if (TEST) return false;   /* 確認モード（?test）では ?first・?story の時だけ出す（自動の確かめを止めないように） */ try { return localStorage.getItem(this.KEY) !== '1'; } catch (e) { return false; } },
   mark() { this.answered = true; try { localStorage.setItem(this.KEY, '1'); } catch (e) { } },
-  /* [ ] で囲んだ所は赤い文字（2026-12-21 本人の指示：心霊チャンネル・止まった・最後の動画・校舎・撮りに行く） */
-  LINES: [['大好きな[心霊チャンネル]の更新が[止まった]。', 'My favorite [ghost-hunting channel] [stopped] updating.'], ['[最後の動画]は、取り壊し前のとある[校舎]。', 'The [last video] was filmed at a certain [school], about to be torn down.'], ['あの人が見たものを、私も[撮りに行く]。', "I'm [going to film] what she saw."]],
+  /* [ ] で囲んだ所は赤い文字（2026-12-21 本人の指示）。2026-12-22 本人が選んだ文に変更 */
+  LINES: [['大好きな[心霊チャンネル]の更新が[止まった]。', 'My favorite [ghost-hunting channel] [stopped] updating.'], ['[最後の動画]の舞台は、閉鎖中の[校舎]。', 'Its [last video] was shot in a closed-down [school].'], ['スマホを片手に、[真相]を確かめに行く。', "Phone in hand, I'm going to find [the truth]."]],
   run(done) {
     const en = LANG === 'en', pc = FRAME.on; this.mark(); world.prolog = true;
     try { ensureAudio(); titleSeStop(0.6); } catch (e) { }
-    if (!document.getElementById('prologSt')) { const st = document.createElement('style'); st.id = 'prologSt'; st.textContent = '#prolog{position:fixed;inset:0;z-index:150;background:#000;touch-action:none}#prolog canvas{position:absolute;inset:0;width:100%;height:100%}#prolog .plHint{position:absolute;left:0;right:0;bottom:calc(var(--sab) + 9%);text-align:center;font-size:12px;letter-spacing:.18em;color:rgba(255,255,255,.75);opacity:0;transition:opacity .5s;pointer-events:none}#prolog .plHint.on{opacity:1;animation:plBlink 2.2s ease-in-out infinite}@keyframes plBlink{50%{opacity:.3}}#prolog .plSkip{position:absolute;right:14px;top:calc(var(--sat) + 14px);padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:rgba(255,255,255,.8);font:600 12px system-ui;letter-spacing:.08em}'; document.head.appendChild(st); }
-    const el = document.createElement('div'); el.id = 'prolog'; el.innerHTML = `<canvas></canvas><div class="plHint">${en ? (pc ? 'Click to continue' : 'Tap to continue') : (pc ? 'クリックして進む' : '画面をタップして進む')}</div><button class="plSkip" type="button">${en ? 'Skip' : 'スキップ'}</button>`; document.body.appendChild(el);
-    const cv = el.querySelector('canvas'), cx = cv.getContext('2d'), hint = el.querySelector('.plHint'), W = vpW(), H = vpH(), dpr = Math.min(2, devicePixelRatio || 1) * (pc ? Math.max(1, FRAME.k) : 1);
+    if (!document.getElementById('prologSt')) { const st = document.createElement('style'); st.id = 'prologSt'; st.textContent = '#prolog{position:fixed;inset:0;z-index:150;background:#000;touch-action:none}#prolog canvas{position:absolute;inset:0;width:100%;height:100%}#prolog .plSkip{position:absolute;right:14px;top:calc(var(--sat) + 14px);padding:7px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.35);background:rgba(0,0,0,.4);color:rgba(255,255,255,.8);font:600 12px system-ui;letter-spacing:.08em}'; document.head.appendChild(st); }
+    const el = document.createElement('div'); el.id = 'prolog'; el.innerHTML = `<canvas></canvas><button class="plSkip" type="button">${en ? 'Skip' : 'スキップ'}</button>`; document.body.appendChild(el);
+    const cv = el.querySelector('canvas'), cx = cv.getContext('2d'), W = vpW(), H = vpH(), dpr = Math.min(2, devicePixelRatio || 1) * (pc ? Math.max(1, FRAME.k) : 1);
     cv.width = W * dpr; cv.height = H * dpr; cx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const F = s => `700 ${s}px "Shippori Mincho","Hiragino Mincho ProN","Yu Mincho",serif`, lines = this.LINES.map(l => en ? l[1] : l[0]);
     let fs = 21; { cx.font = F(1); const mw = Math.max(...lines.map(l => cx.measureText(l.replace(/[\[\]]/g, '')).width)); fs = Math.min(en ? 17 : 21, (W * 0.88) / mw); }   // 1行が折り返さずに入る大きさ（文は変えない）
     const gap = fs * 2.6, y0 = H / 2 - gap;
     const txt = document.createElement('canvas'); txt.width = W * dpr; txt.height = H * dpr; const tg = txt.getContext('2d'); tg.setTransform(dpr, 0, 0, dpr, 0, 0);   // 出し終わった行（最後の乱れに使う）
-    const sh = []; let n = 0, fin = false, out = 0, noise = null; const T_IN = 1.4, read = new StoryReadLock();
-    const show = () => { if (fin || n >= lines.length) return; read.reset(); sh.push({ i: n, t: performance.now() }); n++; hint.classList.remove('on'); };
+    const sh = []; let n = 0, fin = false, out = 0, noise = null; const T_IN = 1.4, T_NEXT = 0.5, T_LAST = 2;   /* 2026-12-22 自動で進む：1行が出終わって0.5秒で次の行、最後の行は2秒見せて次へ */
+    const show = () => { if (fin || n >= lines.length) return; sh.push({ i: n, t: performance.now() }); n++; };
     const drawLine = (g, i, a, blur, dx) => { g.save(); g.font = F(fs); g.textAlign = 'center'; g.textBaseline = 'middle'; g.globalAlpha = a; if (blur > 0.3) g.filter = `blur(${blur.toFixed(1)}px)`; g.shadowBlur = 12; g.textAlign = 'left';
       const segs = lines[i].split(/(\[[^\]]*\])/).filter(Boolean).map(t => t[0] === '[' ? [t.slice(1, -1), 1] : [t, 0]); let x = W / 2 + dx - g.measureText(segs.map(t => t[0]).join('')).width / 2;
       for (const [t, red] of segs) { g.shadowColor = red ? 'rgba(200,20,20,.45)' : 'rgba(255,240,220,.25)'; g.fillStyle = red ? '#d0302a' : '#e9e4da'; g.fillText(t, x, y0 + i * gap); x += g.measureText(t).width; } g.restore(); };
-    const end = () => { if (fin) return; fin = true; read.reset(); el.removeEventListener('pointerdown', tap); removeEventListener('keydown', keyTap, true); try { if (noise) noise.s.stop(); } catch (e) { } el.remove(); world.prolog = false; try { done(); } catch (e) { console.warn('プロローグのあと', e); } };
-    const goOut = () => { if (out) return; out = performance.now(); hint.classList.remove('on'); sh.forEach(s => drawLine(tg, s.i, 1, 0, 0));
+    const end = () => { if (fin) return; fin = true; el.removeEventListener('pointerdown', tap); removeEventListener('keydown', keyTap, true); try { if (noise) noise.s.stop(); } catch (e) { } el.remove(); world.prolog = false; try { done(); } catch (e) { console.warn('プロローグのあと', e); } };
+    const goOut = () => { if (out) return; out = performance.now(); sh.forEach(s => drawLine(tg, s.i, 1, 0, 0));
       try { noise = A.ctx && playSfx('static_cam', { gain: 0.35, offset: Math.random() * 1.5 }); if (noise) { noise.s.loop = true; const c = A.ctx.currentTime, G = noise.g.gain, v = G.value; G.setValueAtTime(v, c + 0.32); G.linearRampToValueAtTime(0.0001, c + 0.5); noise.s.stop(c + 0.55); } } catch (e) { } };
     const tap = e => {
       e.stopPropagation();e.preventDefault();
@@ -20744,8 +20744,7 @@ const PROLOGUE = {
       if(!last){show();return;}
       // A tap can still finish the reveal, but cannot advance at the same time.
       if(now-last.t<T_IN*1000){last.t=now-T_IN*1000;return;}
-      if(!read.accept(e))return;
-      if(n<lines.length)show();else goOut();
+      if(n<lines.length)show();else if(now-last.t>T_IN*1000+350)goOut();   /* 連打で最後の行を読まずに飛ばさない */
     };
     const keyTap=e=>{if(['Enter','Space'].includes(e.code)&&!e.target?.closest?.('.plSkip')){e.stopImmediatePropagation();tap(e);}};
     el.addEventListener('pointerdown', tap);
@@ -20761,12 +20760,11 @@ const PROLOGUE = {
         cx.globalCompositeOperation = 'source-over'; for (let i = 0; i < 260 * k; i++) { cx.globalAlpha = rnd(0.05, 0.35) * fade; cx.fillStyle = Math.random() < 0.5 ? '#fff' : '#888'; cx.fillRect(Math.random() * W, Math.random() * H, rnd(1, 3), rnd(1, 2)); }
         if (Math.random() < 0.15) { cx.globalAlpha = 0.18 * fade; cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); }
       } else {
-        const flick = Math.random() < 0.03 ? 0.6 : 1; let waiting = sh.length > 0;
-        for (const s of sh) { const p = Math.min(1, (now - s.t) / 1000 / T_IN); if (p < 1) waiting = false; const e2 = 1 - Math.pow(1 - p, 2);
+        const flick = Math.random() < 0.03 ? 0.6 : 1; 
+        for (const s of sh) { const p = Math.min(1, (now - s.t) / 1000 / T_IN); const e2 = 1 - Math.pow(1 - p, 2);
           drawLine(cx, s.i, e2 * flick, (1 - e2) * 7, (1 - e2) * Math.sin(now / 90 + s.i) * 5 + (Math.random() < 0.02 ? rnd(-3, 3) : 0));   // にじんで揺らぎながら浮かび上がる
           if (p < 1) { cx.save(); cx.globalCompositeOperation = 'lighter'; drawLine(cx, s.i, 0.25 * (1 - e2), 2, -4 * (1 - e2)); cx.restore(); } }   // 出始めは少し色がずれて二重に見える
-        if(waiting)read.shown(now);
-        hint.classList.toggle('on',read.ready());
+        { const L = sh[sh.length - 1]; if (document.hidden) { if (L) L.t += now - (this.ft || now); } else if (L) { const w = (now - L.t) / 1000 - T_IN; if (n < lines.length) { if (w >= T_NEXT) show(); } else if (w >= T_LAST) goOut(); } this.ft = now; }
         if (Math.random() < 0.012) { cx.globalAlpha = 0.5; cx.fillStyle = '#000'; cx.fillRect(0, 0, W, H); }   // ときどきチカッと暗く
       }
       CRTFX.draw(cx, W, H, 1);
@@ -21072,7 +21070,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.87';
+const VERSION = '1.0.88';
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
 if (BETA && !SHOOT) { const b = document.createElement('div'); b.id = 'betaTag'; b.textContent = '試し版 ver ' + VERSION; b.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--sat) + 2px);z-index:99;font-size:10px;font-weight:700;color:#111;background:#ffd34d;border-radius:8px;padding:1px 8px;pointer-events:none;opacity:.85'; document.body.appendChild(b); }
