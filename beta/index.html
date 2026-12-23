@@ -653,7 +653,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #gvWrap{aspect-ratio:430/932;max-width:62%;height:100%;background:#000;border-radius:10px;overflow:hidden;position:relative;flex:none}
 #godView #gvVid{width:100%;height:100%;border-radius:0;object-fit:contain}
 #gvChat{flex:1;min-width:0;height:100%}#godView #gvChat .chatBox{height:100%;margin-top:0}#gvChat .chatBox .cm{font-size:12px;gap:5px}#gvChat .chatHead{flex-wrap:wrap;row-gap:0;padding:5px 8px 4px}#gvChat .chatHead span{font-size:9.5px}#gvChat .chatList{padding:3px 6px 6px}
-#gvShareRow{flex:none;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:8px}#gvDelRow{flex:none}#gvDelRow.none{display:none}#gvShare,#gvClip{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border:none;border-radius:12px;background:#e0332f;color:#fff;font:800 15px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#gvClip{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}#gvClip em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}#gvClip:disabled{opacity:.4;filter:grayscale(.7);cursor:default}#gvShare:active,#gvClip:active{opacity:.6}#gvMsg{font-size:11.5px;color:#b4afa6;margin-top:6px;line-height:1.5}#gvMsg:empty{display:none}
+#gvShareRow{flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-top:8px}#gvDelRow{flex:none}#gvDelRow.none{display:none}#gvShare,#gvClip{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border:none;border-radius:12px;background:#e0332f;color:#fff;font:800 15px system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer}#gvClip{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}#gvClip em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}#gvClip:disabled{opacity:.4;filter:grayscale(.7);cursor:default}#gvShare:active,#gvClip:active{opacity:.6}#gvMsg{font-size:11.5px;color:#b4afa6;margin-top:6px;line-height:1.5}#gvMsg:empty{display:none}
 #gvList{min-height:120px}
 
 #godView .gvBox{overflow-y:auto;-webkit-overflow-scrolling:touch}#godView #gvList{flex:none;overflow:visible;min-height:0}#godView #gvRow{max-height:none}#godView #gvShareRow{padding-bottom:10px}
@@ -710,6 +710,10 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 /* 2026-12-23 切り抜き編集の配置：動画は左、右に主な切り替え。動画の高さは画面の約4割までにして、下の設定（スワイプで見る所）を広くする。トリミングのバーの上の余白も詰める */
 #vedit .veHead{height:40px}
 /* 2026-12-24 本人：設定は全部、動画の右の空きに集める。Xの中（高さ約540）でもスクロールなしで全部見えるように、1項目1行の小さめの行にする。高さがある画面では行の間をひろげる */
+#veMore{min-width:72px;height:40px;border:none;background:none;color:#cfcac0;font:500 13px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:right;padding:0 8px 0 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+#veBig{position:absolute;right:4px;top:4px;z-index:2;width:38px;height:38px;padding:8px;box-sizing:border-box;border:none;border-radius:10px;background:rgba(0,0,0,.55);color:#fff;cursor:pointer}#veBig svg{display:block;width:22px;height:22px}#veBig .bgC,#vedit.big #veBig .bgO{display:none}#vedit.big #veBig .bgC{display:block}#vedit:not(.ready) #veBig,#vedit:not(.ready) #veMore{visibility:hidden}
+/* 拡大：動画を大きくしたまま、下のバーで切り取れる。もう一度押すと戻る */
+#vedit.big #veSide{display:none}#vedit.big .veStage{max-height:none}#vedit.big #veVid{width:100%;align-items:center}#vedit.big #vePlay,#vedit.big #veMsg{top:50%}
 #vedit .veStage{flex:1 1 auto;height:auto;min-height:0;max-height:520px;display:flex;align-items:stretch;justify-content:flex-start;gap:12px;padding:0 14px}
 #veVid{position:relative;flex:0 0 auto;width:42%;height:100%;display:flex;align-items:flex-start;justify-content:center}
 #vedit #veCv{height:auto;width:auto;max-width:100%;max-height:100%}
@@ -839,7 +843,8 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #shNote{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.62);padding:16px}#shNote.show{display:flex}#shNote .snB{width:min(320px,100%);padding:20px 18px 16px;border-radius:16px;background:#141416;border:1px solid #3a3834;color:#e9e4da;text-align:center;font-size:14px;line-height:1.7}#shNote .snB b{color:#ffd60a}#shNote .snB div{display:flex;gap:8px;margin-top:14px}#shNote .snB button{flex:1;padding:12px;border-radius:12px;border:1px solid #3a3a3e;background:#18181b;color:#fff;font:700 14px system-ui}#shNote .snB button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
 #shBlock{position:relative}#saveMsg{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translateX(-50%);width:max-content;max-width:94%;box-sizing:border-box;padding:8px 14px;border-radius:10px;background:#ffd60a;color:#1a1400;font-size:13px;font-weight:700;text-align:center;line-height:1.45;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3}#saveMsg.show{opacity:1}   /* お知らせはボタンのすぐ上に出し、しばらくして消す（縦の短い画面でも見えるように） */
 /* 2026-12-22 共有の並び。動画の大きさは、画面の高さから「上の見出し＋下のボタン」を引いた残りに収める（広い画面では今までと同じ60%幅） */
-#shBlock{width:100%;max-width:360px;margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;flex:none}
+#shBlock #clipBtn,#godView #gvClip{display:none}   /* 2026-12-24 本人：何度も押すのが面倒 → 「シェア・保存」1つにまとめ、押すとすぐ「見ながら切り取る・保存する・共有する」の画面へ */
+#shBlock{width:100%;max-width:360px;margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:10px;flex:none}
 #shBlock button{position:relative;height:46px;box-sizing:border-box;padding:0 4px;border-radius:12px;font:800 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #shBlock #shareBtn{border:none;background:#e0332f;color:#fff}#shBlock #clipBtn{border:2px solid #ffd60a;background:#1d1a08;color:#ffe46b}
 #clipBtn em{position:absolute;top:-10px;left:50%;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:11px;line-height:1;font-weight:800;padding:4px 9px;border-radius:999px;background:#ffd60a;color:#1a1400}
@@ -866,7 +871,10 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #result #retakeBtn{height:32px;padding:0 16px!important}
 #result #resSum{display:flex;align-items:center;justify-content:space-between;gap:8px;height:38px;margin:4px 0 8px;text-align:left}
 #result #likeRow{gap:5px;margin:0;flex:none}#result #resSum #likeHero{gap:6px}#result #resSum #likeHero .like{font-size:25px}#result #resSum #likeHero b{font-size:32px}#result #resSum #likeSub{margin:0;font-size:11px;letter-spacing:.04em}
-#result #likeSub{display:none}#result #likeRow{align-items:center}#resGrade{min-width:34px;margin-left:5px}
+/* 2026-12-24 評価の文字は、左のいいねの数字と同じ大きさ・同じ下辺にそろえる。「評価」の小さな字は上に浮かせる。撮れ高・収益・コメントは右に寄せて並べる（数字が長くなった分だけ左へ伸びる） */
+#result #likeSub{display:none}#result #likeRow{align-items:flex-end;margin-right:auto}#resGrade{min-width:26px;margin-left:7px;line-height:1}
+#resGrade .grd{display:block}#resGrade .grd small{position:absolute;left:50%;bottom:calc(100% - 2px);transform:translateX(-50%);margin:0;white-space:nowrap}#resGrade .grd b{display:block;font-size:32px;line-height:1;font-family:inherit}
+#result #resSum{justify-content:flex-end;column-gap:clamp(9px,calc(var(--vw,1vw) * 3.4),16px)}#result #permIcons{column-gap:clamp(9px,calc(var(--vw,1vw) * 3.4),16px)}
 .grd{position:relative;display:inline-flex;flex-direction:column;align-items:center;line-height:1;vertical-align:middle}.grd small{font:700 9px/1 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#cfcac0;margin-bottom:1px}.grd b{font:italic 900 30px/1 system-ui,-apple-system,sans-serif;padding:0 4px 0 1px;color:#a9a49b}
 #resGrade .grd{animation:grdIn .42s cubic-bezier(.2,.9,.3,1.2)}@keyframes grdIn{0%{transform:scale(2.8);opacity:0}48%{transform:scale(.92);opacity:1}70%{transform:scale(1.08)}100%{transform:none}}
 .grd.gC b{color:#69c58a}.grd.gB b{color:#59b4ff}.grd.gA b{color:#ff6b62;filter:drop-shadow(0 0 5px rgba(255,90,80,.5))}
@@ -883,7 +891,7 @@ body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9
 #result #evList .ev .n{grid-area:2/1/3/3;align-self:start;font-size:13px;line-height:1.35;padding-right:34px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 #result #evList .ev.none{display:flex}
 #result #missed{margin:4px 2px 0;font-size:12px;color:#cfcac0}#result #missed b{font-size:14px}
-@media (max-width:350px){#result #resSum #likeHero b{font-size:26px}#result #resSum #likeHero .like{font-size:20px}#result .ryV{font-size:12.5px}#result #permIcons,#result #resSum{gap:8px;column-gap:8px}#result #resMeta{font-size:10px}}
+@media (max-width:350px){#result #resSum #likeHero b,#resGrade .grd b{font-size:26px!important}#result #resSum #likeHero .like{font-size:20px}#result .ryV{font-size:12.5px}#result #permIcons,#result #resSum{gap:8px;column-gap:8px}#result #resMeta{font-size:10px}}
 @media (max-height:520px){html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=b10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=f10],html:not(.pcFrame):not(.rot) #replayWrap #vpRow [data-a=cm]{display:none}}
 #over .title{font-size:38px}
 .logoTitle{margin:0 0 10px;line-height:0;text-shadow:none}
@@ -1249,9 +1257,9 @@ body>.heroSp{position:fixed;z-index:70}
 <div id="rankPop"><div class="rpBox"><div id="rpT"></div><div id="rpFrom"></div><div id="rpTot"></div><div class="rpNote" id="rpNote"></div><button id="rpOk"></button></div></div>
 <div id="shAsk" role="dialog" aria-modal="true" aria-labelledby="shAskT"><div class="shBox"><button id="shAskX" class="mX" type="button">×</button><div id="shAskT"></div><p id="shAskS"></p><div class="shBtns"><button id="shAskNo" type="button"></button><button id="shAskYes" type="button"></button></div></div></div>
 <div id="vedit" role="dialog" aria-modal="true">
-  <div class="veHead"><button id="veBack" type="button"></button><b id="veTitle"></b><span></span></div>
+  <div class="veHead"><button id="veBack" type="button"></button><b id="veTitle"></b><button id="veMore" type="button"></button></div>
   <!-- 2026-12-23 本人：動画を左に寄せ、右に「コメントを重ねる」「結果カード」の切り替えをまとめる（Xの中など縦が短い画面で、下の設定が見えなくなっていたため） -->
-  <div class="veStage"><div id="veVid"><canvas id="veCv" width="2" height="2"></canvas><button id="vePlay" type="button"></button><div id="veMsg"></div></div>
+  <div class="veStage"><div id="veVid"><canvas id="veCv" width="2" height="2"></canvas><button id="vePlay" type="button"></button><div id="veMsg"></div><button id="veBig" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bgO" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="bgC" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg></button></div>
     <div id="veSide"><div class="veRowO"><span id="veLcm"></span><button id="veCm" class="tg" type="button" role="switch"></button></div><div id="veNoSync" class="veNote"></div>
       <div id="veCmOpts">
         <div class="veRowO"><span id="veLpos"></span><div class="seg"><button id="vePosT" type="button"></button><button id="vePosB" type="button"></button></div></div>
@@ -8572,7 +8580,7 @@ const ENDCARD = {
     g.font = `800 ${130 * u}px ${sans}`; const tw = g.measureText(String(v)).width, iw = 120 * u, gap = 26 * u, grd = GRADE.of(d.total), gw = GRADE.width(g, 150 * u, grd, sans), tw1 = g.measureText(String(d.total)).width, x0 = cx - (iw + gap + tw1 + 56 * u + gw) / 2;   /* 2026-12-24 右に総合評価（数え終わったらドンと出る）。数字の桁が増えても位置が動かないよう、最後の数字の幅で決める */
     if (d.imgs.like) g.drawImage(d.imgs.like, x0, y - 108 * u, iw, iw * d.imgs.like.height / d.imgs.like.width);
     g.textAlign = 'left'; g.fillStyle = d.total >= 1500 ? '#ff9ae6' : d.total >= 1000 ? '#ffd34d' : '#fff'; if (d.total >= 500) { g.shadowColor = d.total >= 1500 ? 'rgba(255,154,230,.9)' : d.total >= 1000 ? 'rgba(255,200,60,.9)' : 'rgba(255,255,255,.9)'; g.shadowBlur = 18; } g.fillText(String(v), x0 + iw + gap, y); g.shadowBlur = 0;
-    g.textAlign = 'center'; g.fillStyle = '#9a958c'; g.font = `${26 * u}px ${sans}`; g.fillText(LANG === 'en' ? 'L I K E S' : 'い い ね', x0 + (iw + gap + tw1) / 2, y + 56 * u); GRADE.draw(g, x0 + iw + gap + tw1 + 56 * u, y + 10 * u, 150 * u, grd, t - 1.45, sans); y += 140 * u;
+    g.textAlign = 'center'; g.fillStyle = '#9a958c'; g.font = `${26 * u}px ${sans}`; g.fillText(LANG === 'en' ? 'L I K E S' : 'い い ね', x0 + (iw + gap + tw1) / 2, y + 56 * u); GRADE.draw(g, x0 + iw + gap + tw1 + 56 * u, y, 150 * u, grd, t - 1.45, sans); y += 140 * u;
     if (d.money) { const en = LANG === 'en', a = `${en ? 'Revenue' : '収益'}  `, b = `+${d.money.yen.toLocaleString()}${en ? ' yen' : '円'}`, c = `    ${en ? 'Comments' : 'コメント'}  `, e = `${d.money.cm.toLocaleString()}${en ? '' : '件'}`;   /* 収益とコメント数 */
       g.font = `700 ${32 * u}px ${sans}`; const ws = [a, b, c, e].map(x => g.measureText(x).width); let x = cx - ws.reduce((p, q) => p + q, 0) / 2; g.textAlign = 'left';
       [[a, '#9a958c'], [b, '#ffd34d'], [c, '#9a958c'], [e, '#e9e4da']].forEach(([tx, col], i) => { g.fillStyle = col; g.fillText(tx, x, y); x += ws[i]; }); g.textAlign = 'center'; y += 70 * u; }
@@ -19470,11 +19478,11 @@ const SHARE = {
     const O = (k, ic, t, sub, cls, off) => `<button type="button" class="xsO${cls}" data-x="${k}"${off ? ' disabled' : ''}>${this.svg(ic)}<span><b>${TR(t)}</b><small>${TR(sub)}</small></span></button>`;
     const isV = !!(this.xf && this.xf[0].type.startsWith('video')), S = (k, n, t, sub, cls) => `<button type="button" class="xsO${cls}" data-x="${k}"><i class="xsN">${n}</i><span><b>${TR(t)}</b><small>${TR(sub)}</small></span></button>`;
     const B = { xin: ['Xに投稿', S('xsave', this.saved ? '✓' : '1', isV ? '動画を写真に入れる' : '結果画面を写真に入れる', this.saved ? '入りました（もう一度もできます）' : isV ? '「ビデオを保存」を押すと②へ進みます' : '「画像を保存」を押すと②へ進みます', this.saved ? '' : ' pri') + S('xopen', '2', '投稿画面を開く', isV ? '文章は入力ずみ。動画を選ぶだけ' : '文章は入力ずみ。画像を選ぶだけ', this.saved ? ' pri' : '')],
-      top: ['シェア・保存', O('now', 'v', '動画付きで投稿', has ? '投稿文は入力ずみ' : noV, ' pri', !has) + O('card', 'c', '結果画面で投稿', 'いいね数の結果カードを見せる', '') + O('save', 's', '保存だけする', '動画・結果画面を端末に残す', '')],
+      top: [VED.on ? 'その他' : 'シェア・保存', O('now', 'v', VED.on ? '編集せずに投稿' : '動画付きで投稿', has ? (VED.on ? '撮ったままの動画・待ち時間なし' : '投稿文は入力ずみ') : noV, VED.on ? '' : ' pri', !has) + O('card', 'c', '結果画面で投稿', 'いいね数の結果カードを見せる', '') + O('save', 's', '保存だけする', '動画・結果画面を端末に残す', '')],
       video: ['動画付きで投稿', O('now', 'go', 'このまま投稿', this.inX ? '2回押すだけで投稿画面へ' : this.menu() ? '次の画面でXなどを選びます' : '動画を書き出してXを開きます', ' pri', !has) + O('edit', 'e', '切り抜き編集してから', '見せたい所だけ切り取る', ' yel', !has)],
       save: ['保存だけする', O('savev', 'v', '動画を保存', has ? '撮れた映像をそのまま' : noV, '', !has) + O('savec', 'c', '結果画面を保存', 'いいね数の結果カード（画像）', '')] }[step];
     el.innerHTML = `<div class="xsB"><button class="mX" type="button" aria-label="${TR('閉じる')}">×</button><h3>${TR(B[0])}</h3>${B[1]}<div class="xsM" aria-live="polite"></div>` + (step === 'top'
-      ? `<div class="xsF"><button type="button" class="xsL" data-x="edit"${has ? '' : ' disabled'}>${TR('切り抜き編集')}</button><button type="button" class="xsL" data-x="copy">${TR('文章をコピー')}</button><button type="button" class="xsL" data-x="text">${TR('文章だけXに投稿')}</button></div>` : `<div class="xsF"><button type="button" class="xsL" data-x="back">${TR('もどる')}</button>${step === 'xin' ? `<button type="button" class="xsL" data-x="xopen2">${TR('2が開かない時')}</button>` : ''}</div>`) + '</div>';
+      ? `<div class="xsF"><button type="button" class="xsL" data-x="copy">${TR('文章をコピー')}</button><button type="button" class="xsL" data-x="text">${TR('文章だけXに投稿')}</button></div>` : `<div class="xsF"><button type="button" class="xsL" data-x="back">${TR('もどる')}</button>${step === 'xin' ? `<button type="button" class="xsL" data-x="xopen2">${TR('2が開かない時')}</button>` : ''}</div>`) + '</div>';
     el.querySelector('.mX').onclick = () => this.close(); for (const b of el.querySelectorAll('[data-x]')) b.onclick = () => this.act(b.dataset.x); el.classList.add('show');
   },
   open(c) { this.c = c || null; this.view('top'); if (!this.img()) this.mkImg().catch(() => { }); },
@@ -19506,10 +19514,12 @@ const SHARE = {
     SHX.download(files); this.openX(); if (m) m.textContent = TR(files[0].type.startsWith('video') ? '動画を書き出しました。Xの投稿画面に入れると動画付きになります' : '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります');
   },
 };
-$('#shareBtn').addEventListener('click', () => { $('#saveMsg').textContent = ''; SHARE.open(); });
+$('#shareBtn').addEventListener('click', () => { $('#saveMsg').textContent = ''; if (resultUrls.length && !SHARE.pending) { SHX.markEdited(); VED.open(); } else SHARE.open(); });
+$('#veMore').addEventListener('click', e => { e.stopPropagation(); if (VED.busy || VED.ex || !VED.src) return; if (VED.playing) VED.pause(); SHARE.open(VED.src.player === $('#gvVid') ? GOD.shareCtx() : null); });
+$('#veBig').addEventListener('click', e => { e.stopPropagation(); VED.big(!$('#vedit').classList.contains('big')); });
 { const m = $('#saveMsg'); let tm = 0; new MutationObserver(() => { clearTimeout(tm); const t = m.textContent; m.classList.toggle('show', !!t); if (t) tm = setTimeout(() => m.classList.remove('show'), Math.max(2500, t.length * 130)); }).observe(m, { childList: true, characterData: true, subtree: true }); }
 
-Object.assign(EN, { '次の画面で、Xなどの送り先を選んでください': 'Next, choose where to send it, such as X', 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '動画付きで投稿': 'Post with video', '結果画面で投稿': 'Post your result', '撮れた映像を見せる': 'Show your footage', 'いいね数の結果カードを見せる': 'Show your likes on a result card', '文章だけXに投稿': 'Text only on X', 'Xに投稿': 'Post on X', '動画を写真に入れる': 'Save video to Photos', '投稿文は入力ずみ': 'Post text is already filled in', 'いいね数の結果カード・投稿文は入力ずみ': 'Your likes card, text already filled in', '文章は入力ずみ。動画を選ぶだけ': 'Text is filled in. Just pick the video', '文章は入力ずみ。画像を選ぶだけ': 'Text is filled in. Just pick the image', '「ビデオを保存」を押すと②へ進みます': 'Tap “Save Video” to go to step 2', '「画像を保存」を押すと②へ進みます': 'Tap “Save Image” to go to step 2', '文章をコピー': 'Copy text', '結果画面を写真に入れる': 'Save result to Photos', '入りました（もう一度もできます）': 'Done (you can repeat this)', '次の画面で「ビデオを保存」': 'Tap “Save Video” next', '次の画面で「画像を保存」': 'Tap “Save Image” next', '投稿画面を開く': 'Open the X post screen', '写真のマークから、いまの動画を選ぶ': 'Tap the photo icon and pick the video', '写真のマークから、いまの画像を選ぶ': 'Tap the photo icon and pick the image', '2回押すだけで投稿画面へ': 'Two taps to the post screen', '2が開かない時': "If 2 doesn't open", 'シェア・保存': 'Share / Save', '保存だけする': 'Just save', '動画・結果画面を端末に残す': 'Keep the video or result on this device', '動画を保存': 'Save video', '撮れた映像をそのまま': 'Your footage as is', '結果画面を保存': 'Save result', 'いいね数の結果カード（画像）': 'Result card with your likes (image)', '『画像を保存』': '“Save Image”', 'このまま投稿': 'Post as is', '次の画面でXなどを選びます': 'Choose X or another app next', '動画を書き出してXを開きます': 'Exports the video and opens X', '切り抜き編集': 'Clip & edit', '切り抜き編集してから': 'Clip & edit first', '見せたい所だけ切り取る': 'Keep just the best part', 'もどる': 'Back', '画像ができました。もう一度押してください': 'Your image is ready. Tap again', '画像を作れませんでした': 'Could not make the image', 'うまく開けませんでした。もう一度押してください': 'Could not open. Please tap again', '動画を書き出しました。Xの投稿画面に入れると動画付きになります': 'Video exported. Add it on the X post screen', '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります': 'Result card exported. Add it on the X post screen', 'コピーできませんでした': 'Could not copy' });
+Object.assign(EN, { '次の画面で、Xなどの送り先を選んでください': 'Next, choose where to send it, such as X', 'Xで投稿': 'Post on X', '保存': 'Save', '結果文をコピー': 'Copy result text', '動画付きで投稿': 'Post with video', '結果画面で投稿': 'Post your result', '撮れた映像を見せる': 'Show your footage', 'いいね数の結果カードを見せる': 'Show your likes on a result card', '文章だけXに投稿': 'Text only on X', 'Xに投稿': 'Post on X', '動画を写真に入れる': 'Save video to Photos', '投稿文は入力ずみ': 'Post text is already filled in', 'その他': 'More', '編集せずに投稿': 'Post without editing', '撮ったままの動画・待ち時間なし': 'The full video as is, no waiting', 'いいね数の結果カード・投稿文は入力ずみ': 'Your likes card, text already filled in', '文章は入力ずみ。動画を選ぶだけ': 'Text is filled in. Just pick the video', '文章は入力ずみ。画像を選ぶだけ': 'Text is filled in. Just pick the image', '「ビデオを保存」を押すと②へ進みます': 'Tap “Save Video” to go to step 2', '「画像を保存」を押すと②へ進みます': 'Tap “Save Image” to go to step 2', '文章をコピー': 'Copy text', '結果画面を写真に入れる': 'Save result to Photos', '入りました（もう一度もできます）': 'Done (you can repeat this)', '次の画面で「ビデオを保存」': 'Tap “Save Video” next', '次の画面で「画像を保存」': 'Tap “Save Image” next', '投稿画面を開く': 'Open the X post screen', '写真のマークから、いまの動画を選ぶ': 'Tap the photo icon and pick the video', '写真のマークから、いまの画像を選ぶ': 'Tap the photo icon and pick the image', '2回押すだけで投稿画面へ': 'Two taps to the post screen', '2が開かない時': "If 2 doesn't open", 'シェア・保存': 'Share / Save', '保存だけする': 'Just save', '動画・結果画面を端末に残す': 'Keep the video or result on this device', '動画を保存': 'Save video', '撮れた映像をそのまま': 'Your footage as is', '結果画面を保存': 'Save result', 'いいね数の結果カード（画像）': 'Result card with your likes (image)', '『画像を保存』': '“Save Image”', 'このまま投稿': 'Post as is', '次の画面でXなどを選びます': 'Choose X or another app next', '動画を書き出してXを開きます': 'Exports the video and opens X', '切り抜き編集': 'Clip & edit', '切り抜き編集してから': 'Clip & edit first', '見せたい所だけ切り取る': 'Keep just the best part', 'もどる': 'Back', '画像ができました。もう一度押してください': 'Your image is ready. Tap again', '画像を作れませんでした': 'Could not make the image', 'うまく開けませんでした。もう一度押してください': 'Could not open. Please tap again', '動画を書き出しました。Xの投稿画面に入れると動画付きになります': 'Video exported. Add it on the X post screen', '結果カードを書き出しました。Xの投稿画面に入れると画像付きになります': 'Result card exported. Add it on the X post screen', 'コピーできませんでした': 'Could not copy' });
 /* ---------- 結果を画像で保存（いいね数と内訳。SNS用の縦長 1080×1350） ---------- */
 const LIKE_PNG = __A('ea61b0f1d961');
 const loadImg = src => new Promise((ok, ng) => { const im = new Image(); im.onload = () => ok(im); im.onerror = ng; im.src = src; });
@@ -19536,7 +19546,7 @@ async function makeResultImage(src) {   /* src：アーカイブの回（なけ�
       g.textAlign = 'center'; g.textBaseline = 'middle'; const cx0 = x0 + (iw + gap + tw) / 2, cy0 = 515;
       for (let i = 0; i < 22; i++) { const a = Math.random() * Math.PI * 2, rx = (iw + gap + tw) / 2 + 30 + Math.random() * 70, ry = 70 + Math.random() * 50; g.fillStyle = cols[i % cols.length]; g.font = `${18 + Math.random() * 26}px ${sans}`; g.shadowColor = g.fillStyle; g.shadowBlur = 10; g.fillText(Math.random() < 0.7 ? '✦' : '✧', cx0 + Math.cos(a) * rx, cy0 + Math.sin(a) * ry); }
       g.shadowBlur = 0; g.textBaseline = 'alphabetic'; } }
-  GRADE.draw(g, x0 + iw + gap + tw + 64, 578, 170, grd, Infinity, sans);
+  GRADE.draw(g, x0 + iw + gap + tw + 64, 568, 170, grd, Infinity, sans);
   g.textAlign = 'center'; g.fillStyle = '#9a958c'; g.font = `30px ${sans}`; g.fillText(LANG === 'en' ? 'L I K E S' : 'い い ね', x0 + (iw + gap + tw) / 2, 640);
   // 内訳
   const evs = (src ? src.ev : evidence).slice().sort((a, b) => a.t - b.t); const maxRows = 10, rows = evs.slice(0, maxRows); let y = 720;
@@ -21322,7 +21332,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.99';
+const VERSION = '1.0.100';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -21433,7 +21443,7 @@ const GOD = {
     for (const t of ['pointerdown', 'touchstart', 'click']) el.addEventListener(t, e => e.stopPropagation());
     el.querySelector('#gvClose').addEventListener('click', () => this.close());
     el.querySelector('#gvDel').addEventListener('click', e => { e.stopPropagation(); const i = this.i; POPINFO.show(TR('この回の動画を消しますか？'), TR('内訳は残ります。'), [[TR('やめる'), null], [TR('消す'), async () => { await ACH.delVid(i); this.open(i); }, true]]); });   // 2026-11-15 1本ずつ消す
-    el.querySelector('#gvShare').addEventListener('click', e => { e.stopPropagation(); try { $('#gvVid').pause(); } catch (er) { } SHARE.open(this.shareCtx()); });
+    el.querySelector('#gvShare').addEventListener('click', e => { e.stopPropagation(); try { $('#gvVid').pause(); } catch (er) { } if (this.urls.length) VED.open(this.shareSrc()); else SHARE.open(this.shareCtx()); });
     el.querySelector('#gvClip').addEventListener('click', e => { e.stopPropagation(); if (this.urls.length) VED.open(this.shareSrc()); });
     { const f = () => { if (el.classList.contains('show')) RESFIT.vid($('#gvWrap'), $('#gvVid')); }; el.querySelector('#gvVid').addEventListener('loadedmetadata', f); addEventListener('resize', f); }
     this.chat = new ChatView(el.querySelector('#gvChat'), el.querySelector('#gvVid'), () => this.seg);
@@ -22341,7 +22351,7 @@ const VE_T = {
   cm: ['コメント', 'Comments'], pos: ['位置', 'Position'], top: ['上', 'Top'], bot: ['下', 'Bottom'], op: ['文字の濃さ', 'Text opacity'], size: ['文字サイズ', 'Text size'],
   s: ['小', 'Small'], m: ['中', 'Medium'], l: ['大', 'Large'], pick: ['コメントを選ぶ', 'Choose comments'], hide: ['非表示', 'Hide'], show: ['再表示', 'Show'], hiddenN: ['{n}件を非表示中', '{n} hidden'],
   card: ['結果カード', 'Results card'], cardH: ['今回のプレイ全体の結果', 'Results for the full run'], cardNote: ['動画の最後に、今回のプレイ全体の結果を付けます（切り出した部分だけの得点ではありません）', 'Adds the results for the full run at the end (not just the trimmed part).'],
-  go: ['この内容でシェア', 'Share this edit'], goSave: ['保存', 'Save'], goShare: ['共有する', 'Share'], saveNow: ['保存する', 'Save'], shareNow: ['共有する', 'Share'], making: ['動画を作成しています…', 'Preparing your video…'], keep: ['作成中はこの画面を開いたままにしてください', 'Keep this screen open while it is being made.'],
+  go: ['この内容でシェア', 'Share this edit'], goSave: ['保存する', 'Save'], goShare: ['共有する', 'Share'], saveNow: ['保存する', 'Save'], shareNow: ['共有する', 'Share'], making: ['動画を作成しています…', 'Preparing your video…'], keep: ['作成中はこの画面を開いたままにしてください', 'Keep this screen open while it is being made.'],
   cancel: ['中止', 'Cancel'], ready: ['動画ができました', 'Your video is ready'], share: ['共有する', 'Share'], save: ['動画を保存', 'Save video'],
   fail: ['動画を作れませんでした。設定はそのままです。もう一度お試しください', "Couldn't create the video. Your settings are kept — please try again."], retry: ['もう一度作る', 'Try again'],
   nosync: ['この動画には同期コメントがありません', "Synced chat isn't available for this video."], load: ['読み込み中…', 'Loading…'], done: ['完了', 'Done'], on: ['オン', 'On'], off: ['オフ', 'Off'],
@@ -22421,6 +22431,7 @@ const VED = {
     $('#veMsg').textContent = ''; el.classList.add('ready');
     this.ui(); this.seek(0); this.loop(); this.prime();
   },
+  big(on) { $('#vedit').classList.toggle('big', !!on); $('#veBig').setAttribute('aria-label', LANG === 'en' ? (on ? 'Shrink' : 'Enlarge') : on ? '元の大きさに戻す' : '拡大する'); },
   /* 2026-12-24 iPhoneでは、一度も再生していない動画の絵が取れず、開いた直後のプレビューが真っ黒になる → 音を消して一瞬だけ再生し、最初の絵を出す */
   prime() {
     const v = this.vids[0]; if (!v || !/iP(hone|ad|od)|Macintosh/.test(navigator.userAgent)) return; const end = () => { v.muted = false; if (this.on && this.vids[0] === v && !this.playing && !this.ex) { try { v.pause(); } catch (e) { } v.addEventListener('seeked', () => setTimeout(() => { if (!this.on || this.vids[0] !== v || this.ex) return; this.grab(); if (this.thumbMode === 'now' && this.thumb) try { this.thumb('now', false); } catch (e) { } }, 60), { once: true }); this.seek(this.a); } };   /* 最初の絵が出てから、結果カードの背景も取り直す */
@@ -22434,7 +22445,7 @@ const VED = {
     try { this.mix && this.mix.disconnect(); this.sf && this.sf.out.disconnect(); } catch (e) { }
     this.sideClose(); try { this.vg && this.vg.disconnect(); } catch (e) { }
     this.vids = []; this.srcs = []; this.mix = null; this.dest = null; this.vg = null;
-    $('#vedit').classList.remove('show', 'list', 'exp'); RBGM.level();
+    $('#vedit').classList.remove('show', 'list', 'exp', 'big'); RBGM.level();
   },
   // ---- 2026-11-14 マイク音・ゲーム音（別録り）。動画の音は消して、2本を動画の時刻に合わせて鳴らす
   //   iPhone・MacのSafariでは、画面に触れた瞬間以外に <audio> を再生できず、書き出した動画にゲーム音が入らないことがあった。
@@ -22582,7 +22593,7 @@ const VED = {
   ui() {
     $('#veTitle').textContent = vt('title'); $('#veBack').textContent = '‹ ' + vt('back');
     for (const [id, k] of [['veLcm', 'cm'], ['veLpos', 'pos'], ['veLop', 'op'], ['veLsize', 'size'], ['veLcard', 'card'], ['veLst', 'st'], ['veLend', 'en'], ['veLlen', 'len'], ['veListT', 'pick']]) $('#' + id).textContent = vt(k);
-    $('#vePick').textContent = vt('pick'); $('#veGo').textContent = SHARE.inX ? (LANG === 'en' ? 'Share on X' : 'Xで共有する') : vt('goShare');   /* 2026-12-24 Xの中で開いている人には、行き先が分かるように */ $('#veGoSave').textContent = vt('goSave'); $('#veCardNote').textContent = vt('cardNote'); $('#veListDone').textContent = vt('done');
+    $('#vePick').textContent = vt('pick'); $('#veMore').textContent = TR('その他'); $('#veGo').textContent = SHARE.inX ? (LANG === 'en' ? 'Share on X' : 'Xで共有する') : vt('goShare');   /* 2026-12-24 Xの中で開いている人には、行き先が分かるように */ $('#veGoSave').textContent = vt('goSave'); $('#veCardNote').textContent = vt('cardNote'); $('#veListDone').textContent = vt('done');
     $('#vePosT').textContent = vt('top'); $('#vePosB').textContent = vt('bot'); $('#veSzS').textContent = vt('s'); $('#veSzM').textContent = vt('m'); $('#veSzL').textContent = vt('l');
     const S = this.set; if (!S) return;
     $('#veCm').classList.toggle('on', S.cm); $('#veCm').disabled = !this.hasCm; $('#veCm').setAttribute('aria-checked', S.cm);
@@ -22691,7 +22702,7 @@ const VED = {
     const doSave = () => SHX.save([f], msg), doShare = () => SHARE.send([f], msg, this.src.total);   /* 2026-12-22 編集のあとは、そのまま共有メニューへ */
     mk(vt('back'), 'sec', () => el.classList.remove('exp'));
     if (this.after === 'save') { mk((SHARE.inX ? (LANG === 'en' ? 'Share on X' : 'Xで共有する') : vt('shareNow')), 'sec', doShare); mk(vt('saveNow'), '', doSave); }
-    else { mk(vt('saveNow'), 'sec', doSave); mk((SHARE.inX ? (LANG === 'en' ? 'Share on X' : 'Xで共有する') : vt('shareNow')), '', doShare); }
+    else { mk(vt('saveNow'), 'sec', doSave); mk((SHARE.inX ? (LANG === 'en' ? 'Share on X' : 'Xで共有する') : vt('shareNow')), '', doShare); if (SHARE.inX) doShare(); }   /* Xの中では、もう一度押さなくても次の窓を出す */
   },
 };
 // ---- 操作
