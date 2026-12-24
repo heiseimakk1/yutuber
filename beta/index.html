@@ -6644,6 +6644,66 @@ function finishSchoolHair(H,ghost){
  return true;
 }
 
+/* 2026-12-24 本人の指摘：主人公の制服の襟が崩れて見えた。主人公は12/20より前の上着（襟の折り返し・校章・袖）に戻し、
+   シャツの前身ごろ・首に沿う台襟・折り返した襟・のど元で結んだネクタイを作り足す（元の平らなシャツとネクタイは外す） */
+function schoolShirtTie(o) {
+  const g = o.geometry, a0 = g.attributes, P = a0.position, C = a0.color, S = a0.skinIndex, ix = g.index, ti = o.skeleton.bones.findIndex(b => b.name === 'Torso'); if (!ix || !C || !S || ti < 0) return;
+  const keep = [], phone = []; let cut = 0;
+  const sh = i => S.getX(i) === ti && Math.min(C.getX(i), C.getY(i), C.getZ(i)) > 0.3, tieC = i => S.getX(i) === ti && C.getX(i) > 0.12 && C.getY(i) < 0.1;
+  for (let t = 0; t < ix.count; t += 3) {
+    const v = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)], ys = v.map(i => P.getY(i)), zs = v.map(i => P.getZ(i)), lo = Math.min(...ys), hi = Math.max(...ys);
+    if (S.getX(v[0]) === ti && Math.min(...zs) > 0.2) { phone.push(...v); continue; }   // 手に持ったスマホ（インカメラの時だけ描かない）
+    if (lo > 1.15 && hi < 1.4 && Math.min(...zs) > 0.05 && Math.max(...zs) < 0.2 && (v.every(sh) || v.every(tieC))) { cut++; continue; }
+    keep.push(...v);
+  }
+  if (!phone.length || cut < 6) return;   // 想定と違うモデルなら何もしない
+  const pos = [], nor = [], col = [], idx = [], base = P.count;
+  /* 点の並び（行×列）を面にする。向きは軸（首の中心）から外へ。inn＝内向き */
+  const grid = (rows, color, inn = false) => {
+    const R = rows.length, N = rows[0].length, b = base + pos.length / 3, nn = Array.from({ length: R * N }, () => new THREE.Vector3()), q = (r, c) => rows[r][c], tri = [];
+    let d = 0; const A = new THREE.Vector3(), B = new THREE.Vector3(), M = new THREE.Vector3(), F = [];
+    for (let r = 0; r < R - 1; r++) for (let c = 0; c < N - 1; c++) for (const [x, y, z] of [[[r, c], [r + 1, c], [r, c + 1]], [[r, c + 1], [r + 1, c], [r + 1, c + 1]]]) { A.subVectors(q(...y), q(...x)); B.subVectors(q(...z), q(...x)); const f = new THREE.Vector3().crossVectors(A, B); M.copy(q(...x)); M.y = 0; M.z += 0.012; d += f.dot(M); F.push([x, y, z, f]); }
+    const flip = (d < 0) !== inn;
+    for (const [x, y, z, f] of F) { if (flip) f.negate(); const I = [x, y, z].map(([r, c]) => r * N + c); for (const k of I) nn[k].add(f); tri.push(flip ? [I[0], I[2], I[1]] : I); }
+    for (let r = 0; r < R; r++) for (let c = 0; c < N; c++) { const v = q(r, c), n = nn[r * N + c].normalize(), k = typeof color === 'function' ? color(r / (R - 1), c / (N - 1)) : color; pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); col.push(...k); }
+    for (const t of tri) idx.push(...t.map(k => b + k));
+  };
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z), lin = (T, y) => { for (let i = 0; i < T.length - 1; i++) if (y <= T[i][0] && y >= T[i + 1][0]) { const k = (T[i][0] - y) / (T[i][0] - T[i + 1][0]); return T[i].map((v, j) => v + (T[i + 1][j] - v) * k); } return y > T[0][0] ? T[0] : T[T.length - 1]; };
+  const white = [.60, .60, .575], shade = k => white.map(v => v * k), cz = -0.008;
+  /* 前身ごろ：[高さ, 中央の奥行き, 半分の幅, 端の奥行き] */
+  const F = [[1.381, .050, .046, .030], [1.373, .069, .056, .050], [1.356, .0885, .070, .0745], [1.33, .0985, .062, .0885], [1.30, .1060, .054, .0985], [1.25, .1175, .031, .1105], [1.20, .1250, .0155, .1225], [1.168, .1302, .0055, .1300]];
+  { const rows = []; for (let r = 0; r <= 16; r++) { const f = lin(F, 1.381 - (1.381 - 1.168) * r / 16), L = []; for (let c = 0; c <= 12; c++) { const u = c / 6 - 1; L.push(V3(u * f[2], f[0], f[1] + (f[3] - f[1]) * u * u)); } rows.push(L); } grid(rows, (r, c) => shade(.97 - .10 * Math.abs(c * 2 - 1))); }
+  /* 台襟（首のまわり） */
+  const ring = (y, rx, rz, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => { const a = a0 + (a1 - a0) * i / n; return V3(rx * Math.sin(a), y, cz + rz * Math.cos(a)); });
+  const T2 = Math.PI * 2; grid([ring(1.402, .0445, .0515, 0, T2, 28), ring(1.366, .049, .058, 0, T2, 28)], shade(.9)); grid([ring(1.402, .0445, .0515, 0, T2, 28), ring(1.366, .0445, .0515, 0, T2, 28)], shade(.5), true);
+  /* 折り返した襟（左右）：上の折り目 → 下の縁。前の先端がとがる */
+  const E = [[0, .0035, 1.3985, .0465, .0365, 1.3225, .1085], [.10, .0130, 1.4010, .0455, .0480, 1.3390, .1005], [.22, .0250, 1.4030, .0385, .0590, 1.3560, .0880], [.38, .0385, 1.4045, .0235, .0650, 1.3700, .0620], [.58, .0465, 1.4055, -.0060, .0640, 1.3800, .0040], [.80, .0330, 1.4065, -.0470, .0420, 1.3850, -.0560], [1, 0, 1.4070, -.0610, 0, 1.3860, -.0740]];
+  const at = k => { for (let i = 0; i < E.length - 1; i++) if (k <= E[i + 1][0]) { const u = (k - E[i][0]) / (E[i + 1][0] - E[i][0]); return E[i].map((v, j) => v + (E[i + 1][j] - v) * u); } return E[E.length - 1]; };
+  for (const sg of [-1, 1]) {
+    const rows = [0, .5, 1].map(h => Array.from({ length: 19 }, (_, i) => { const e = at(i / 18), b = Math.sin(Math.PI * h) * .0045; const x = e[1] + (e[4] - e[1]) * h, z = e[3] + (e[6] - e[3]) * h, l = Math.hypot(x, z - cz) || 1; return V3(sg * (x + b * x / l), e[2] + (e[5] - e[2]) * h + b * .6, z + b * (z - cz) / l); }));
+    grid(rows, (r) => shade(1.08 - .06 * r));
+    const lip = rows[2]; grid([lip, lip.map(v => V3(v.x * .97, v.y - .0022, v.z - .0025))], shade(.8));   // 縁の厚み
+    const fr = rows.map(r => r[0]); grid([fr, fr.map(v => V3(v.x + sg * .001, v.y - .001, v.z - .0045))], shade(.82));
+  }
+  /* ネクタイ：結び目（のど元）と、下へ広がる剣先。斜めの縞 */
+  const red = [.235, .022, .036], line = [.40, .115, .075], tint = (c, k) => c.map(v => v * k);
+  { const K = [[1.3915, .0125, .0525], [1.386, .0150, .0640], [1.372, .0145, .0800], [1.358, .0120, .0935], [1.349, .0095, .0985]]; grid(K.map(([y, w, z]) => Array.from({ length: 7 }, (_, c) => { const u = c / 3 - 1; return V3(u * w, y - .0015 * (1 - u * u), z + .0085 * (1 - u * u * u * u)); })), (r, c) => tint(red, 1.05 - .22 * Math.abs(c * 2 - 1))); }
+  { const B = [[1.351, .0085, .0985], [1.33, .0108, .1035], [1.30, .0128, .1105], [1.25, .0156, .1205], [1.226, .0168, .1240], [1.198, .0003, .1282]], NR = 24, NC = 8, y0 = 1.351, y1 = 1.198;
+    const pt = (y, u, up = 0) => { const b = lin(B, y); return V3(u * b[1], y, b[2] + .0030 * (1 - u * u) - .0015 * u * u + up); }, rows = [];
+    for (let r = 0; r <= NR; r++) { const y = r < NR - 4 ? y0 - (y0 - 1.226) * r / (NR - 5) : 1.226 - (1.226 - y1) * (r - NR + 5) / 5; rows.push(Array.from({ length: NC + 1 }, (_, c) => pt(y, c / (NC / 2) - 1))); }
+    grid(rows, (r, c) => tint(red, 1.04 - .18 * Math.abs(c * 2 - 1)));
+    /* 縞は細い帯を重ねる（塗り分けだと縁がギザギザになる） */
+    for (const yk of [1.334, 1.308, 1.282, 1.256]) { const L = h => Array.from({ length: NC + 1 }, (_, c) => { const u = c / (NC / 2) - 1; return pt(yk + h - u * .0075, u, .0006); }); grid([L(0), L(-.0048)], tint(line, .95)); } }
+  /* 元の形に足す */
+  const n = pos.length / 3, G = (at, size, fill) => { const A = new Float32Array((base + n) * size); for (let i = 0; i < base; i++) for (let k = 0; k < size; k++) A[i * size + k] = at.getComponent(i, k); for (let i = 0; i < n; i++) for (let k = 0; k < size; k++) A[(base + i) * size + k] = fill(i, k); return A; };
+  for (const [name, at] of Object.entries(a0)) {
+    const z = at.itemSize; let f;
+    if (name === 'position') f = (i, k) => pos[i * 3 + k]; else if (name === 'normal') f = (i, k) => nor[i * 3 + k]; else if (name === 'color') f = (i, k) => k < 3 ? col[i * 3 + k] : 1; else if (name === 'skinIndex') f = (i, k) => k ? 0 : ti; else if (name === 'skinWeight') f = (i, k) => k ? 0 : 1; else f = () => 0;
+    const A = G(at, z, f); g.setAttribute(name, new THREE.BufferAttribute(name === 'skinIndex' ? new Uint16Array(A) : A, z));
+  }
+  g.setIndex([...keep, ...idx, ...phone]); g.computeBoundingBox(); g.computeBoundingSphere();
+  o.userData.phoneN = phone.length; o.userData.phone = new Set(phone);   /* スマホは並びの最後：描く数を減らすだけで消せる */
+}
 function setupGlbHuman(H, b64) {
   return new Promise(res => {
     try {
@@ -6674,7 +6734,7 @@ function setupGlbHuman(H, b64) {
           schoolGhostStillness(g.animations);
         }catch(e){console.warn('女子生徒の制服・袖の質感調整',e);}
         if((ghost&&b64===GHOST_B64)||(H.kind==='player'&&b64===PROT_B64))try{
-          for(const o of H.meshes)if(o.userData.srcMat==='Uniform'){schoolTailoredBody(o,ghost);schoolUniformRebuild(o,ghost);}
+          for(const o of H.meshes)if(o.userData.srcMat==='Uniform'){if(ghost){schoolTailoredBody(o,ghost);schoolUniformRebuild(o,ghost);}else schoolShirtTie(o);}
         }catch(e){console.warn('制服の仕立て調整',e);}
         if(photoFace)try{schoolFacePhotographicForm(H,ghost);}catch(e){console.warn('顔と肌の形',e);}
         H.root.updateMatrixWorld(true);
@@ -10703,27 +10763,37 @@ const SELF = {
     if (!on && this.ph !== 'off') this.vanish(true);
     if (on && this.allowed() && chance(0.14)) this.appear(0.25);   // 切り替えた瞬間、もう居る
   },
-  pose() {   // 腕を伸ばしたスマホの位置（顔の前・少し下）から、自分の顔を撮る
-    const f = V(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)), r = V(-f.z, 0, f.x);
-    const eye = camera.position;
-    const hl = avatar.bones && (avatar.bones['HandL'] || avatar.bones['Hand.L']), hr = avatar.bones && (avatar.bones['HandR'] || avatar.bones['Hand.R']);
-    if (avatar.ready && hl && hr) {   // インカメラ＝手に持ったスマホの画面側。スマホ本体はカメラの後ろに来るので映らない
-      avatar.root.updateMatrixWorld(true);
-      const ph = ACC.phone(V()) || hl.getWorldPosition(V()).add(hr.getWorldPosition(V())).multiplyScalar(0.5);
-      const face = headWorld(avatar, V());
-      const dir = face.clone().sub(ph); dir.y = 0; dir.normalize();
-      selfCam.position.copy(ph).addScaledVector(dir, -SELF.back); selfCam.position.y += 0.1;   // スマホより少し後ろ。手前のスマホと指は近接面で切り取られて映らない
-      const tgt = face.clone().addScaledVector(f, -2.5); tgt.y = face.y - 0.15 - player.pitch * 1.2;
-      selfCam.up.set(0, 1, 0); selfCam.lookAt(tgt); selfCam.rotation.z += camera.rotation.z;
-    } else {
-      selfCam.position.copy(eye).addScaledVector(f, 0.62).addScaledVector(r, 0.06); selfCam.position.y -= 0.06 - player.pitch * 0.15;
-      const tgt = eye.clone().addScaledVector(f, -3); tgt.y = eye.y - 0.1 - player.pitch * 1.2;
-      selfCam.up.set(0, 1, 0); selfCam.lookAt(tgt); selfCam.rotation.z += camera.rotation.z;
-    }
-    if (typeof STICK !== 'undefined' && STICK.k()) { const bk = V(); selfCam.getWorldDirection(bk); let pb = 0.25; const lv = player.y > 1.6 ? 1 : 0; for (; pb > 0.02; pb -= 0.05) { const q = selfCam.position.clone().addScaledVector(bk, -(pb + 0.15)); if (!segBlocked(camera.position.x, camera.position.z, q.x, q.z, lv)) break; } STICK.pb = Math.max(0, pb); selfCam.position.addScaledVector(bk, -STICK.pb); }   /* 2026-11-17 自撮り棒：引きすぎない・壁の向こうへ出ない */   /* 2026-11-16 自撮り棒：少し遠く・広く */
-    selfCam.near = SELF.back + (typeof STICK !== 'undefined' && STICK.k() ? (STICK.pb || 0) + 0.12 : 0.05);   /* 2026-11-16 自撮り棒の時は、手前のスマホと手も近接面で切って映さない */ selfCam.far = camera.far; selfCam.fov = CONFIG.fov1x * 1.3 * (typeof STICK !== 'undefined' && STICK.k() ? 1.15 : 1); /* インカメラらしい広角 */ selfCam.aspect = camera.aspect; selfCam.updateProjectionMatrix(); selfCam.updateMatrixWorld();
-    selfLight.position.copy(selfCam.position).add(V(0, 0.25, 0));
+  /* 2026-12-24 本人の決定（構図A）：高めに持ち上げたスマホで撮る。顔は画面の下、後ろの廊下が広く見える。腕と手元のスマホは映さない */
+  CAM: { d: 0.64, h: 0.31, up: 0.10, fov: 84 },
+  pose() {
+    const f = V(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)), r = V(-f.z, 0, f.x), K = this.CAM;
+    avatar.root.updateMatrixWorld(true); const face = avatar.ready && avatar.bones.Head ? avatar.bones.Head.getWorldPosition(V()) : camera.position.clone().add(V(0, -0.13, 0));
+    const stick = typeof STICK !== 'undefined' && STICK.k(), lv = player.y > 1.6 ? 1 : 0; let d = K.d + (stick ? 0.27 : 0);   /* 自撮り棒：少し遠く・広く */
+    for (; d > 0.36; d -= 0.04) if (!segBlocked(face.x, face.z, face.x + f.x * (d + 0.06), face.z + f.z * (d + 0.06), lv, 0.02)) break;   // 壁の向こうへ出ない
+    selfCam.position.copy(face).addScaledVector(f, d); selfCam.position.y += K.h * d / K.d;
+    const tilt = clamp(Math.tan(K.up) - player.pitch * 0.4, -1.2, 0.17);   /* 下を向いた時も、顔が画面から出ないように */
+    const tgt = selfCam.position.clone().addScaledVector(f, -3); tgt.y += 3 * tilt;
+    selfCam.up.set(0, 1, 0); selfCam.lookAt(tgt); selfCam.rotation.z += camera.rotation.z;
+    selfCam.near = 0.05; selfCam.far = camera.far; selfCam.fov = K.fov * (stick ? 1.1 : 1); selfCam.aspect = camera.aspect; selfCam.updateProjectionMatrix(); selfCam.updateMatrixWorld();
+    selfLight.position.copy(selfCam.position).add(V(0, 0.12, 0));
     return { f, r };
+  },
+  /* インカメラの間だけ、腕を体の横に下ろし、手元のスマホを描かない。次のアニメーションの前に必ず元へ戻す */
+  arm: null,
+  arms(on) {
+    if (!avatar.ready) return; const B = avatar.bones;
+    if (!on) { if (this.arm) { for (const [b, q] of this.arm) b.quaternion.copy(q); this.arm = null; for (const o of avatar.meshes) if (o.userData.phoneN) o.geometry.setDrawRange(0, Infinity); avatar.root.updateMatrixWorld(true); } return; }
+    if (this.arm) return; this.arm = [];
+    const T = this.tq || (this.tq = { o: V(), a: V(), b: V(), q: new THREE.Quaternion(), w: new THREE.Quaternion(), p: new THREE.Quaternion() });
+    avatar.root.updateMatrixWorld(true); const rq = avatar.root.getWorldQuaternion(new THREE.Quaternion());
+    const aim = (b, child, dir) => { b.getWorldPosition(T.o); T.a.copy(child.getWorldPosition(T.b)).sub(T.o).normalize(); T.q.setFromUnitVectors(T.a, dir); b.getWorldQuaternion(T.w); b.parent.getWorldQuaternion(T.p); b.quaternion.copy(T.p.invert().multiply(T.q.multiply(T.w))); b.updateMatrixWorld(true); };
+    for (const k of ['L', 'R']) {
+      if (k === 'L' && ACC.hw > 0) continue;   // リコーダーを支えている左手はそのまま
+      const u = B['Upper' + k], fo = B['Fore' + k], ha = B['Hand' + k]; if (!u || !fo || !ha) continue;
+      this.arm.push([u, u.quaternion.clone()], [fo, fo.quaternion.clone()]); const sg = k === 'L' ? 1 : -1;
+      aim(u, fo, V(0.13 * sg, -1, 0).normalize().applyQuaternion(rq)); aim(fo, ha, V(0.02 * sg, -1, 0.1).normalize().applyQuaternion(rq));
+    }
+    for (const o of avatar.meshes) if (o.userData.phoneN) o.geometry.setDrawRange(0, o.geometry.index.count - o.userData.phoneN);
   },
   appear(delay = 0) {
     this.ph = 'wait'; this.t = -delay; this.side = chance(0.5) ? 1 : -1; this.dur = rnd(0.9, 1.5);
@@ -10732,7 +10802,7 @@ const SELF = {
     this.pose();   /* 2026-11-14 画面の中で位置を決める：主人公の顔の斜め上・肩越しに、顔がまるごと映る */
     const face = avatar.ready ? headWorld(avatar, V()) : camera.position.clone();
     const d = selfCam.position.distanceTo(face) + 0.22;
-    const dir = V(0.42 * this.side, 0.3, 0.5).unproject(selfCam).sub(selfCam.position).normalize();
+    const dir = V(0.46 * this.side, -0.16, 0.5).unproject(selfCam).sub(selfCam.position).normalize();
     sgPlaceHead(selfCam.position.clone().addScaledVector(dir, d), selfCam.position);
   },
   vanish(quiet) {
@@ -18562,7 +18632,7 @@ const FDET = {
     if (!this.av) { this.av = []; avatar.root.traverse(o => { if (o.isMesh && o.geometry && o.geometry.attributes.position) this.av.push(o); }); }
     avatar.root.updateMatrixWorld(true); const v = V();
     for (const o of this.av) { if (!o.visible) continue; const Pp = o.geometry.attributes.position, st = Math.max(1, Math.floor(Pp.count / 1500));
-      for (let k = 0; k < Pp.count; k += st) { v.fromBufferAttribute(Pp, k); if (o.isSkinnedMesh) o.applyBoneTransform(k, v); v.applyMatrix4(o.matrixWorld).project(cam); if (v.z >= 1 || v.z <= -1) continue;
+      for (let k = 0; k < Pp.count; k += st) { if (SELF.arm && o.userData.phone && o.userData.phone.has(k)) continue; v.fromBufferAttribute(Pp, k); if (o.isSkinnedMesh) o.applyBoneTransform(k, v); v.applyMatrix4(o.matrixWorld).project(cam); if (v.z >= 1 || v.z <= -1) continue;
         const gx = Math.floor((v.x + 1) / 2 * GW), gy = Math.floor((v.y + 1) / 2 * GH); if (gx >= 0 && gx < GW && gy >= 0 && gy < GH) g[gy * GW + gx] = 1; } }
     t.set(g); for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++) if (t[y * GW + x]) for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && X < GW && Y >= 0 && Y < GH) g[Y * GW + X] = 1; }
     return { g, GW, GH };
@@ -18762,9 +18832,9 @@ function tick(now) {
     avHist.push({ t: world.t, x: player.x, y: player.y || 0, z: player.z, yaw: player.yaw, pitch: player.pitch, sp: player.speed }); while (avHist.length > 2 && avHist[1].t < world.t - 1.5) avHist.shift();
     let hs = avHist[avHist.length - 1]; if (world.avatarLag > 0) { for (const h of avHist) if (h.t <= world.t - world.avatarLag) hs = h; }
     avatar.root.position.set(hs.x, (hs.y || 0) - outroP * 0.1 - smooth(0, 1, CROUCH.k) * (CONFIG.eyeHeight - CROUCH.LOW), hs.z);   /* 2026-11-15 足元の高さ（階段・2階）に立たせる。以前は常に1階の床の高さで、階段では体が段に埋まっていた */ avatar.root.rotation.y = hs.yaw + Math.PI;   // しゃがむと鏡・インカメラの自分も低く
-    avatar.c.headPitch = clamp(-hs.pitch * 0.6, -0.5, 0.6); avatar.c.speed = hs.sp;
+    avatar.c.headPitch = clamp(-hs.pitch * 0.6, -0.5, world.selfie ? 0.1 : 0.6); avatar.c.speed = hs.sp;
     if (!world.avatarOverride) avatar.c.pose = outroP > 0.2 ? 'stand' : 'film';
-    animHuman(avatar, dt); ACC.pose(dt);   // 2026-11-14 身につける物（リコーダーを片手で支える）
+    SELF.arms(false); animHuman(avatar, dt); ACC.pose(dt); if (world.selfie) SELF.arms(true);   // 2026-11-14 身につける物（リコーダーを片手で支える）
   }
   // 電池
   if (!world.dark) {
@@ -18985,7 +19055,7 @@ const GEAR = {
     if (!w) { if (this.wipe) this.wipe.ok = false; return; }
     this.init(); this.frame++;
     if (this.frame % 2 === 0) {
-      if (w) { const av = avatar.root.visible, sl = selfLight.intensity; SELF.pose(); selfLight.intensity = PERM.active('light') ? 1.3 : 0.55; avatar.root.visible = true; RING.hide(true); this.pass(this.wipe, selfCam, 0.6); avatar.root.visible = av; selfLight.intensity = sl; RING.hide(false); }
+      if (w) { const av = avatar.root.visible, sl = selfLight.intensity; SELF.arms(true); SELF.pose(); selfLight.intensity = PERM.active('light') ? 1.3 : 0.55; avatar.root.visible = true; RING.hide(true); this.pass(this.wipe, selfCam, 0.6); if (!world.selfie) SELF.arms(false); avatar.root.visible = av; selfLight.intensity = sl; RING.hide(false); }
     }
     // 小窓をキャンバスに描く（録画にも入る）
     renderer.setRenderTarget(null); const ac = renderer.autoClear; renderer.autoClear = false;
@@ -19154,6 +19224,7 @@ function render() {
   let cam = camera; const av = avatar.root.visible;
   RING.update();   // 2026-11-14 リングライト（鏡に映る手元）
   PHAN.late();   // 2026-11-15 合体した化け物（女の体に人体模型とクモ女をくっつける）
+  if (!world.selfie !== !SELF.arm) SELF.arms(world.selfie);
   if (world.selfie) { SELF.pose(); cam = selfCam; avatar.root.visible = true; RING.hide(true); }
   const fx = FIXCAM.full() && RECV.want();
   SBATCH.update();
@@ -21444,7 +21515,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.124';
+const VERSION = '1.0.125';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
