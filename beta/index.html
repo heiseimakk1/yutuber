@@ -731,8 +731,8 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 .vePn[data-p=vol] .veRowO>span:first-child,.vePn[data-p=vol] .veVV{padding-top:19px;line-height:26px}
 #veTabs{display:flex;height:48px;padding:0 10px;border-top:1px solid #222}#veTabs button{flex:1 1 0;min-width:0;border:none;background:none;color:#8f8b84;font:600 11px/1.2 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding:4px 0 0;cursor:pointer;position:relative;white-space:nowrap}#veTabs svg{display:block;width:21px;height:21px;margin:0 auto 2px}
 #vedit[data-tab=cm] #veTabs [data-t=cm],#vedit[data-tab=vol] #veTabs [data-t=vol],#vedit[data-tab=card] #veTabs [data-t=card]{color:#fff}#vedit[data-tab=cm] #veTabs [data-t=cm]::before,#vedit[data-tab=vol] #veTabs [data-t=vol]::before,#vedit[data-tab=card] #veTabs [data-t=card]::before{content:'';position:absolute;left:22%;right:22%;top:-1px;height:2px;background:#ffd60a}
-#veShare{flex:none;width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;padding:8px 16px 10px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}#vedit:not(.ready) #veShare{opacity:.4;pointer-events:none}
-#veShare button{min-width:0;min-height:44px;padding:0 4px;border-radius:12px;border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da;font:600 13.5px/1.25 system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer;white-space:nowrap}#veShare button:active{opacity:.6}#veShare #vsX{grid-column:1/-1;border:none;background:#e0332f;color:#fff;font-weight:800;font-size:17px;min-height:52px!important}#veShare #vsX.nx{box-shadow:0 0 0 3px #ffd60a}
+#veShare{flex:none;width:100%;max-width:560px;margin:0 auto;box-sizing:border-box;padding:8px 16px 10px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:8px}#vedit:not(.ready) #veShare{opacity:.4;pointer-events:none}
+#veShare button{min-width:0;min-height:44px;padding:0 4px;border-radius:12px;border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da;font:700 14.5px/1.25 system-ui,-apple-system,"Hiragino Sans",sans-serif;cursor:pointer;white-space:nowrap}#veShare button:active{opacity:.6}#veShare #vsS{font-size:15.5px}html.inX #veShare #vsS{min-height:48px!important}html:not(.inX) #veShare #vsS{display:none}html:not(.inX) #veShare #vsX{grid-column:1/-1}#veShare #vsX{border:none;background:#e0332f;color:#fff;font-weight:800;font-size:17px;min-height:52px!important}#veShare #vsSave{border:none;background:#ffd34d;color:#1a1400;font-weight:800;font-size:15.5px}#veShare #vsX.nx{box-shadow:0 0 0 3px #ffd60a}
 #vsBox{grid-column:1/-1;padding:9px 12px;border-radius:12px;background:#121214;border:1px solid #2b2a28;font-size:12.5px;line-height:1.5;color:#e9e4da}#vsBox small{display:block;font-size:11px;color:#9a958c}#vsBox p{margin:0;white-space:pre-line;word-break:keep-all;overflow-wrap:anywhere}#vsBox .vsR{display:inline-block;white-space:nowrap}#vsBox p i{font-style:normal;color:#8ec5ff}#vsN{grid-column:1/-1;font-size:12px;line-height:1.45;color:#b4afa6;text-align:center;word-break:keep-all;overflow-wrap:anywhere}#vsN.hi{color:#ffd60a;font-weight:700}#vsN:empty{display:none}
 @media (max-height:620px){#veShare{gap:6px;padding:5px 16px 6px}#veShare button{min-height:40px}#veShare #vsX{min-height:48px!important}#vsBox{padding:6px 12px;font-size:12px;line-height:1.4}#vsBox small{display:none}}
 #veTabs #veReset{color:#b4afa6}#vedit:not(.ready) #veTabs{opacity:.35;pointer-events:none}
@@ -1305,7 +1305,7 @@ body>.heroSp{position:fixed;z-index:70}
     </div>
   </div>
   <div id="veTabs"><button type="button" data-t="cm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4.5 5h15A1.5 1.5 0 0 1 21 6.5v9a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5V17h-2A1.5 1.5 0 0 1 3 15.5v-9A1.5 1.5 0 0 1 4.5 5zM7.5 9.3h9M7.5 12.7h6"/></svg><span></span></button><button type="button" data-t="vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11"/></svg><span></span></button><button type="button" data-t="card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.2"/><path d="M8.5 8h7M8.5 12h7M8.5 16h4"/></svg><span></span></button><button type="button" id="veReset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5M4.5 4v4h4"/></svg><span></span></button></div>
-  <div id="veShare"><div id="vsBox"><small></small><p></p></div><div id="vsN" aria-live="polite"></div><button id="vsX" type="button"></button><button id="vsSave" type="button"></button><button id="vsI" type="button"></button><button id="vsT" type="button"></button></div>
+  <div id="veShare"><button id="vsI" type="button"></button><button id="vsSave" type="button"></button><div id="vsBox"><small></small><p></p></div><div id="vsN" aria-live="polite"></div><button id="vsS" type="button"></button><button id="vsX" type="button"></button></div>
   <div id="veList"><div class="veLH"><b id="veListT"></b><button id="veListDone" type="button"></button></div><div id="veListBox"></div></div>
   <div id="veExp"><div class="veExBox"><div class="ghL" aria-hidden="true"></div><div id="veExT"></div><div id="veExP"></div><div id="veExG"><i></i></div><div id="veExK"></div><div id="veExBtns"></div><div id="veExMsg"></div></div></div>
 </div>
@@ -21351,7 +21351,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.105';
+const VERSION = '1.0.106';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -22409,7 +22409,7 @@ const VED = {
     src = src || this.resSrc(); if (!src.urls.length) return; this.src = src; const VW = src.view, U = src.urls.slice();
     const v0 = src.player; try { v0.pause(); } catch (e) { }
     this.on = true; this.busy = false; this.file = null; const el = $('#vedit'); el.classList.add('show'); el.classList.remove('ready'); this.ui();
-    $('#veMsg').textContent = vt('load'); this.fkey = ''; this.saved = ''; this.big(false); SHARE.c = src.player === $('#gvVid') ? Object.assign(GOD.shareCtx(), { total: src.total, cm: src.cm }) : null; this.uiShare(); if (!SHARE.img()) SHARE.mkImg().catch(() => { }); el.dataset.tab = 'cm'; { const f = $('#veFilm'); f.getContext('2d').clearRect(0, 0, f.width, f.height); }
+    $('#veMsg').textContent = vt('load'); this.fkey = ''; this.saved = false; this.big(false); SHARE.c = src.player === $('#gvVid') ? Object.assign(GOD.shareCtx(), { total: src.total, cm: src.cm }) : null; this.uiShare(); if (!SHARE.img()) SHARE.mkImg().catch(() => { }); el.dataset.tab = 'cm'; { const f = $('#veFilm'); f.getContext('2d').clearRect(0, 0, f.width, f.height); }
     /* 2026-12-24 iPhoneでは、押した瞬間に一度再生しておかないと動画の絵が取れない（省電力の時は特に）→ 編集用とコマ取り用の動画を、ここ（ボタンを押した直後）で作って起こす */
     { const mk = u => { const v = document.createElement('video'); v.src = u; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; return v; }; this.vids = U.map(u => { const v = mk(u); v.addEventListener('ended', () => this.segEnd(v)); return v; }); this.fv = mk(U[0]); this.fvi = 0; this.fq = Promise.resolve(); this.stripN = (this.stripN | 0) + 1; this.shot = false;
       this.wk = /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) ? Promise.race([Promise.all(this.vids.concat(this.fv).map(v => this.wake(v))), new Promise(ok => setTimeout(ok, 2500))]) : Promise.resolve(); this.fv.muted = true; }
@@ -22744,28 +22744,21 @@ const VED = {
   /* 切り取り・コメント・音量のどれも足していない時は、撮ったままの動画をすぐ渡す（結果カードは撮った動画の最後にもう入っている） */
   rawFiles() { const S = this.set, V = this.vset; if (!S || !V || (S.cm && this.items && this.items.length) || !S.card || !this.src.ec || V.m !== 1 || V.g !== 1 || V.a !== 1 || this.a > 0.05 || this.b < this.gEnd - 0.05 || this.vids.length !== 1) return null; const f = SHARE.vids($('#vsN')); return f && f.length === 1 ? f : null; },
   /* 動画を保存・動画をシェア：渡せる動画があればすぐ。なければ作ってから */
-  vid(k) {
-    if (this.busy || !this.set) return; this.after = k; this.pause(); this.say(''); const x = k === 'share' && SHARE.inX, f = this.file && this.fkey === this.key() ? [this.file] : this.rawFiles(); if (!f) { this.exportRun(); return; }
-    if (x) { this.file = f[0]; this.fkey = this.key(); this.exType = f[0].type; this.exTot = this.gEnd; $('#vedit').classList.add('exp'); this.ready(); return; }   /* Xの中では、次に押す所を先に見せる */
-    this.give(f);
-  },
-  /* 大きいボタン。Xの中＝「Xでシェア」（写真に入ったら「投稿画面を開く」）、ふつうのブラウザ＝「動画をシェア」（共有の画面でXなどを選ぶ） */
-  main() { if (this.busy || !this.set) return; this.pause(); if (this.saved && this.saved === this.key()) this.post(); else this.vid('share'); },
+  vid(k) { if (this.busy || !this.set) return; this.after = k; this.pause(); this.say(''); const f = this.file && this.fkey === this.key() ? [this.file] : this.rawFiles(); if (f) this.give(f); else this.exportRun(); },
+  /* 2026-12-24 本人：上に「結果画像を保存｜動画を保存（推し）」、文章、その下に、Xの中＝黄色い案内＋「シェアする（X以外へ動画と文章）｜Xでシェア（赤。文章入りの投稿画面がすぐ開く）」、ふつうのブラウザ＝「シェアする」1つ */
+  main() { if (this.busy || !this.set) return; this.pause(); if (SHARE.inX) this.post(); else this.vid('share'); },
   post() { MK.send('share'); copyPost(null, SHARE.total()); SHARE.openX(); },
-  uiMain() { const en = LANG === 'en', x = SHARE.inX || !SHARE.menu(), go = !!this.set && !!this.saved && this.saved === this.key(); $('#vsX').textContent = go ? (en ? 'Open the post screen' : '投稿画面を開く') : x ? (en ? 'Share on X' : 'Xでシェア') : en ? 'Share video' : '動画をシェア'; $('#vsX').classList.toggle('nx', go); },
+  uiMain() { const en = LANG === 'en'; $('#vsX').textContent = SHARE.inX || !SHARE.menu() ? (en ? 'Share on X' : 'Xでシェア') : en ? 'Share' : 'シェアする'; $('#vsS').textContent = en ? 'Share' : 'シェアする'; $('#vsX').classList.toggle('nx', !!this.saved && SHARE.inX); },
   /* できた動画を渡す（共有の画面は、押した瞬間でないと出せない決まり） */
   give(f) {
-    const save = this.after === 'save', en = LANG === 'en', x = !save && SHARE.inX, ok = () => {
-      $('#vedit').classList.remove('exp'); if (!x) { this.say(save ? (en ? 'Done' : 'できました') : '', 1); return; }
-      this.saved = this.key(); this.uiMain(); this.say(en ? 'Pick the newest video on the post screen' : '投稿画面で、|いちばん新しい動画を|選んでください', 1); const k = this.saved; setTimeout(() => { if (this.on && this.saved === k && !document.hidden) this.post(); }, 350);   /* 写真に入ったら投稿画面を自動で開く。開かない端末では、名前の変わった大きいボタンを押す */
-    };
-    if (!save && !x) MK.send('share');
-    if (SHX.canFiles(f)) { const d = { files: f }; if (!save && !x) d.text = copyPost(null, SHARE.total()); navigator.share(d).then(ok).catch(e => { if (e && e.name === 'AbortError') { if (x) $('#veExMsg').textContent = en ? 'Choose “Save Video” to continue' : '「ビデオを保存」を押すと、先に進めます'; } else { const t = TR('うまく開けませんでした。もう一度押してください'); $('#veExMsg').textContent = t; this.say(t, 1); } }); return; }
-    SHX.download(f); ok(); if (x) return; if (!save) { SHARE.openX(); this.say(TR('動画を書き出しました。Xの投稿画面に入れると動画付きになります'), 1); } else this.say(TR('保存しました'), 1);
+    const save = this.after === 'save', en = LANG === 'en', ok = () => { $('#vedit').classList.remove('exp'); if (!save) { this.say(''); return; } this.saved = true; this.uiMain(); this.say(SHARE.inX ? (en ? 'Pick the saved video on the post screen' : '保存した動画は、|投稿画面で選べます') : en ? 'Done' : 'できました', 1); };
+    if (!save) MK.send('share');
+    if (SHX.canFiles(f)) { const d = { files: f }; if (!save) d.text = copyPost(null, SHARE.total()); navigator.share(d).then(ok).catch(e => { if (!(e && e.name === 'AbortError')) { const t = TR('うまく開けませんでした。もう一度押してください'); $('#veExMsg').textContent = t; this.say(t, 1); } }); return; }
+    SHX.download(f); ok(); if (!save) { SHARE.openX(); this.say(TR('動画を書き出しました。Xの投稿画面に入れると動画付きになります'), 1); } else this.say(TR('保存しました'), 1);
   },
-  say(t, hi) { const e = $('#vsN'), en = LANG === 'en'; e.classList.toggle('hi', !!hi); e.textContent = ''; const d = t || ''; d.split('|').forEach((x, i) => { if (i) e.appendChild(document.createElement('wbr')); e.append(x); }); },
+  say(t, hi) { const e = $('#vsN'), en = LANG === 'en'; e.classList.toggle('hi', !!hi); e.textContent = ''; const d = t || (SHARE.inX ? (en ? 'To add the video or image, save it first' : '画像や動画を付けるなら、|先に保存してください') : ''); if (SHARE.inX) e.classList.add('hi'); d.split('|').forEach((x, i) => { if (i) e.appendChild(document.createElement('wbr')); e.append(x); }); },
   uiShare() {
-    const en = LANG === 'en', T = (q, a, b) => { $(q).textContent = en ? b : a; }; T('#vsSave', '動画を保存', 'Save video'); T('#vsI', '画像を保存', 'Save image'); T('#vsT', '文章だけ投稿', 'Text only'); this.uiMain(); T('#vsBox small', '動画と一緒に投稿する文章', 'Posted with your video');
+    const en = LANG === 'en', T = (q, a, b) => { $(q).textContent = en ? b : a; }; T('#vsSave', '動画を保存', 'Save video'); T('#vsI', '結果画像を保存', 'Save result image'); this.uiMain(); T('#vsBox small', '投稿する文章', 'Post text');
     const p = $('#vsBox p'); p.innerHTML = ''; shareText(SHARE.total()).replace(/\n+/g, '\n').split('\n').forEach((l, i) => { if (i) p.append('\n'); if (/^(#|https?:)/.test(l)) { const e = document.createElement('i'); e.textContent = l; p.append(e); } else if (i === 1) { const e = document.createElement('span'); e.className = 'vsR'; e.textContent = l; p.append(e); } else p.append(l); }); this.say(''); this.fitR();
   },
   /* 評価の文は必ず1行。入りきらない時は、その行だけ文字を小さくする */
@@ -22773,9 +22766,9 @@ const VED = {
   /* 作り終わった：押すボタンは1つ */
   ready() {
     const f = this.file, en = LANG === 'en', save = this.after === 'save', can = SHX.canFiles([f]); $('#veExT').textContent = vt('ready'); $('#veExP').textContent = ''; $('#veExBtns').innerHTML = ''; $('#veExMsg').textContent = '';
-    const mb = f.size / 1048576; $('#veExK').textContent = (can ? !save && SHARE.inX ? (en ? 'Choose “Save Video” next.\nThen pick that video on the post screen' : '次の画面で「ビデオを保存」を押すと、\n投稿画面が開きます。\nそこで、いちばん新しい動画を選びます') : save ? (en ? 'Choose “Save Video” on the next screen' : SHX.ios ? '次の画面で「ビデオを保存」を押すと、\n写真に入ります' : '次の画面で保存先を選びます') : (en ? 'Choose where to share on the next screen' : '次の画面で送り先を選びます') : '') + (mb > 512 || (this.exTot || 0) > 140 ? '\n' + vt('xover') : '') + (this.okCodec(this.exType || f.type) ? '' : '\n' + vt('codec'));
+    const mb = f.size / 1048576; $('#veExK').textContent = (can ? save ? (en ? 'Choose “Save Video” on the next screen' : SHX.ios ? '次の画面で「ビデオを保存」を押すと、\n写真に入ります' : '次の画面で保存先を選びます') : (en ? 'Choose where to share on the next screen' : '次の画面で送り先を選びます') + (SHARE.inX ? (en ? '\n(For X, use “Share on X”)' : '\n（Xへは「Xでシェア」から）') : '') : '') + (mb > 512 || (this.exTot || 0) > 140 ? '\n' + vt('xover') : '') + (this.okCodec(this.exType || f.type) ? '' : '\n' + vt('codec'));
     const mk = (t, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (cls) b.className = cls; b.onclick = e => { e.stopPropagation(); fn(); }; $('#veExBtns').appendChild(b); };
-    mk(vt('back'), 'sec', () => $('#vedit').classList.remove('exp')); mk(save ? vt('saveNow') : SHARE.inX ? (en ? 'Next' : '進む') : (en ? 'Share' : 'シェアする'), '', () => this.give([f]));
+    mk(vt('back'), 'sec', () => $('#vedit').classList.remove('exp')); mk(save ? vt('saveNow') : (en ? 'Share' : 'シェアする'), '', () => this.give([f]));
   },
 };
 // ---- 操作
@@ -22799,10 +22792,10 @@ $('#veCard').addEventListener('click', e => { e.stopPropagation(); VED.set.card 
 $('#vePick').addEventListener('click', e => { e.stopPropagation(); if (VED.hasCm) VED.list(); });
 $('#veListDone').addEventListener('click', e => { e.stopPropagation(); $('#vedit').classList.remove('list'); });
 $('#vsSave').addEventListener('click', e => { e.stopPropagation(); VED.vid('save'); });
+$('#vsS').addEventListener('click', e => { e.stopPropagation(); VED.vid('share'); });
 $('#vsX').addEventListener('click', e => { e.stopPropagation(); VED.main(); });
-$('#vsT').addEventListener('click', e => { e.stopPropagation(); if (VED.busy) return; VED.pause(); const t = shareText(SHARE.total()); if (SHARE.menu() && !SHARE.inX) { MK.send('share'); navigator.share({ text: t }).catch(() => { }); } else VED.post(); });
 $('#vsI').addEventListener('click', e => { e.stopPropagation(); if (VED.busy) return; VED.pause(); const im = SHARE.img(); if (!im) { VED.say(TR('画像を作っています…'), 1); SHARE.mkImg().then(() => VED.say(TR('画像ができました。もう一度押してください'), 1)).catch(() => VED.say(TR('画像を作れませんでした'), 1)); return; }
-  const f = [new File([im], `yutuber_result_${fileStamp()}.png`, { type: 'image/png' })]; if (SHX.canFiles(f)) navigator.share({ files: f }).catch(() => { }); else { SHX.download(f); VED.say(TR('保存しました'), 1); } });
+  const f = [new File([im], `yutuber_result_${fileStamp()}.png`, { type: 'image/png' })]; if (SHX.canFiles(f)) navigator.share({ files: f }).then(() => { if (SHARE.inX) { VED.saved = true; VED.uiMain(); VED.say(LANG === 'en' ? 'Pick the saved image on the post screen' : '保存した画像は、|投稿画面で選べます', 1); } }).catch(() => { }); else { SHX.download(f); VED.say(TR('保存しました'), 1); } });
 // タイムライン：つまみで範囲、ほかの所を押したら見る位置だけ動かす
 {
   const tr = $('#veTrack'); let drag = null, wasPlaying = false;
