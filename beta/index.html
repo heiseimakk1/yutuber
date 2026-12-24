@@ -1611,7 +1611,7 @@ const postMat = new THREE.ShaderMaterial({
     tCeilDepth:{value:rt.depthTexture}, ceilOn:{value:0}, ceilRay:{value:new THREE.Vector4()}, ceilClip:{value:new THREE.Vector4()},
     res: { value: new THREE.Vector2(4, 4) },
     focus: { value: 3 }, dof: { value: 0.3 }, soft: { value: 0 }, time: { value: 0 },
-    taps: { value: 12 }, exposure: { value: 1 }, bright: { value: 1 }, vig: { value: 0 }, redK: { value: 0 }, caEdge: { value: 0.142 }, caMid: { value: 0.018 }, caFlat: { value: 2.7 }, bleed: { value: 4.2 }, pix: { value: pixNow() }, blurK: { value: 0 }, grainK: { value: 0.045 }, sat: { value: 0.82 },   /* 2026-12-21 本人の値：ノイズ 0.15→0.045 */   /* 画質の基本設定 */ tint: { value: new THREE.Vector3(1, 1, 1) }, gK: { value: 0 }, gSh: { value: new THREE.Vector3(1, 1, 1) }, gHi: { value: new THREE.Vector3(1, 1, 1) }, gP: { value: new THREE.Vector4(1, 1, 1, 0.7) }, gLift: { value: 0 }, vhs: { value: 0 }, grain: { value: 1 }, black: { value: 1 }, tear: { value: 0 }, stat: { value: 0 },
+    taps: { value: 12 }, exposure: { value: 1 }, bright: { value: 1 }, vig: { value: 0 }, redK: { value: 0 }, caEdge: { value: 0.142 }, caMid: { value: 0.018 }, caFlat: { value: 2.7 }, bleed: { value: 4.2 }, pix: { value: pixNow() }, blurK: { value: 0 }, grainK: { value: 0.045 }, sat: { value: 0.82 },   /* 2026-12-21 本人の値：ノイズ 0.15→0.045 */   /* 画質の基本設定 */ tint: { value: new THREE.Vector3(1, 1, 1) }, chM: { value: 0 }, chK: { value: 0 }, chN: { value: 0 }, chP: { value: 0 }, tVein: { value: null }, vhs: { value: 0 }, grain: { value: 1 }, black: { value: 1 }, tear: { value: 0 }, stat: { value: 0 },
     near: { value: camera.near }, far: { value: camera.far },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
@@ -1623,17 +1623,32 @@ const postMat = new THREE.ShaderMaterial({
     uniform vec2 res; uniform vec3 tint; uniform float vig; uniform float redK; uniform float caEdge, caMid, caFlat, bleed, pix, blurK, grainK, sat; uniform float bright; uniform float taps; uniform float focus, dof, soft, time, exposure, vhs, grain, black, near, far, tear, stat;
     float lin(float z){ float n=z*2.0-1.0; return 2.0*near*far/(far+near-n*(far-near)); }
     float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
-    /* 2026-12-25 全体の色味（ホラー映画ふう）。最後の1枚の仕上げの中で計算するだけ（絵を読む回数は増えない）。gK=0 なら今まで通り
-       gSh＝暗い所の色 gHi＝明るい所の色 gP＝(色の濃さ, コントラスト, 明るさ, 赤を残す量) gLift＝黒の持ち上げ。血や赤い服・赤い演出は残す */
-    uniform float gK, gLift; uniform vec3 gSh, gHi; uniform vec4 gP;
-    vec3 iro(vec3 c){
-      float L=dot(c,vec3(0.299,0.587,0.114));
-      /* 2026-12-25 本人：青緑にしても赤はつぶさない。赤い所（服・血・消火器・赤い演出）は、色を変えずに、少しだけ濃くして返す。だいだい・木の色は赤に数えない */
-      float rk=(c.r-max(c.g,c.b)-0.5*max(c.g-c.b,0.0))/(c.r+0.015), red=smoothstep(0.05,0.32,rk)*smoothstep(0.015,0.07,c.r)*min(gP.w,1.0);
-      vec3 g=mix(vec3(L),c,gP.x)*mix(gSh,gHi,smoothstep(0.05,0.75,L));
-      g=0.22*pow(max(g,0.0)/0.22,vec3(gP.y))*gP.z+gLift*gSh*(1.0-L);   // 暗い所をつぶさずにメリハリをつける
-      vec3 k=max(mix(vec3(L),c,1.0+0.35*max(gP.w-0.5,0.0)),0.0);
-      return mix(c,mix(g,k,red),clamp(gK,0.0,1.5)*(1.0-0.7*redK));
+    /* 2026-12-25 追われている時の画面（赤くするのをやめる案）。chM＝0 今まで通り／1 視野が狭まる／2 映像が壊れる／3 脈打つ血管／4 手形。chK＝追われている度合い chN＝近さ chP＝鼓動 */
+    uniform float chM, chK, chN, chP; uniform sampler2D tVein;
+    vec3 chaseLook(vec3 c, vec2 uv){
+      float L=dot(c,vec3(0.299,0.587,0.114)); vec2 q=(uv-0.5)*2.0; float r=length(q*vec2(0.92,0.80));
+      if(chM<1.5){
+        c=mix(c,L*vec3(0.94,1.0,1.02),chK*(0.45+0.45*chN));
+        float a=atan(q.y,q.x), wob=0.045*sin(a*5.0+time*2.1)+0.03*sin(a*11.0-time*3.3);
+        float inr=mix(1.0,0.42,chK*(0.22+0.78*chN))-0.20*chP*chK+wob;
+        return c*(1.0-0.985*chK*smoothstep(inr,inr+0.46,r));
+      }
+      if(chM<2.5){
+        float g=chK*(0.25+0.75*chN); c=mix(c,vec3(L),0.35*g);
+        float ln=step(0.9965-0.008*g,hash(vec2(floor(uv.y*res.y/3.0),floor(time*22.0))));
+        c+=ln*g*0.22*hash(vec2(floor(uv.x*60.0),floor(time*30.0)));
+        return c*(1.0-0.30*g*smoothstep(0.7,1.3,r));
+      }
+      vec2 t=texture2D(tVein,uv).rg; float gr=chK*(0.26+0.74*chN)+0.07*chP*chK;
+      c=mix(c,vec3(L),chK*(0.20+0.35*chN));
+      if(chM>3.5){ // 手形：近いほど数が増え、鼓動のたびに濃くなる
+        float h=t.g*(1.0-smoothstep(gr-0.02,gr+0.01,t.r));
+        c*=1.0-chK*(0.45+0.42*chN+0.13*chP)*smoothstep(0.80-0.22*chN-0.12*chP,1.30-0.15*chN,r);
+        return mix(c,vec3(0.115,0.010,0.010)*(0.45+0.80*chP),h*0.92);
+      }
+      float a=smoothstep(0.62-0.50*chP,0.80-0.42*chP,t.g)*(1.0-smoothstep(gr-0.05,gr+0.02,t.r));   // 鼓動で太くふくらむ
+      c*=1.0-chK*(0.35+0.5*chN+0.12*chP)*smoothstep(0.62,1.25,r);
+      return mix(c,vec3(0.050+0.075*chP,0.004,0.010)*(0.35+0.75*t.g),a*0.93);
     }
     // Remove false color from the paper ceiling, not from gameplay luminance.
     // Read the ceiling plane in the existing camera pass after LUM has sampled.
@@ -1680,6 +1695,16 @@ const postMat = new THREE.ShaderMaterial({
       float tb = floor(uv.y*9.0 + floor(time*13.0));
       uv.x += tear*(hash(vec2(tb, floor(time*20.0)))-0.5)*0.35;
       uv.y = fract(uv.y + tear*0.18*floor(hash(vec2(floor(time*6.0),3.0))*4.0)/4.0);
+      // 追われている時：1＝鼓動で画がぐっと寄る、2＝帯がずれる・四角く崩れる
+      if(chM>0.5&&chK>0.001){
+        if(chM<1.5) uv=(uv-0.5)*(1.0-0.03*chP*chK*(0.4+0.6*chN))+0.5;
+        else if(chM<2.5){
+          float g=chK*(0.25+0.75*chN), tk=floor(time*13.0), by=floor(uv.y*(7.0+9.0*hash(vec2(tk,1.0)))+hash(vec2(tk,5.0))*9.0);
+          uv.x+=step(1.0-0.16*g-0.30*g*chP,hash(vec2(by,tk)))*(hash(vec2(by,tk+7.0))-0.5)*0.30*g;
+          vec2 bc=vec2(8.0,17.0); float hb=hash(floor(uv*bc)+floor(time*7.0)*0.37);
+          if(hb>1.0-0.10*g*(0.5+chP)) uv=(floor(uv*bc*5.0)+0.5)/(bc*5.0)+vec2((hb-0.95)*0.6,0.0);
+        }
+      }
       // 解像度が落ちた感じ（モザイク）：画素をまとめて粗くする
       if(pix>1.01){ vec2 cell=pix/res; uv=(floor(uv/cell)+0.5)*cell; }
       float d=lin(texture2D(tDepth, uv).x);
@@ -1695,7 +1720,7 @@ const postMat = new THREE.ShaderMaterial({
       vec3 col=acc/ws;
       // 色収差：中央はほぼ揃い、画面の端ほど赤と青がわずかに分かれる（録画される画にも入る）
       vec2 rq=uv-0.5; float rr=dot(rq*vec2(res.x/res.y,1.0),rq*vec2(res.x/res.y,1.0));
-      vec2 bl=rq*(caMid*0.13 + caEdge*0.38*smoothstep(0.0,0.35,rr)) + vec2((vhs*5.0*0.60+caFlat*0.43)/res.x, 0.0);   // 中央にも少し、端ほど強く
+      vec2 bl=rq*(caMid*0.13 + caEdge*0.38*smoothstep(0.0,0.35,rr)) + vec2((vhs*5.0*0.60+caFlat*0.43+(chM>1.5&&chM<2.5?chK*(0.3+0.7*chN)*(4.0+14.0*chP):0.0))/res.x, 0.0);   // 中央にも少し、端ほど強く
       col.r=mix(col.r, texture2D(tColor, uv+bl).r, 0.7);
       col.b=mix(col.b, texture2D(tColor, uv-bl).b, 0.7);
       // にじみ：色が横に流れて輪郭からはみ出す（古いビデオの色にじみ）
@@ -1713,7 +1738,7 @@ const postMat = new THREE.ShaderMaterial({
       col+=vhs*band*0.10*hash(vUv*res+time);
       vec2 q=vUv-0.5; col*=1.0-dot(q,q)*1.1;
       col=pow(max(col,0.0), vec3(1.0/(2.2*bright)));   // 明るさ設定（中間の暗さだけを持ち上げる。黒は黒のまま）
-      if(gK>0.001) col=clamp(iro(col),0.0,1.0);
+      if(chM>0.5&&chK>0.001) col=chaseLook(col,vUv);
       float sn=hash(vUv*res*0.5+floor(time*30.0));
       col=mix(col, vec3(sn)*vec3(0.9,0.95,1.0)*(0.6+0.4*step(0.5,fract(vUv.y*res.y*0.25))), stat);
       col*=1.0-black;
@@ -8156,6 +8181,54 @@ const CHFLK = { k: 1, next: 0, left: 0, lvl: 1, burst: 0,
     this.next -= dt; this.k = 1;
     if (this.next <= 0) { this.left = 0.025 + Math.random() * 0.11; this.lvl = Math.random() < 0.55 ? Math.random() * 0.12 : 0.25 + Math.random() * 0.35; if (!this.burst && Math.random() < 0.3) this.burst = 1 + (Math.random() * 3 | 0); }
   } };
+/* 2026-12-25 追われている時の画面の案（赤くするのをやめる）。m＝0 今まで通りの赤／1 視野が狭まる／2 映像が壊れる／3 脈打つ血管／4 手形が増える */
+const CHFX = {
+  m: 0, n: 0, s: 1, tst: false, d: 60, N: ['今の赤', '視野が\n狭まる', '映像が\n壊れる', '脈打つ\n血管', '手形が\n増える'],
+  /* 血管の絵は1回だけ描いて使い回す（赤の成分＝伸びてくる順番、緑の成分＝濃さ） */
+  tex() {
+    if (this.tx) return this.tx; const W = 288, H = 640, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); g.lineCap = 'round'; let sd = 7; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, S = [];
+    const go = (x, y, a, w, t, len, dep) => { const n = 9 + (R() * 7 | 0); for (let i = 0; i < n; i++) { const nx = x + Math.cos(a) * len, ny = y + Math.sin(a) * len, t1 = t + len / 92; S.push([x, y, nx, ny, w, t]); x = nx; y = ny; t = t1; w *= 0.87; a += (R() - 0.5) * 0.95; const ca = Math.atan2(H / 2 - y, W / 2 - x); a += Math.sin(ca - a) * 0.10; if (t > 1 || w < 0.5) return; if (dep < 3 && R() < 0.34) go(x, y, a + (R() < 0.5 ? -1 : 1) * (0.5 + R() * 0.6), w * 0.72, t, len * 0.9, dep + 1); } };
+    for (let i = 0; i < 40; i++) { const u = (i + R() * 0.8) / 40 * 2 * (W + H); let x, y; if (u < W) { x = u; y = -3; } else if (u < W + H) { x = W + 3; y = u - W; } else if (u < 2 * W + H) { x = u - W - H; y = H + 3; } else { x = -3; y = u - 2 * W - H; } go(x, y, Math.atan2(H / 2 - y, W / 2 - x) + (R() - 0.5) * 1.1, 4 + R() * 5.5, R() * 0.12, 8 + R() * 5, 0); }
+    S.sort((a, b) => b[5] - a[5]); for (const [k, gv] of [[2.0, 70], [1.6, 120], [1.25, 175], [0.8, 255]]) for (const [x, y, u, v, w, t] of S) { g.strokeStyle = `rgb(${Math.min(255, t * 255) | 0},${gv},0)`; g.lineWidth = w * k; g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); }
+    return this.tx = this.mk(c);
+  },
+  mk(c) { const T = new THREE.CanvasTexture(c); T.generateMipmaps = false; T.minFilter = THREE.LinearFilter; T.needsUpdate = true; return T; },
+  /* レンズに付いた手形。ふちから順に増える（形は式で描く。1回だけ） */
+  tex4() {
+    if (this.th) return this.th; const W = 360, H = 800, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, W, H); let sd = 91; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    const N = 24, nz = Array.from({ length: N * N }, R), vn = (x, y) => { const a = Math.floor(x), b = Math.floor(y), u = x - a, v = y - b, f = (p, q) => nz[((q % N + N) % N) * N + (p % N + N) % N], e = k => k * k * (3 - 2 * k); return (f(a, b) * (1 - e(u)) + f(a + 1, b) * e(u)) * (1 - e(v)) + (f(a, b + 1) * (1 - e(u)) + f(a + 1, b + 1) * e(u)) * e(v); };
+    /* x, y, 出る順番, 向きのずれ, 大きさ, 引きずった長さ */
+    const P = [[-.02, .20, .14, .3, 1.5, 0], [1.03, .36, .24, -.3, 1.6, 60], [.04, .70, .34, .2, 1.7, 0], [.97, .80, .44, -.2, 1.5, 90], [.80, -.01, .53, .5, 1.6, 0], [.18, 1.0, .61, -.4, 1.7, 0], [1.0, .57, .69, .2, 1.45, 40], [.0, .45, .77, -.1, 1.55, 110], [.24, .02, .85, -.3, 1.5, 70], [.72, 1.0, .93, .3, 1.7, 0]];
+    for (const [px, py, t, da, s, dr] of P.reverse()) {
+      const x = px * W, y = py * H, a = Math.atan2(H * 0.45 - y, W / 2 - x) + Math.PI / 2 + da, m = R() < 0.5 ? -1 : 1, tv = t * 255 | 0, Z = 300, L = document.createElement('canvas'); L.width = L.height = Z; const q = L.getContext('2d'); q.translate(150, 170); q.scale(m * s, s); q.lineCap = q.lineJoin = 'round'; q.fillStyle = q.strokeStyle = '#fff';
+      /* 手のひら（親指のつけ根・小指側・指のつけ根の3つのふくらみ） */
+      for (const [ex, ey, rx, ry, ro] of [[11, 12, 11, 17, -0.5], [-10, 14, 10, 17, 0.15], [0, -9, 20, 8, 0.05]]) { q.beginPath(); q.ellipse(ex, ey, rx, ry, ro, 0, 7); q.fill(); }
+      /* 細長い指（節ごとに途切れる・先は細い） */
+      for (const [x0, y0, x1, y1, x2, y2, w] of [[-17, -17, -25, -38, -29, -62, 6.6], [-6, -20, -9, -46, -10, -76, 7.2], [6, -20, 8, -46, 13, -74, 7.2], [16, -16, 23, -36, 31, -58, 6.8], [21, 8, 34, -4, 43, -20, 7.6]]) { const B = (u, a0, b0, c0) => (1 - u) * (1 - u) * a0 + 2 * u * (1 - u) * b0 + u * u * c0; for (const [f0, f1, k] of [[0.08, 0.32, 1], [0.44, 0.66, .92], [0.78, 1, .86]]) { q.lineWidth = w * k; q.beginPath(); for (let u = f0; u <= f1 + 1e-6; u += (f1 - f0) / 4) q[u === f0 ? 'moveTo' : 'lineTo'](B(u, x0, x1, x2), B(u, y0, y1, y2)); q.stroke(); } }
+      /* 引きずったあと */
+      if (dr) for (const [fx, fy, w] of [[-28, -58, 5], [-10, -72, 6], [13, -70, 6], [30, -55, 5]]) { const G = q.createLinearGradient(0, fy, 0, fy + dr); G.addColorStop(0, 'rgba(255,255,255,.75)'); G.addColorStop(1, 'rgba(255,255,255,0)'); q.strokeStyle = G; q.lineWidth = w; q.beginPath(); q.moveTo(fx, fy); q.quadraticCurveTo(fx + 2, fy + dr * 0.5, fx * 0.9, fy + dr); q.stroke(); }
+      const I = q.getImageData(0, 0, Z, Z), d = I.data, o = t * 90; for (let i = 0; i < d.length; i += 4) { if (!d[i + 3]) continue; const X = (i / 4) % Z, Y = (i / 4) / Z | 0, n = vn(X / 17 + o, Y / 17) * 0.9 + vn(X / 5 + o, Y / 5 + o) * 0.6 + R() * 0.25; d[i + 3] *= Math.max(0.05, Math.min(1, (n - 0.42) * 2.0)); d[i] = tv; d[i + 1] = 255; d[i + 2] = 0; } q.putImageData(I, 0, 0);
+      g.save(); g.translate(x, y); g.rotate(a); g.drawImage(L, -150, -150); g.restore();
+    }
+    const F = g.getImageData(0, 0, W, H), D = F.data; for (let i = 0; i < D.length; i += 4) { const gg = D[i + 1]; if (gg > 6) D[i] = Math.min(255, D[i] * 255 / gg); } g.putImageData(F, 0, 0); return this.th = this.mk(c);
+  },
+  set(m) { this.m = m; if (m === 3) postMat.uniforms.tVein.value = this.tex(); if (m === 4) postMat.uniforms.tVein.value = this.tex4(); postMat.uniforms.chM.value = m; if (!m) postMat.uniforms.chK.value = 0; },
+  upd(dt, lock, near, pulse, hid) {
+    if (!this.m) return false; const U = postMat.uniforms, t = this.tst && world.state === 'play' && !CAP.on;
+    if (t) { near = this.d / 100; lock = 1; const T = 60 / (95 + 75 * near); pulse = Math.exp(-((performance.now() / 1000 % T) / T) * 5); }
+    const tn = hid && !t ? 0 : near; this.n += (tn - this.n) * Math.min(1, dt / (tn > this.n ? 0.5 : hid ? 0.15 : 1.1)); const tk = hid && !t ? 0 : lock; this.k = (this.k || 0) + (tk - (this.k || 0)) * Math.min(1, dt / (hid ? 0.15 : 0.25));
+    U.chK.value = this.k < 0.004 ? 0 : this.k * this.s; U.chN.value = this.n; U.chP.value = pulse * Math.min(1, this.k); return true;
+  },
+  ui() {
+    try { const d = JSON.parse(localStorage.getItem('yt_kowa') || 'null'); if (d) { this.s = d.s; this.d = d.d; this.set(d.m); } else this.set(1); } catch (e) { this.set(1); } this.tst = true;
+    const el = document.createElement('div'); el.id = 'kwUI'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
+    el.innerHTML = `<button class="kwO">演出</button><div class="kwB"><div class="kwT">${this.N.map((n, i) => `<button data-m="${i}">${n.replace('\n', '<br>')}</button>`).join('')}</div><label><span>強さ</span><input type="range" min="30" max="100" data-i="s"><b></b></label><label><span>怪異の近さ</span><input type="range" min="0" max="100" data-i="d"><b></b></label><div class="kwT kwF"><button data-a="t"></button><button data-a="c">たたむ</button></div></div>`;
+    const css = document.createElement('style'); css.textContent = `#kwUI{position:fixed;left:8px;right:8px;top:calc(var(--sat) + 26px);z-index:9998;font:600 12px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#e9e4da;pointer-events:none}#kwUI button{font:inherit;color:inherit;background:rgba(30,32,34,.92);border:1px solid #55585a;border-radius:9px;min-height:42px;padding:4px 6px;pointer-events:auto;touch-action:manipulation}#kwUI .kwO{display:none;border-radius:20px;padding:4px 14px;min-height:36px;background:rgba(0,0,0,.6)}#kwUI.cl .kwO{display:block}#kwUI.cl .kwB{display:none}#kwUI .kwB{background:rgba(8,10,11,.80);border-radius:13px;padding:9px;pointer-events:auto;max-width:400px;margin:0 auto}#kwUI .kwT{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:6px}#kwUI .kwF{grid-template-columns:2fr 1fr;margin:6px 0 0}#kwUI button.on{background:#ffd34d;border-color:#ffd34d;color:#1a1400}#kwUI label{display:grid;grid-template-columns:70px 1fr 30px;align-items:center;gap:8px;height:31px}#kwUI b{text-align:right;font-variant-numeric:tabular-nums}#kwUI input{width:100%;height:28px;margin:0;accent-color:#ffd34d;touch-action:none}`; document.head.appendChild(css);
+    const q = a => el.querySelector(a), sync = () => { el.querySelectorAll('[data-m]').forEach(b => b.classList.toggle('on', +b.dataset.m === this.m)); q('[data-i=s]').value = Math.round(this.s * 100); q('[data-i=d]').value = this.d; q('[data-i=s]').nextElementSibling.textContent = Math.round(this.s * 100); q('[data-i=d]').nextElementSibling.textContent = this.d; q('[data-a=t]').textContent = this.tst ? '追われていない時も出す：オン' : '追われた時だけ出す（本番と同じ）'; q('[data-a=t]').classList.toggle('on', this.tst); try { localStorage.setItem('yt_kowa', JSON.stringify({ m: this.m, s: this.s, d: this.d })); } catch (e) { } };
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { this.set(+b.dataset.m); sync(); }); q('[data-i=s]').oninput = e => { this.s = e.target.value / 100; sync(); }; q('[data-i=d]').oninput = e => { this.d = +e.target.value; sync(); };
+    q('[data-a=t]').onclick = () => { this.tst = !this.tst; sync(); }; q('[data-a=c]').onclick = () => el.classList.add('cl'); q('.kwO').onclick = () => el.classList.remove('cl'); sync();
+  },
+};
 function cbgmUpdate(dt) {
   const U = postMat.uniforms;
   if (CH.state === 'off') CBGM.selfSeen = false;   // 追跡ごとに一度だけ、インカメラに映った瞬間の効果音
@@ -8189,7 +8262,8 @@ function cbgmUpdate(dt) {
   /* 2026-11-17 壁の腕に近づいても、追われている時の画面・曲にはしない（指さしの赤い画面はなくした） */
   if (typeof MANN !== 'undefined' && MANN.ready && (mCh || world.mannRun && ['spot', 'windup', 'dash', 'skid', 'hunt', 'stun', 'turn'].includes(MANN.st))) near = Math.min(near, Math.hypot(MANN.root.position.x - player.x, MANN.root.position.z - player.z));
   const hid = player.hidden || (typeof HIDE !== 'undefined' && HIDE.lk) || CAP.on || world.state !== 'play';
-  const rt = Math.max(hid ? 0 : Math.pow(clamp((9 - near) / 7.5, 0, 1), 1.2) * 0.6, (typeof PHAN !== 'undefined' && PHAN.on && world.state === 'play' ? 0.75 * (PHAN.tk || 0) : 0));   /* 2026-11-17 化け物の周は、ずっと赤い照明（倒すと色と一緒に戻る） */
+  const nk = hid ? 0 : Math.pow(clamp((9 - near) / 7.5, 0, 1), 1.2); if (CHFX.upd(dt, CBGM.lock, nk, pulse, hid)) U.vig.value = 0;
+  const rt = Math.max(hid || CHFX.m ? 0 : nk * 0.6, (typeof PHAN !== 'undefined' && PHAN.on && world.state === 'play' ? 0.75 * (PHAN.tk || 0) : 0));   /* 2026-11-17 化け物の周は、ずっと赤い照明（倒すと色と一緒に戻る） */
   const cur = U.redK.value, rate = hid ? 1 / 0.35 : rt > cur ? 1 / 1.6 : 1 / 2.5;
   CBGM.redB = rt > (CBGM.redB ?? cur) ? Math.min(rt, (CBGM.redB ?? cur) + dt * rate * 0.6) : Math.max(rt, (CBGM.redB ?? cur) - dt * rate * 0.6);
   U.redK.value = CBGM.redB * (CBGM.lock > 0.05 && !hid ? 0.7 + 0.45 * pulse : 1);   /* 2026-11-18 まわりの赤も鼓動に合わせて脈打つ */
@@ -20501,28 +20575,8 @@ const MICW = {
   },
 };
 setInterval(() => { try { MICW.tick(); } catch (e) { } }, 500);
-/* 2026-12-25 本人の希望：全体の色味をホラー映画ふうに。3つの方向と微調整。画面の部品なので録画には映らないが、色は録画にも入る */
-const IRO = {
-  T: { a: { n: '青緑', sh: [0.70, 1.10, 1.16], hi: [0.90, 1.03, 1.03], v: [100, 0, 74, 112, 97, 100], l: 0.012 }, b: { n: '冷たい青', sh: [0.76, 1.00, 1.36], hi: [0.88, 0.99, 1.14], v: [100, 0, 62, 114, 96, 100], l: 0.014 }, c: { n: 'くすんだ緑', sh: [0.82, 1.10, 0.84], hi: [1.02, 1.06, 0.86], v: [100, 0, 68, 106, 98, 100], l: 0.020 } },
-  N: ['強さ', '青 ↔ 緑', '色の濃さ', 'メリハリ', '明るさ', '赤を残す'], R: [[0, 150], [-100, 100], [0, 130], [80, 150], [60, 130], [0, 200]],
-  k: 'a', v: null,
-  apply(k, v) { const u = postMat.uniforms, t = this.T[k]; if (!t) { u.gK.value = 0; return; } const h = v[1] / 100, m = [1, 1 + 0.12 * h, 1 - 0.16 * h]; u.gK.value = v[0] / 100; u.gSh.value.set(...t.sh.map((x, i) => x * m[i])); u.gHi.value.set(...t.hi.map((x, i) => x * (1 + (m[i] - 1) * 0.5))); u.gP.value.set(v[2] / 100, v[3] / 100, v[4] / 100, v[5] / 100); u.gLift.value = t.l; },
-  text() { return this.k === '0' ? '前の色' : `${this.k.toUpperCase()} ${this.T[this.k].n}｜` + this.N.map((n, i) => n.replace(/ /g, '') + this.v[this.k][i]).join('・'); },
-  ui() {
-    this.v = {}; for (const k in this.T) this.v[k] = this.T[k].v.slice(); try { const d = JSON.parse(localStorage.getItem('yt_iro2') || 'null'); if (d && (d.k === '0' || this.T[d.k])) { this.k = d.k; for (const k in this.T) if (d.v && d.v[k] && d.v[k].length === 6) this.v[k] = d.v[k]; } } catch (e) { }
-    const el = document.createElement('div'); el.id = 'iroUI'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
-    el.innerHTML = `<button class="irO">色味</button><div class="irB"><div class="irT"><button data-k="0">前の色</button>${Object.entries(this.T).map(([k, t]) => `<button data-k="${k}">${k.toUpperCase()}<br>${t.n}</button>`).join('')}</div><div class="irS">${this.N.map((n, i) => `<label><span>${n}</span><input type="range" min="${this.R[i][0]}" max="${this.R[i][1]}" data-i="${i}"><b></b></label>`).join('')}</div><div class="irF"><button data-a="cmp">押している間<br>前の色</button><button data-a="rst">初めの値に<br>もどす</button><button data-a="cp">値をコピー</button><button data-a="cl">たたむ</button></div></div>`;
-    const css = document.createElement('style'); css.textContent = `#iroUI{position:fixed;left:8px;right:8px;top:calc(var(--sat) + 26px);z-index:9998;font:600 12px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#e9e4da;pointer-events:none}#iroUI button{font:inherit;color:inherit;background:rgba(30,32,34,.92);border:1px solid #55585a;border-radius:9px;min-height:40px;padding:4px 6px;pointer-events:auto;touch-action:manipulation}#iroUI .irO{display:none;border-radius:20px;padding:4px 14px;min-height:36px;background:rgba(0,0,0,.6)}#iroUI.cl .irO{display:block}#iroUI.cl .irB{display:none}#iroUI .irB{background:rgba(8,10,11,.80);border-radius:13px;padding:9px;pointer-events:auto;max-width:400px;margin:0 auto}#iroUI .irT,#iroUI .irF{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#iroUI .irT button.on{background:#ffd34d;border-color:#ffd34d;color:#1a1400}#iroUI .irS{margin:7px 0}#iroUI .irS label{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;height:29px}#iroUI .irS b{text-align:right;font-variant-numeric:tabular-nums}#iroUI input{width:100%;height:28px;margin:0;accent-color:#ffd34d;touch-action:none}#iroUI.off .irS{opacity:.35;pointer-events:none}`; document.head.appendChild(css);
-    const sync = () => { el.classList.toggle('off', this.k === '0'); el.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === this.k)); const v = this.v[this.k] || this.v.a; el.querySelectorAll('input').forEach(q => { q.value = v[+q.dataset.i]; q.nextElementSibling.textContent = v[+q.dataset.i]; }); this.apply(this.k, v); try { localStorage.setItem('yt_iro2', JSON.stringify({ k: this.k, v: this.v })); } catch (e) { } };
-    el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { this.k = b.dataset.k; sync(); }); el.querySelectorAll('input').forEach(q => q.oninput = () => { if (this.k !== '0') { this.v[this.k][+q.dataset.i] = +q.value; sync(); } });
-    const A = a => el.querySelector(`[data-a=${a}]`), c = A('cmp'); c.addEventListener('pointerdown', () => this.apply('0')); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(ev, () => this.apply(this.k, this.v[this.k])); c.addEventListener('contextmenu', e => e.preventDefault());
-    A('rst').onclick = () => { if (this.k !== '0') { this.v[this.k] = this.T[this.k].v.slice(); sync(); } }; A('cl').onclick = () => el.classList.add('cl'); el.querySelector('.irO').onclick = () => el.classList.remove('cl');
-    A('cp').onclick = async () => { const t = this.text(); try { await navigator.clipboard.writeText(t); toast('コピーしました\n' + t, 3500); } catch (e) { toast(t, 6000); } };
-    sync();
-  },
-};
-/* 2026-12-25 本人の決定：Aの青緑を標準にする。?iro は試し版だけの微調整の画面 */
-if (BETA && /[?&]iro\b/.test(location.search)) IRO.ui(); else IRO.apply('a', IRO.T.a.v);
+/* 2026-12-25 追われている時の画面を試す（試し版で ?kowa を付けた時だけ）。追われていなくても、その場で強さと近さを変えて見られる */
+if (BETA && /[?&]kowa\b/.test(location.search)) CHFX.ui();
 /* 試し版の確認用 ?snd：マイク・ゲームの音・録画の部品の状態を画面に出す（画面の部品なので録画には映らない） */
 if (BETA && /[?&]snd\b/.test(location.search)) {
   const el = document.createElement('div'); el.id = 'sndDbg'; el.style.cssText = 'position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:9999;max-width:76vw;background:rgba(0,0,0,.72);color:#dfe;font:11px/1.45 ui-monospace,monospace;padding:5px 7px;border-radius:4px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(el);
@@ -21869,7 +21923,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.148';
+const VERSION = '1.0.149';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
