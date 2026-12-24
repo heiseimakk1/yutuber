@@ -676,7 +676,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #shAskYes{background:#e9e4da;color:#111}#shAskNo{background:#2a2a2d;color:#e9e4da;border:1px solid #44423e}
 .mX{position:absolute;top:6px;right:6px;width:42px;height:42px;border:none;background:none;color:#b4afa6;font-size:24px;line-height:1;cursor:pointer}
 #snBox{position:relative}#snT{padding-right:30px}
-#vedit{position:fixed;inset:0;z-index:63;display:none;flex-direction:column;background:#0b0b0c;color:#e9e4da;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;padding:var(--sat,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}#vedit.show{display:flex}
+#vedit{position:fixed;inset:0;z-index:63;display:none;flex-direction:column;background:#0b0b0c;color:#e9e4da;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif;padding:var(--sat,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}#vedit.show{display:flex}html.inX #vedit{padding-bottom:var(--xb,14px)}
 #vedit>.veHead,#vedit>.veStage,#vedit>.veTL,#vedit>.veOpts,#vedit>.veFoot{width:100%;max-width:560px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .veHead{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 6px;flex:none}.veHead b{font-size:15px}.veHead span{width:72px}
 #veBack{min-width:72px;height:42px;border:none;background:none;color:#e9e4da;font-size:15px;text-align:left;cursor:pointer}
@@ -708,7 +708,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #veInfo{font-size:12px;color:#b4afa6;margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#veWarn{font-size:12px;line-height:1.5;color:#ffb340;margin-top:2px}#veExK{white-space:pre-line}
 /* 2026-12-23 切り抜き編集の配置：動画は左、右に主な切り替え。動画の高さは画面の約4割までにして、下の設定（スワイプで見る所）を広くする。トリミングのバーの上の余白も詰める */
 #vedit .veHead{height:40px}
-/* 2026-12-24 スマホの動画編集アプリと同じ3段：上＝大きな映像／すぐ下＝コマの並ぶ切り取りバー／下＝道具のタブ（選んだ道具の設定だけ出す）。設定が多くて分かりにくかったのを整理 */
+/* 2026-12-24 スマホの動画編集アプリと同じ3段：上＝大きな映像／すぐ下＝切り取りバー（撮れ高の場面に線）／下＝道具のタブ（選んだ道具の設定だけ出す）。設定が多くて分かりにくかったのを整理 */
 #veMore{min-width:72px;height:40px;border:none;background:none;color:#cfcac0;font:500 13px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:right;padding:0 8px 0 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 #vedit .veStage{position:relative;flex:1 1 0;height:auto;min-height:0;max-height:none;padding:0}
 #veVid{position:absolute;left:14px;right:14px;top:0;bottom:0;width:auto;height:auto;display:flex;align-items:center;justify-content:center}
@@ -716,7 +716,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #veBig{position:absolute;right:0;top:0;z-index:2;display:flex;align-items:center;gap:5px;min-height:38px;padding:0 11px;font:700 13px system-ui,-apple-system,"Hiragino Sans",sans-serif;white-space:nowrap;box-sizing:border-box;border:none;border-radius:10px;background:rgba(40,40,44,.8);color:#fff;cursor:pointer}#veBig svg{display:block;width:18px;height:18px}#veBig .bgC,#vedit.big #veBig .bgO{display:none}#vedit.big #veBig .bgC{display:block}#vedit:not(.ready) #veBig,#vedit:not(.ready) #veMore{visibility:hidden}
 /* 2026-12-24 本人：1画面に「動画（バーでその場で切り取り）→動画を保存・シェア→投稿する文章→Xでシェア・文章・画像」を並べる。「拡大・編集」を押すと、大きな映像で同じように切れて、細かい設定のタブも出る */
 #vedit:not(.big) #veSide,#vedit:not(.big) #veTabs,#vedit.big #veShare{display:none!important}#vedit #veMore{visibility:hidden}
-#vedit #veTrack{height:46px;background:#1b1b1e}.veFw{position:absolute;inset:0;overflow:hidden;border-radius:8px;pointer-events:none}#veFilm{position:absolute;inset:0;width:100%;height:100%;display:block}#veShade{position:absolute;top:0;bottom:0;box-shadow:0 0 0 2000px rgba(0,0,0,.66)}
+#vedit #veTrack{height:32px;background:#2c2c31}.veFw{position:absolute;inset:0;overflow:hidden;border-radius:8px;pointer-events:none}#veShade{position:absolute;top:0;bottom:0;box-shadow:0 0 0 2000px rgba(0,0,0,.66)}
 #vedit #veSel{background:none;border-width:3px;border-radius:4px}#vedit .veH::before{width:14px;left:9px;border-radius:5px}#vedit .veH::after{content:'';position:absolute;left:15px;top:50%;width:2px;height:16px;margin-top:-8px;border-radius:1px;background:rgba(0,0,0,.55)}
 #vedit #vePh{width:3px;margin-left:-1.5px;border-radius:2px;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
 #veSide,#veTabs{flex:none;width:100%;max-width:560px;margin:0 auto;box-sizing:border-box}
@@ -738,9 +738,9 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #veTabs #veReset{color:#b4afa6}#vedit:not(.ready) #veTabs{opacity:.35;pointer-events:none}
 
 #veThumbRow,#vePick,#veHid,#veVr,#veInfo{display:none!important}
-#vedit .veTL{padding:4px 20px 0}#vedit #veMarks{height:15px;z-index:1}#vedit #veMarks:empty{height:4px}#vedit .veTimes{margin-top:6px}
+#vedit .veTL{padding:4px 46px 0}/* 2026-12-24 本人：画面の端に近いと、つまみを動かした時に「前の画面にもどる」操作になってしまう → 左右とも内側へ。開始・終了・長さも同じ幅 */#vedit #veMarks{height:15px;z-index:1}#vedit #veMarks:empty{height:4px}#vedit .veTimes{margin-top:6px}
 /* 2026-12-24 本人：撮れ高の目印は小さめの丸＋バーを区切る細い線。拡大しなくても出す */
-#vedit .veMk{top:3px;width:9px;height:9px;margin-left:-4.5px;border:none;font:800 10px/14px system-ui,sans-serif}#vedit .veMk.n{top:0;width:14px;height:14px;margin-left:-7px}#vedit .veMk::after{inset:-8px -7px -3px}.veLn{position:absolute;top:8px;height:53px;width:1.5px;margin-left:-.75px;background:#ffd60a;opacity:.9;pointer-events:none}
+#vedit .veMk{top:3px;width:9px;height:9px;margin-left:-4.5px;border:none;font:800 10px/14px system-ui,sans-serif}#vedit .veMk.n{top:0;width:14px;height:14px;margin-left:-7px}#vedit .veMk::after{inset:-8px -7px -3px}.veLn{position:absolute;top:8px;height:39px;width:1.5px;margin-left:-.75px;background:#ffd60a;opacity:.9;pointer-events:none}
 #veList{position:absolute;inset:0;z-index:3;display:none;flex-direction:column;background:#0b0b0c;padding-top:var(--sat,0px)}#vedit.list #veList{display:flex}
 .veLH{display:flex;justify-content:space-between;align-items:center;height:50px;padding:0 16px;flex:none;border-bottom:1px solid #222;font-size:15px}
 #veListDone{min-width:72px;height:38px;border-radius:10px;border:none;background:#e9e4da;color:#111;font:700 14px system-ui,sans-serif;cursor:pointer}
@@ -877,12 +877,12 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #xsh .xsF .xsL{white-space:nowrap;padding:0 7px;font-size:12.5px}
 #xsh .xsM{font-size:12.5px;line-height:1.5;color:#ffd60a;text-align:center}#xsh .xsM:empty{display:none}
 /* 2026-12-22 結果画面を1画面に収める。--rv＝実際に見えている高さ（RESFIT が入れる。100vh はスマホの帯が隠れた時の高さなので使わない）、--rb＝下の帯に隠れる分、--rh＝動画以外の高さの合計 */
-#result{--rv:calc(100 * var(--vh));--rb:var(--sab);--rh:212px;padding:calc(var(--sat) + 10px) 16px 0}
-#result #replayRow,#result #replayWrap{min-height:200px}#result #replayWrap{--rw:max(104px,calc((var(--rv) - var(--sat) - var(--rb) - var(--rh)) * var(--ar,.4614)));flex:0 0 auto;width:min(60%,var(--rw));aspect-ratio:var(--ar,.4614)}
+#result{--rv:calc(100 * var(--vh));--rb:var(--sab);--rh:256px;padding:calc(var(--sat) + 10px) 16px 0}
+#result #replayRow,#result #replayWrap{min-height:200px}#result #replayWrap{--rw:max(104px,calc((var(--rv) - var(--sat) - var(--rb) - var(--rh)) * var(--ar,.4614)));flex:0 0 auto;width:min(62%,var(--rw));max-width:62%;aspect-ratio:var(--ar,.4614)}
 #result #resTop{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
 #result #resHeadL{display:flex;align-items:center;gap:10px;text-align:left;flex:1 1 auto}
 #result #resTop h2,#result #resTop h2.long{flex:none;max-width:60%;margin:0;padding:0;font-size:19px;line-height:1.2;text-align:left}#result #resTop h2.long{font-size:15px}
-#result #resMeta{margin:0;min-width:0;font-size:11px;line-height:1.35;text-align:left}
+#result #resMeta{word-break:keep-all;overflow-wrap:anywhere;margin:0;min-width:0;font-size:11px;line-height:1.35;text-align:left}
 #result #retakeBtn{height:32px;padding:0 16px!important}
 #result #resSum{display:flex;align-items:center;justify-content:space-between;gap:8px;height:38px;margin:4px 0 8px;text-align:left}
 #result #likeRow{gap:5px;margin:0;flex:none}#result #resSum #likeHero{gap:6px}#result #resSum #likeHero .like{font-size:25px}#result #resSum #likeHero b{font-size:32px}#result #resSum #likeSub{margin:0;font-size:11px;letter-spacing:.04em}
@@ -901,11 +901,11 @@ html.pcFrame #evList{scrollbar-width:thin;scrollbar-color:#6a655c transparent;cu
 #gvSub .grd{flex-direction:row;gap:3px;margin-left:8px}#gvSub .grd b{font-size:20px}#gvSub .grd small{margin:0}
 #result #resCount,#result #resYen,#result #resCm{margin:0;flex:none;text-align:left;letter-spacing:0;line-height:1.25}#result #permIcons{display:flex;flex-wrap:nowrap;gap:12px;flex:none}#result #resSum{column-gap:10px}
 #result .ryL{font-size:10.5px;color:#9a958c}#result .ryV{font:700 14px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
-#result #evWrap{margin-top:8px;padding-bottom:4px}#result #shBlock{position:sticky;bottom:0;z-index:4;width:calc(100% + 32px);max-width:none;margin:auto -16px 0;padding:10px max(16px,calc(50% - 180px)) calc(var(--rb) + 8px);box-sizing:border-box;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:linear-gradient(rgba(5,5,6,0),#050506 10px)}#shBlock #againBtn{border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da;font-weight:700;font-size:14.5px;white-space:nowrap}#result #shBlock button{height:48px}
+#result #evWrap{margin-top:8px;flex:none}#result>.credBtn{margin-top:4px;flex:none}#result>.verTag{flex:none;padding-bottom:calc(var(--rb) + 10px)}#result #shBlock{position:sticky;bottom:0;z-index:4;width:calc(100% + 32px);max-width:none;margin:0 -16px;padding:8px max(16px,calc(50% - 180px)) calc(var(--rb) + 8px);box-sizing:border-box;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);background:linear-gradient(rgba(5,5,6,0),#050506 10px)}#shBlock #againBtn{border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da;font-weight:700;font-size:14.5px;white-space:nowrap}#result #shBlock button{height:48px}
 body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9px!important;line-height:11px;padding:0 7px!important}
-#result #evList .ev{min-height:0;height:74px;box-sizing:border-box;padding:9px 12px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:16px 1fr;column-gap:10px;row-gap:3px;align-items:center}
+#result #evList{padding-bottom:0}#result #evList .ev:not(.none){flex:0 0 156px}#result #evList .ev{min-height:0;height:74px;box-sizing:border-box;padding:8px 9px 8px 10px;display:grid;grid-template-columns:auto 1fr;grid-template-rows:16px 1fr;column-gap:10px;row-gap:3px;align-items:center}
 #result #evList .ev .t{grid-area:1/1;line-height:16px}#result #evList .ev .p{grid-area:1/2;font-size:13px;line-height:16px}
-#result #evList .ev .n{grid-area:2/1/3/3;align-self:start;font-size:13px;line-height:1.35;padding-right:34px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+#result #evList .ev .n{grid-area:2/1/3/3;align-self:start;font-size:12px;line-height:1.35;padding-right:30px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 #result #evList .ev.none{display:flex}
 #result #missed{margin:0 2px 7px;font-size:12px;color:#cfcac0}#result #missed b{font-size:14px}
 @media (max-width:350px){#result #resSum #likeHero b,#resGrade .grd b{font-size:26px!important}#result #resSum #likeHero .like{font-size:20px}#result .ryV{font-size:12.5px}#result #permIcons,#result #resSum{gap:8px;column-gap:8px}#result #resMeta{font-size:10px}}
@@ -1246,16 +1246,16 @@ body>.heroSp{position:fixed;z-index:70}
   <div id="resSum"><div id="likeRow"><div id="likeHero"><i class="like" id="likeIcon"></i><b id="evScore">0</b></div><div id="likeSub">いいね</div><div id="resGrade" aria-live="polite"></div></div><div id="resCount"></div><div id="permIcons"></div></div>
   <div id="replayRow"><div id="replayWrap"><video id="replay" playsinline preload="auto"></video><div id="noVideo">持ち帰った映像はありません</div></div><div id="resChatHost"></div></div>
   <div id="evWrap"><div id="missed"></div><div id="evList"></div></div>
-  <div id="musicCred" style="display:none;font-size:11px;color:#9a9a9a;line-height:1.6;margin:6px 4px 0;text-align:center"></div>
-  <button class="credBtn" data-cred>使用素材・クレジット</button>
-  <div class="verTag"></div>
-  <!-- 2026-12-24 本人：並びは「動画とチャット→のがした・発生した撮れ高→撮れ高カード」。いちばん下に「タイトルにもどる｜保存・シェア」をいつも見える位置で置く -->
+  <!-- 2026-12-24 本人：並びは「動画とチャット→のがした・発生した撮れ高→撮れ高カード」。そのすぐ下に「タイトルにもどる｜保存・シェア」をいつも見える位置で置き、クレジットは一番下 -->
   <div id="shBlock">
     <button type="button" id="againBtn">タイトルにもどる</button>
     <button type="button" id="clipBtn"><em id="clipNew">おすすめ</em><span id="clipL">切り抜き編集</span></button>
     <button type="button" id="shareBtn">保存・シェア</button>
     <div id="saveMsg" aria-live="polite"></div>
   </div>
+  <div id="musicCred" style="display:none;font-size:11px;color:#9a9a9a;line-height:1.6;margin:6px 4px 0;text-align:center"></div>
+  <button class="credBtn" data-cred>使用素材・クレジット</button>
+  <div class="verTag"></div>
 </div>
 
 <div class="screen" id="credits">
@@ -1277,7 +1277,7 @@ body>.heroSp{position:fixed;z-index:70}
   <div class="veHead"><button id="veBack" type="button"></button><b id="veTitle"></b><button id="veMore" type="button"></button></div>
   <!-- 2026-12-23 本人：動画を左に寄せ、右に「コメントを重ねる」「結果カード」の切り替えをまとめる（Xの中など縦が短い画面で、下の設定が見えなくなっていたため） -->
   <div class="veStage"><div id="veVid"><canvas id="veCv" width="2" height="2"></canvas><button id="vePlay" type="button"></button><div id="veMsg"></div><button id="veBig" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="bgO" d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/><path class="bgC" d="M20 10h-6V4M14 10l7-7M4 14h6v6M10 14l-7 7"/></svg><span></span></button></div></div>
-  <div class="veTL"><div id="veMarks"></div><div id="veTrack"><div class="veFw"><canvas id="veFilm" width="720" height="92"></canvas><div id="veShade"></div></div><div id="veSel"></div><div id="vePh"></div><div id="veHA" class="veH"></div><div id="veHB" class="veH"></div></div>
+  <div class="veTL"><div id="veMarks"></div><div id="veTrack"><div class="veFw"><div id="veShade"></div></div><div id="veSel"></div><div id="vePh"></div><div id="veHA" class="veH"></div><div id="veHB" class="veH"></div></div>
     <div class="veTimes"><span><i id="veLst"></i><b id="veSt"></b></span><span><i id="veLend"></i><b id="veEn"></b></span><span><i id="veLlen"></i><b id="veLn"></b></span></div><div id="veInfo"></div><div id="veWarn"></div></div>
   <div id="veSide">
     <div class="vePn" data-p="cm">
@@ -8500,7 +8500,8 @@ const RECV = {
   cv: null, g: null,
   ensure() { if (!this.cv) { this.cv = document.createElement('canvas'); this.g = this.cv.getContext('2d', { alpha: false }); } if (this.cv.width !== canvas.width || this.cv.height !== canvas.height) { this.cv.width = canvas.width; this.cv.height = canvas.height; } return this.cv; },
   want() { const r = rec.recorder; return !!r && r.state === 'recording'; },
-  copy() { if (!this.cv) return; try { this.ensure(); this.g.drawImage(canvas, 0, 0); } catch (e) { } },
+  hold: false,   /* 結果カードを付ける間は、ゲームの画面を写さない（録画を止めたまま校舎を出た時などに、撮っていない玄関の景色が一瞬入っていた・2026-12-24） */
+  copy(f) { if (!this.cv || (this.hold && !f)) return; try { this.ensure(); this.g.drawImage(canvas, 0, 0); } catch (e) { } },
 };
 function makeRecorder() {
   const vt = RECV.ensure().captureStream(30).getVideoTracks(); const at = A.rec ? A.rec.stream.getAudioTracks() : [];
@@ -8510,7 +8511,7 @@ function makeRecorder() {
 function startRec() {
   if (world.state !== 'play' || world.dark || rec.time >= CONFIG.recMaxSec - 0.05) return;
   if (rec.ghost) RECG.stop();   /* 2026-11-19 86番：定点カメラだけの録画の区間を閉じてから、自分の録画を始める */
-  rec.active = true; CHATLOG.segStart();   // チャット用：録画の区間の頭
+  RECV.hold = false; rec.active = true; CHATLOG.segStart();   // チャット用：録画の区間の頭
   if (rec.available) recSizeLock = true;   /* 2026-11-14 この回の録画が終わるまで描画の大きさを固定 */
   if (rec.available) {
     try {
@@ -8546,9 +8547,9 @@ const ENDCARD = {
     return new Promise(done => {
       try {
         if (!rec.available || rec.time <= 0.3) { done(); return; }
-        let r = rec.recorder;
-        if (rec.mode === 'pause') { if (!r || r.state === 'inactive') { done(); return; } if (r.state === 'paused') r.resume(); }
-        else { if (!rec.segs.length && !r) { done(); return; } if (!r || r.state === 'inactive') { r = rec.recorder = makeRecorder(); r.start(500); } }
+        let r = rec.recorder; const black = () => { RECV.hold = true; try { RECV.ensure(); RECV.g.fillStyle = '#000'; RECV.g.fillRect(0, 0, RECV.cv.width, RECV.cv.height); } catch (e) { } };
+        if (rec.mode === 'pause') { if (!r || r.state === 'inactive') { done(); return; } if (r.state === 'recording') try { r.pause(); } catch (e) { } black(); }   /* カードの準備ができるまで録画は止めておき、1枚目を描いてから続きを録る */
+        else { if (!rec.segs.length && !r) { done(); return; } black(); if (!r || r.state === 'inactive') { r = rec.recorder = makeRecorder(); r.start(500); } }
         if (rec.micGain) rec.micGain.gain.setValueAtTime(0, A.ctx.currentTime);
         const W = canvas.width, H = canvas.height, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
         const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
@@ -8567,7 +8568,7 @@ const ENDCARD = {
           try {
             if ((TEST || BETA) && /[?&]ecfail\b/.test(location.search)) throw new Error('ecfail（試し版だけの確認用）');
             if (!t0) t0 = now; const t = (now - t0) / 1000; this.draw(g, W, H, t, { lost, total, top, imgs, noise, money }); tex.needsUpdate = true;
-            renderer.setRenderTarget(null); renderer.render(sc, cam); RECV.copy();
+            renderer.setRenderTarget(null); renderer.render(sc, cam); RECV.copy(true); if (r.state === 'paused') r.resume();
             if (t < this.dur) { requestAnimationFrame(step); return; }
           } catch (e) { console.warn('結果カードの描画', e); }
           end();
@@ -8640,7 +8641,7 @@ function finalizeRec() {
 }
 function finalizeRec0() {
   return new Promise(res0 => {
-    const unlock = () => { recSizeLock = false; if (resize.pending) resize(); };   /* 2026-11-14 録画を閉じたら大きさの固定を解く */
+    const unlock = () => { RECV.hold = false; recSizeLock = false; if (resize.pending) resize(); };   /* 2026-11-14 録画を閉じたら大きさの固定を解く */
     const res = b => { unlock(); return SIDE.fin(b).then(res0, () => res0(b)); };   // 2026-11-14 別録りの音も仕上げてから
     const done = () => { if (rec.mode === 'segments') { res(rec.segs.slice()); return; } res(rec.chunks.length ? [new Blob(rec.chunks, { type: rec.recorder?.mimeType || rec.mime })] : []); };
     const r = rec.recorder;
@@ -19267,13 +19268,14 @@ const RESFIT = {
   /* 2026-12-24 動画の枠：実際の動画の比率に合わせて黒い余白をなくす（Xの中で撮った動画は少し横に広い）。縦が短くて枠が細くなる時も、横の半分は動画にして、チャットは画面の真ん中から右に収める。結果画面と心霊アーカイブで共通 */
   vid(w, v) {
     if (!w || !w.parentElement) return; const ar = v && v.videoWidth ? v.videoWidth / v.videoHeight : 0; if (ar > 0.35 && ar < 1) w.style.setProperty('--ar', ar.toFixed(4)); else w.style.removeProperty('--ar');
-    w.style.width = w.style.height = w.style.aspectRatio = ''; const W = w.parentElement.clientWidth, r = [w.offsetWidth, w.offsetHeight]; { const H = Math.round(r[0] / (ar > 0.35 && ar < 1 ? ar : 0.4614)); if (r[0] > 0 && r[1] < H * 0.6) { r[1] = H; w.style.height = H + 'px'; w.style.aspectRatio = 'auto'; } }   /* iPhoneのXの中で、枠の高さが0と測られて動画の欄ごと消えていた（2026-12-24 本人の画面）→ 幅と比率から計算した高さを使う */ if (W > 0 && r[0] > 0 && r[0] < W * 0.5) { w.style.width = '50%'; w.style.height = r[1] + 'px'; w.style.aspectRatio = 'auto'; }
+    w.style.width = w.style.height = w.style.aspectRatio = ''; const W = w.parentElement.clientWidth, r = [w.offsetWidth, w.offsetHeight]; const w1 = r[0] > 0 && r[0] < W * 0.5 ? Math.round(W * 0.5) : r[0], H = Math.round(r[0] / (ar > 0.35 && ar < 1 ? ar : 0.4614)); if (W > 0 && w1 > 0) { if (w1 !== r[0]) w.style.width = w1 + 'px'; w.style.height = H + 'px'; w.style.aspectRatio = 'auto'; }   /* iPhoneのXの中では、枠の高さが0や下限の値と測られ、動画の欄が消えたり左右に黒い帯が出たりした（本人の画面2回）→ 高さは測らず、いつも幅と動画の比率から決める */
   },
+  xb() { if (SHARE.inX) document.documentElement.style.setProperty('--xb', innerHeight < screen.height - 180 ? '14px' : 'max(var(--sab), 50px)'); },   /* Xの中で、丸いボタンに隠れる下の幅（保存・シェアの画面でも使う） */
   run() {
-    const el = $('#result'); if (!el || !el.classList.contains('show')) return; const de = document.documentElement, st = el.style;
+    this.xb(); const el = $('#result'); if (!el || !el.classList.contains('show')) return; const de = document.documentElement, st = el.style;
     let h = el.clientHeight; if (!de.classList.contains('pcFrame') && !de.classList.contains('rot')) { h = Math.min(h, innerHeight); const vv = window.visualViewport; if (vv && Math.abs(vv.scale - 1) < 0.01) h = Math.min(h, vv.height); }
     st.setProperty('--rv', Math.round(h) + 'px');
-    if (SHARE.inX && !de.classList.contains('pcFrame')) { st.setProperty('--rb', 'max(var(--sab), 50px)'); if (innerHeight < screen.height - 40) { st.setProperty('--sat', '0px'); de.style.setProperty('--rsat', '0px'); } else { st.removeProperty('--sat'); de.style.removeProperty('--rsat'); } }
+    if (SHARE.inX && !de.classList.contains('pcFrame')) { st.setProperty('--rb', 'var(--xb)');   /* 2026-12-24 下に元の投稿が出ている時は、丸いボタンがページに重なるのは下の9pxほどだけ（本人の画面で確認）。余白を取りすぎて下が空いていた */ if (innerHeight < screen.height - 40) { st.setProperty('--sat', '0px'); de.style.setProperty('--rsat', '0px'); } else { st.removeProperty('--sat'); de.style.removeProperty('--rsat'); } }
     this.vid($('#replayWrap'), $('#replay'));
   },
 };
@@ -21352,7 +21354,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.107';
+const VERSION = '1.0.108';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -22410,7 +22412,7 @@ const VED = {
     src = src || this.resSrc(); if (!src.urls.length) return; this.src = src; const VW = src.view, U = src.urls.slice();
     const v0 = src.player; try { v0.pause(); } catch (e) { }
     this.on = true; this.busy = false; this.file = null; const el = $('#vedit'); el.classList.add('show'); el.classList.remove('ready'); this.ui();
-    $('#veMsg').textContent = vt('load'); this.fkey = ''; this.saved = false; this.big(false); SHARE.c = src.player === $('#gvVid') ? Object.assign(GOD.shareCtx(), { total: src.total, cm: src.cm }) : null; this.uiShare(); if (!SHARE.img()) SHARE.mkImg().catch(() => { }); el.dataset.tab = 'cm'; { const f = $('#veFilm'); f.getContext('2d').clearRect(0, 0, f.width, f.height); }
+    RESFIT.xb(); $('#veMsg').textContent = vt('load'); this.fkey = ''; this.saved = false; this.big(false); SHARE.c = src.player === $('#gvVid') ? Object.assign(GOD.shareCtx(), { total: src.total, cm: src.cm }) : null; this.uiShare(); if (!SHARE.img()) SHARE.mkImg().catch(() => { }); el.dataset.tab = 'cm';
     /* 2026-12-24 iPhoneでは、押した瞬間に一度再生しておかないと動画の絵が取れない（省電力の時は特に）→ 編集用とコマ取り用の動画を、ここ（ボタンを押した直後）で作って起こす */
     { const mk = u => { const v = document.createElement('video'); v.src = u; v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; return v; }; this.vids = U.map(u => { const v = mk(u); v.addEventListener('ended', () => this.segEnd(v)); return v; }); this.fv = mk(U[0]); this.fvi = 0; this.fq = Promise.resolve(); this.stripN = (this.stripN | 0) + 1; this.shot = false;
       this.wk = /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) ? Promise.race([Promise.all(this.vids.concat(this.fv).map(v => this.wake(v))), new Promise(ok => setTimeout(ok, 2500))]) : Promise.resolve(); this.fv.muted = true; }
@@ -22455,11 +22457,11 @@ const VED = {
   },
   /* 音を消して一瞬だけ再生し、すぐ止める（iPhoneで絵を取れるようにする） */
   wake(v) { return new Promise(ok => { let d = false; const fin = () => { if (d) return; d = true; try { v.pause(); } catch (e) { } if (v !== this.fv) v.muted = false; ok(); }; v.muted = true; try { const q = v.play(); if (q && q.then) q.then(() => setTimeout(fin, 60), fin); else setTimeout(fin, 60); } catch (e) { fin(); } }); },
-  /* 起きるのを待って最初の絵を出し、結果カードの背景とコマの並びを作る */
+  /* 起きるのを待って最初の絵を出し、結果カードの背景を作る */
   async prime() {
     const n = this.stripN; await this.wk; if (!this.on || this.stripN !== n) return; const v = this.vids[0];
     if (v && !this.playing && !this.ex) await new Promise(ok => { const t = setTimeout(ok, 1500); v.addEventListener('seeked', () => { clearTimeout(t); setTimeout(ok, 40); }, { once: true }); try { v.currentTime = 0.05; } catch (e) { } });
-    if (!this.on || this.stripN !== n) return; try { await this.thumb('rec', false); } catch (e) { } this.strip(n);
+    if (!this.on || this.stripN !== n) return; try { await this.thumb('rec', false); } catch (e) { }
   },
   /* コマ取り用の動画で、その時刻の絵を1枚描く（順番に1つずつ） */
   frame(G, draw) {
@@ -22467,12 +22469,6 @@ const VED = {
       if (i !== this.fvi) { this.fvi = i; v.src = this.vids[i].src; const w = ev('loadeddata', 2500); v.load(); await w; if (this.stripN !== n) return false; }
       let t = Math.max(0.03, G - this.starts[i]); if (isFinite(v.duration)) t = Math.min(t, Math.max(0.03, v.duration - 0.06)); if (Math.abs(v.currentTime - t) < 0.005) t += 0.02; const w = ev('seeked', 1800); try { v.currentTime = t; } catch (e) { } await w; if (this.stripN !== n || v.readyState < 2) return false; try { draw(v); return true; } catch (e) { return false; } };
     return this.fq = this.fq.then(run, run);
-  },
-  /* 切り取りバーに、動画のコマを並べる（暗いゲームなので少し明るくして、場面が分かるように） */
-  async strip(n) {
-    const c = $('#veFilm'), g = c.getContext('2d'), N = 10, w = c.width / N, h = c.height;
-    for (let i = 0; i < N; i++) { while (this.ex && this.on && this.stripN === n) await new Promise(ok => setTimeout(ok, 500)); if (!this.on || this.stripN !== n) return;
-      await this.frame((i + 0.5) / N * this.gEnd, v => { const vw = v.videoWidth, vh = v.videoHeight, k = Math.max(w / vw, h / vh), sw = w / k, sh = h / k, a = [(vw - sw) / 2, (vh - sh) * 0.45, sw, sh, i * w, 0, w - 2, h]; g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.drawImage(v, ...a); g.globalCompositeOperation = 'lighter'; g.drawImage(v, ...a); g.globalAlpha = 0.6; g.drawImage(v, ...a); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }); }
   },
   /* 初期設定に戻す：音量・コメント・結果カードを全部はじめの状態に。切り取った範囲はそのまま */
   resetAll() {
@@ -22508,16 +22504,25 @@ const VED = {
     this.sideStop(); for (const g of [this.gg, this.gm]) try { g && g.disconnect(); } catch (e) { }
     this.bg = []; this.bm = []; this.np = {}; this.split = false; this.hasMic = false; this.gg = this.gm = null;
   },
-  sideStop(which) { const np = this.np || {}; for (const w of which ? [which] : ['g', 'm']) { const x = np[w]; if (x) { try { x.s.stop(); } catch (e) { } try { x.s.disconnect(); } catch (e) { } np[w] = null; } } },
-  vsync() {   // 毎フレーム：今の区間の音を、動画の再生位置に合わせて鳴らす（80ms以上ずれたら鳴らし直す）
-    if (!this.split || !A.ctx) return; const v = this.vids[this.cur], run = !!(v && !v.paused && !v.ended && !v.seeking && v.readyState >= 2) && this.cardT < 0;
-    this.np = this.np || {}; const now = A.ctx.currentTime;
+  sideStop(which) { const np = this.np || {}, now = A.ctx ? A.ctx.currentTime : 0; for (const w of which ? [which] : ['g', 'm']) { const x = np[w]; if (x) { np[w] = null; try { x.e.gain.setTargetAtTime(0, now, 0.006); x.s.stop(now + 0.04); } catch (e) { try { x.s.stop(); } catch (e2) { } } x.s.onended = () => { try { x.s.disconnect(); x.e.disconnect(); } catch (e) { } }; } } },
+  /* 毎フレーム：今の区間の音を、動画の再生位置に合わせて鳴らす。
+     2026-12-24 再生の始まりは動画の時刻がなかなか進まず、ずれと見なして何度も鳴らし直し、「パパパ」と聞こえていた → 動画が実際に進み始めてから鳴らす・小さなずれは速さをほんの少し変えて合わせる・鳴らし直しは大きくずれた時だけ（間をあける） */
+  vsync() {
+    if (!this.split || !A.ctx) return; const v = this.vids[this.cur], run = !!(v && !v.paused && !v.ended && !v.seeking && v.readyState >= 2) && this.cardT < 0 && (this.playing || this.ex);
+    this.np = this.np || {}; const now = A.ctx.currentTime, t = v ? v.currentTime : 0, q = this.vq || (this.vq = { k: -1, t: 0, n: 0, at: 0 });
+    if (!run || q.k !== this.cur || t < q.t - 0.001) { q.k = this.cur; q.n = 0; } else if (t > q.t + 0.001) { q.n++; q.at = now; } q.t = t;
     for (const [w, list, gn] of [['g', this.bg, this.gg], ['m', this.bm, this.gm]]) {
-      const B = list && list[this.cur], x = this.np[w];
-      if (!run || !B) { if (x) this.sideStop(w); continue; }
-      const t = v.currentTime; if (t >= B.duration - 0.02) { if (x) this.sideStop(w); continue; }
-      if (x && x.k === this.cur && Math.abs(x.off + (now - x.at) - t) <= 0.08) continue;
-      this.sideStop(w); const s = A.ctx.createBufferSource(); s.buffer = B; s.connect(gn); s.start(now, t); this.np[w] = { s, k: this.cur, at: now, off: t };
+      const B = list && list[this.cur]; let x = this.np[w];
+      if (!run || !B || t >= B.duration - 0.02) { if (x) this.sideStop(w); continue; }
+      if (x && x.k !== this.cur) { this.sideStop(w); x = null; }
+      if (x) {
+        if (now - q.at > 0.25) { this.sideStop(w); q.n = 0; continue; }   /* 動画が止まってしまった時は、音も止めて進むのを待つ */
+        const pos = x.off + (now - x.at) * x.r, d = t - pos, ad = Math.abs(d);
+        if (ad > 0.6 || (ad > 0.22 && now - x.st > 0.8)) { this.sideStop(w); x = null; if (q.n < 2) continue; }
+        else { const r = ad > 0.06 ? (d > 0 ? 1.015 : 0.985) : ad < 0.02 ? 1 : x.r; if (r !== x.r) { x.off = pos; x.at = now; x.r = r; try { x.s.playbackRate.setValueAtTime(r, now); } catch (e) { x.s.playbackRate.value = r; } } continue; }
+      }
+      if (q.n < 2) continue;
+      const s = A.ctx.createBufferSource(), e = A.ctx.createGain(); s.buffer = B; e.gain.setValueAtTime(0, now); e.gain.linearRampToValueAtTime(1, now + 0.02); s.connect(e); e.connect(gn); s.start(now, t); this.np[w] = { s, e, k: this.cur, at: now, off: t, r: 1, st: now };
     }
   },
   applyVol(vs) {   // プレビューも書き出しも同じ経路（mix）なので、同じ音量になる
@@ -22706,8 +22711,11 @@ const VED = {
       await new Promise(ok => { let d = false; const f = () => { if (!d) { d = true; ok(); } }; v0.addEventListener('seeked', f, { once: true }); setTimeout(f, 1500); });
       this.grab(); this.drawFrame(eg, this.W, this.H, a, -1, S, lay);
       const stopped = new Promise(ok => { mr.onstop = ok; });
-      mr.start(500); await this.vids[this.cur].play().catch(() => { });
-      let cardT = -1, last = performance.now();
+      /* 2026-12-24 動画が実際に動き出すまで録り始めない（出だしが止まった絵・無音になったり、音が乱れたりしないように。最長1.5秒で進む） */
+      mr.start(500); let held = false; try { mr.pause(); held = mr.state === 'paused'; } catch (e) { }
+      { const v = this.vids[this.cur]; await v.play().catch(() => { }); const c0 = v.currentTime, t0 = performance.now(); await new Promise(ok => { const f = () => { if (v.currentTime > c0 + 0.005 || performance.now() - t0 > 1500 || this.cancel) ok(); else setTimeout(f, 8); }; f(); }); this.grab(); this.drawFrame(eg, this.W, this.H, this.vNow(), -1, S, lay); }
+      if (held) try { mr.resume(); } catch (e) { }
+      let cardT = -1, last = performance.now(), gTop = -1;
       await new Promise(done => {
         const step = now => {
           const dt = Math.min(0.1, (now - last) / 1000); last = now;
@@ -22715,8 +22723,8 @@ const VED = {
           if (cardT >= 0) { cardT += dt; this.drawFrame(eg, this.W, this.H, null, Math.min(cardT, ENDCARD.dur), S, lay); if (cardT >= ENDCARD.dur) { done(); return; } }
           else {
             const v = this.vids[this.cur]; if (v && v.ended && this.cur < this.vids.length - 1) this.segEnd(v);
-            const G = this.vNow(); this.grab();
-            if (G >= b || (v && v.ended && this.cur >= this.vids.length - 1)) { try { v.pause(); } catch (e) { } if (cardOn) cardT = 0; else { done(); return; } }
+            const G = this.vNow(), back = G < gTop - 0.25; if (!back) { this.grab(); gTop = Math.max(gTop, G); }   /* 再生が終わって頭に戻った絵を、最後に拾わない */
+            if (back || G >= b || (v && v.ended && this.cur >= this.vids.length - 1)) { try { v.pause(); } catch (e) { } if (cardOn) cardT = 0; else { done(); return; } }
             else this.drawFrame(eg, this.W, this.H, G, -1, S, lay);
             this.ph = Math.min(b, G);
           }
