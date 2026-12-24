@@ -5999,20 +5999,34 @@ function makeInvFaces(H) {
 }
 /* 2026-11-14 制服の襟：右側の襟（体の左側）だけ面の分け方が違い、シャツの下に埋もれて見えていた。
    胸元の左右どちらかだけにある三角形を、反対側（正しく見える側）の鏡写しに置き換える（頂点は左右対称なので、同じ位置の頂点を使う） */
-function mirrorCollar(geo) {
+function mirrorCollar(geo, skip) {
   const P = geo.attributes.position, C = geo.attributes.color, N = geo.attributes.normal, ix = geo.index; if (!ix || !N) return; const A = ix.array;
   const key = (x, y, z, i) => [Math.round(x * 2000), Math.round(y * 2000), Math.round(z * 2000), C ? Math.round(C.getX(i) * 50) : 0, C ? Math.round(C.getY(i) * 50) : 0, C ? Math.round(C.getZ(i) * 50) : 0].join(',');
   const H = new Map(); for (let i = 0; i < P.count; i++) { const k = key(P.getX(i), P.getY(i), P.getZ(i), i); if (!H.has(k)) H.set(k, []); H.get(k).push(i); }
   const mir = i => { const c = H.get(key(-P.getX(i), P.getY(i), P.getZ(i), i)); if (!c) return -1; let b = -1, bd = 9; for (const j of c) { const d = Math.abs(N.getX(j) + N.getX(i)) + Math.abs(N.getY(j) - N.getY(i)) + Math.abs(N.getZ(j) - N.getZ(i)); if (d < bd) { bd = d; b = j; } } return b; };
-  const inR = (t, sg) => { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = A[t * 3 + k]; x += P.getX(v); y += P.getY(v); z += P.getZ(v); } x /= 3; y /= 3; z /= 3; if (C) { const v = A[t * 3]; if (C.getX(v) > 0.25 && C.getZ(v) < 0.16) return false; }   // 校章（金色）は片側だけにあるので触らない
+  const S = geo.attributes.skinIndex, inR = (t, sg) => { let x = 0, y = 0, z = 0; for (let k = 0; k < 3; k++) { const v = A[t * 3 + k]; if (skip && S && skip.has(S.getX(v))) return false;   /* 2026-12-24 胸の前にある腕の面まで入れ替えていて、左の袖に穴と裂け目ができていた */ x += P.getX(v); y += P.getY(v); z += P.getZ(v); } x /= 3; y /= 3; z /= 3; if (C) { const v = A[t * 3]; if (C.getX(v) > 0.25 && C.getZ(v) < 0.16) return false; }   // 校章（金色）は片側だけにあるので触らない
     return y > 1.15 && y < 1.5 && z > -0.02 && z < 0.16 && Math.abs(x) < 0.17 && (sg > 0 ? x > 0.03 : x < -0.03); };
   const keep = [], add = []; const T = A.length / 3;
   for (let t = 0; t < T; t++) {
     if (inR(t, 1)) continue; keep.push(A[t * 3], A[t * 3 + 1], A[t * 3 + 2]);
     if (inR(t, -1)) { const a = mir(A[t * 3]), b = mir(A[t * 3 + 1]), c = mir(A[t * 3 + 2]); if (a >= 0 && b >= 0 && c >= 0) add.push(a, c, b); }
   }
-  if (add.length < 300) return;   // 想定と違うモデルなら何もしない
+  if (add.length < (skip ? 200 : 300)) return;   // 想定と違うモデルなら何もしない（腕を除くと249）
   const out = new (A.constructor)(keep.length + add.length); out.set(keep); out.set(add, keep.length); geo.setIndex(new THREE.BufferAttribute(out, 1));
+}
+/* 2026-12-24 肘の継ぎ目：上腕と前腕の袖は別々の筒で、筒の端の面が骨の方向を向いていたため、腕を伸ばすと境目に濃い線とギザギザが出た。端の近くだけ、面の向きを筒の外側へそろえる（形は変えない） */
+function softElbow(o) {
+  const g = o.geometry, P = g.attributes.position, S = g.attributes.skinIndex, N = g.attributes.normal, B = o.skeleton.bones, R = 0.06, v = new THREE.Vector3(), a = new THREE.Vector3(), n = new THREE.Vector3(); if (!S || !N) return;
+  for (const k of ['L', 'R']) {
+    const [iu, jf, jh] = ['Upper', 'Fore', 'Hand'].map(x => B.findIndex(b => b.name === x + k)); if (iu < 0 || jf < 0 || jh < 0) continue;
+    const at = i => new THREE.Vector3().setFromMatrixPosition(o.skeleton.boneInverses[i].clone().invert()), pu = at(iu), pf = at(jf), ph = at(jh);
+    for (let i = 0; i < P.count; i++) {
+      const b = S.getX(i); if (b !== iu && b !== jf) continue; v.fromBufferAttribute(P, i).applyMatrix4(o.bindMatrix).sub(pf);
+      a.copy(b === iu ? pu : ph).sub(pf).normalize(); const h = v.dot(a); if (h >= R) continue; v.addScaledVector(a, -h); if (v.lengthSq() < 1e-5) continue;
+      const t = Math.min(1, 1 - h / R); n.fromBufferAttribute(N, i).lerp(v.normalize(), t * t * (3 - 2 * t)).normalize(); N.setXYZ(i, n.x, n.y, n.z);
+    }
+  }
+  N.needsUpdate = true;
 }
 /* 2026-11-14 マイクの声に合わせて、インカメラに映る主人公の口がパクパク動く（顔の画像に開いた口を描いた版を数段階用意して切り替える） */
 const LIP = {
@@ -6727,7 +6741,7 @@ function setupGlbHuman(H, b64) {
             if (src.name === 'Face' && hollowMap) { const hm = m.clone(); hm.map = hollowMap; H.mats.push(hm); H.faces.push({ mesh: o, normal: m, hollow: hm }); }
           }
         });
-        if (H.kind === 'player') for (const o of H.meshes) if (o.userData.srcMat === 'Uniform') try { mirrorCollar(o.geometry); } catch (e) { console.warn('襟の直し', e); }   // 2026-11-14 右の襟（左右反転させた側）が埋もれていた
+        if (H.kind === 'player') for (const o of H.meshes) if (o.userData.srcMat === 'Uniform') try { mirrorCollar(o.geometry, new Set(o.skeleton.bones.map((b, i) => /^(Upper|Fore|Hand)/.test(b.name) ? i : -1))); softElbow(o); } catch (e) { console.warn('襟の直し', e); }   // 2026-11-14 右の襟（左右反転させた側）が埋もれていた
         await glbFixTextures(g, H.meshes, H.faces);
         if (H.kind === 'player') try { LIP.setup(H); } catch (e) { console.warn('口パクの準備', e); }
         const photoFace=ghost?b64===GHOST_B64:H.kind==='player'&&b64===PROT_B64;
@@ -10933,22 +10947,41 @@ const SELF = {
     selfLight.position.copy(selfCam.position).add(V(0, 0.12, 0));
     return { f, r };
   },
-  /* インカメラの間だけ、腕を体の横に下ろし、手元のスマホを描かない。次のアニメーションの前に必ず元へ戻す */
+  /* インカメラの間だけ、右腕を「スマホを持って伸ばしている」形にする（左腕は体の横）。手元のスマホは描かない。次のアニメーションの前に必ず元へ戻す
+     2026-12-24 本人の要望：カメラを下へ向けても腕が自然に見え、手は映らない。
+     手の位置は selfCam の「裏側」に付ける（実物のスマホと同じ）。カメラがどちらを向いても手は必ず画面の外になる */
   arm: null,
   arms(on) {
     if (!avatar.ready) return; const B = avatar.bones;
-    if (!on) { if (this.arm) { for (const [b, q] of this.arm) b.quaternion.copy(q); this.arm = null; for (const o of avatar.meshes) if (o.userData.phoneN) o.geometry.setDrawRange(0, Infinity); avatar.root.updateMatrixWorld(true); } return; }
+    if (!on) { if (this.arm) { this.rest(); this.arm = null; for (const o of avatar.meshes) if (o.userData.phoneN) o.geometry.setDrawRange(0, Infinity); avatar.root.updateMatrixWorld(true); } return; }
     if (this.arm) return; this.arm = [];
-    const T = this.tq || (this.tq = { o: V(), a: V(), b: V(), q: new THREE.Quaternion(), w: new THREE.Quaternion(), p: new THREE.Quaternion() });
-    avatar.root.updateMatrixWorld(true); const rq = avatar.root.getWorldQuaternion(new THREE.Quaternion());
-    const aim = (b, child, dir) => { b.getWorldPosition(T.o); T.a.copy(child.getWorldPosition(T.b)).sub(T.o).normalize(); T.q.setFromUnitVectors(T.a, dir); b.getWorldQuaternion(T.w); b.parent.getWorldQuaternion(T.p); b.quaternion.copy(T.p.invert().multiply(T.q.multiply(T.w))); b.updateMatrixWorld(true); };
-    for (const k of ['L', 'R']) {
-      if (k === 'L' && ACC.hw > 0) continue;   // リコーダーを支えている左手はそのまま
-      const u = B['Upper' + k], fo = B['Fore' + k], ha = B['Hand' + k]; if (!u || !fo || !ha) continue;
-      this.arm.push([u, u.quaternion.clone()], [fo, fo.quaternion.clone()]); const sg = k === 'L' ? 1 : -1;
-      aim(u, fo, V(0.13 * sg, -1, 0).normalize().applyQuaternion(rq)); aim(fo, ha, V(0.02 * sg, -1, 0.1).normalize().applyQuaternion(rq));
-    }
+    for (const k of ['L', 'R']) for (const n of ['Upper', 'Fore', 'Hand']) { const b = B[n + k]; if (b) this.arm.push([b, b.quaternion.clone(), b.position.clone(), b.scale.clone()]); }
     for (const o of avatar.meshes) if (o.userData.phoneN) o.geometry.setDrawRange(0, o.geometry.index.count - o.userData.phoneN);
+    this.pose(); this.hold();
+  },
+  rest() { for (const [b, q, p, s] of this.arm) { b.quaternion.copy(q); b.position.copy(p); b.scale.copy(s); } },
+  /* pose() でカメラの位置が決まった後に呼ぶ */
+  hold() {
+    if (!this.arm || !avatar.ready) return; const B = avatar.bones; this.rest();
+    const T = this.tq || (this.tq = { o: V(), a: V(), b: V(), e: V(), h: V(), q: new THREE.Quaternion(), w: new THREE.Quaternion(), p: new THREE.Quaternion(), rq: new THREE.Quaternion() });
+    avatar.root.updateMatrixWorld(true); const rq = avatar.root.getWorldQuaternion(T.rq);
+    const aim = (b, child, dir) => { b.getWorldPosition(T.o); T.a.copy(child.getWorldPosition(T.b)).sub(T.o).normalize(); T.q.setFromUnitVectors(T.a, dir); b.getWorldQuaternion(T.w); b.parent.getWorldQuaternion(T.p); b.quaternion.copy(T.p.invert().multiply(T.q.multiply(T.w))); b.updateMatrixWorld(true); };
+    if (!(ACC.hw > 0) && B.UpperL && B.ForeL && B.HandL) {   // リコーダーを支えている左手はそのまま
+      aim(B.UpperL, B.ForeL, V(0.13, -1, 0).normalize().applyQuaternion(rq)); aim(B.ForeL, B.HandL, V(0.02, -1, 0.1).normalize().applyQuaternion(rq));
+    }
+    const u = B.UpperR, fo = B.ForeR, ha = B.HandR; if (!u || !fo || !ha) return; const K = this.HOLD;
+    const h = T.h.set(K.x, K.y, K.z).applyQuaternion(selfCam.quaternion).add(selfCam.position), s = u.getWorldPosition(V()), to = h.clone().sub(s), D = to.length(); to.divideScalar(D);
+    const e0 = fo.getWorldPosition(T.e), l1 = e0.distanceTo(s), l2 = ha.getWorldPosition(T.b).distanceTo(e0), k = Math.max(1, D * K.slack / (l1 + l2));   /* 届かない分だけ、前腕と上腕を長さの方向にだけ伸ばす（遠近でほとんど分からない） */
+    const L1 = l1 * k, L2 = l2 * k, c = clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1), pole = V(-0.45, -1, 0).applyQuaternion(rq); pole.addScaledVector(to, -pole.dot(to)).normalize();
+    const el = s.clone().addScaledVector(to, L1 * c).addScaledVector(pole, L1 * Math.sqrt(1 - c * c));
+    aim(u, fo, el.clone().sub(s).normalize());
+    this.stretch(u, fo, k); aim(fo, ha, h.clone().sub(fo.getWorldPosition(V())).normalize()); this.stretch(fo, ha, k);
+  },
+  HOLD: { x: -0.07, y: -0.1, z: 0.07, slack: 1.005 },
+  /* 骨の向き（子の骨の方向にいちばん近い軸）にだけ伸ばす。太さは変えない */
+  stretch(b, child, k) {
+    if (k <= 1.001) return; const c = child.position, ax = Math.abs(c.x), ay = Math.abs(c.y), az = Math.abs(c.z), a = ay >= ax && ay >= az ? 'y' : ax >= az ? 'x' : 'z';
+    b.scale[a] *= k; child.scale[a] /= k; b.updateMatrixWorld(true);
   },
   appear(delay = 0) {
     this.ph = 'wait'; this.t = -delay; this.side = chance(0.5) ? 1 : -1; this.dur = rnd(0.9, 1.5);
@@ -19210,7 +19243,7 @@ const GEAR = {
     if (!w) { if (this.wipe) this.wipe.ok = false; return; }
     this.init(); this.frame++;
     if (this.frame % 2 === 0) {
-      if (w) { const av = avatar.root.visible, sl = selfLight.intensity; SELF.arms(true); SELF.pose(); selfLight.intensity = PERM.active('light') ? 1.3 : 0.55; avatar.root.visible = true; RING.hide(true); this.pass(this.wipe, selfCam, 0.6); if (!world.selfie) SELF.arms(false); avatar.root.visible = av; selfLight.intensity = sl; RING.hide(false); }
+      if (w) { const av = avatar.root.visible, sl = selfLight.intensity; SELF.arms(true); SELF.pose(); SELF.hold(); selfLight.intensity = PERM.active('light') ? 1.3 : 0.55; avatar.root.visible = true; RING.hide(true); this.pass(this.wipe, selfCam, 0.6); if (!world.selfie) SELF.arms(false); avatar.root.visible = av; selfLight.intensity = sl; RING.hide(false); }
     }
     // 小窓をキャンバスに描く（録画にも入る）
     renderer.setRenderTarget(null); const ac = renderer.autoClear; renderer.autoClear = false;
@@ -19380,7 +19413,7 @@ function render() {
   RING.update();   // 2026-11-14 リングライト（鏡に映る手元）
   PHAN.late();   // 2026-11-15 合体した化け物（女の体に人体模型とクモ女をくっつける）
   if (!world.selfie !== !SELF.arm) SELF.arms(world.selfie);
-  if (world.selfie) { SELF.pose(); cam = selfCam; avatar.root.visible = true; RING.hide(true); }
+  if (world.selfie) { SELF.pose(); SELF.hold(); cam = selfCam; avatar.root.visible = true; RING.hide(true); }
   const fx = FIXCAM.full() && RECV.want();
   SBATCH.update();
   if (fx) {   /* 2026-11-19 86番：定点カメラが映している間は、録画用の画面にだけ定点カメラの映像（＋「CAM 2」）を描く。プレイ中の画面は、このあと いつも通りに描き直す */
@@ -21670,7 +21703,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.134';
+const VERSION = '1.0.135';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
