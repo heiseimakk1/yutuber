@@ -1627,10 +1627,13 @@ const postMat = new THREE.ShaderMaterial({
        gSh＝暗い所の色 gHi＝明るい所の色 gP＝(色の濃さ, コントラスト, 明るさ, 赤を残す量) gLift＝黒の持ち上げ。血や赤い服・赤い演出は残す */
     uniform float gK, gLift; uniform vec3 gSh, gHi; uniform vec4 gP;
     vec3 iro(vec3 c){
-      float L=dot(c,vec3(0.299,0.587,0.114)), red=clamp((c.r-max(c.g,c.b))/(c.r+0.03)*2.0-0.25,0.0,1.0)*gP.w;
+      float L=dot(c,vec3(0.299,0.587,0.114));
+      /* 2026-12-25 本人：青緑にしても赤はつぶさない。赤い所（服・血・消火器・赤い演出）は、色を変えずに、少しだけ濃くして返す。だいだい・木の色は赤に数えない */
+      float rk=(c.r-max(c.g,c.b)-0.5*max(c.g-c.b,0.0))/(c.r+0.015), red=smoothstep(0.05,0.32,rk)*smoothstep(0.015,0.07,c.r)*min(gP.w,1.0);
       vec3 g=mix(vec3(L),c,gP.x)*mix(gSh,gHi,smoothstep(0.05,0.75,L));
       g=0.22*pow(max(g,0.0)/0.22,vec3(gP.y))*gP.z+gLift*gSh*(1.0-L);   // 暗い所をつぶさずにメリハリをつける
-      return mix(c,mix(g,c*gP.z,red),gK*(1.0-0.7*redK));
+      vec3 k=max(mix(vec3(L),c,1.0+0.35*max(gP.w-0.5,0.0)),0.0);
+      return mix(c,mix(g,k,red),clamp(gK,0.0,1.5)*(1.0-0.7*redK));
     }
     // Remove false color from the paper ceiling, not from gameplay luminance.
     // Read the ceiling plane in the existing camera pass after LUM has sampled.
@@ -20498,19 +20501,19 @@ const MICW = {
   },
 };
 setInterval(() => { try { MICW.tick(); } catch (e) { } }, 500);
-/* 2026-12-25 本人の希望：全体の色味をホラー映画ふうに。3つの方向と微調整。試し版で ?iro を付けた時だけ出る（決まるまで、ふだんの見た目は変えない）。画面の部品なので録画には映らないが、色は録画にも入る */
+/* 2026-12-25 本人の希望：全体の色味をホラー映画ふうに。3つの方向と微調整。画面の部品なので録画には映らないが、色は録画にも入る */
 const IRO = {
-  T: { a: { n: '青緑', sh: [0.70, 1.10, 1.16], hi: [0.90, 1.03, 1.03], v: [100, 0, 74, 112, 97, 80], l: 0.012 }, b: { n: '冷たい青', sh: [0.76, 1.00, 1.36], hi: [0.88, 0.99, 1.14], v: [100, 0, 62, 114, 96, 75], l: 0.014 }, c: { n: 'くすんだ緑', sh: [0.82, 1.10, 0.84], hi: [1.02, 1.06, 0.86], v: [100, 0, 68, 106, 98, 65], l: 0.020 } },
-  N: ['強さ', '青 ↔ 緑', '色の濃さ', 'メリハリ', '明るさ', '赤を残す'], R: [[0, 150], [-100, 100], [0, 130], [80, 150], [60, 130], [0, 100]],
+  T: { a: { n: '青緑', sh: [0.70, 1.10, 1.16], hi: [0.90, 1.03, 1.03], v: [100, 0, 74, 112, 97, 100], l: 0.012 }, b: { n: '冷たい青', sh: [0.76, 1.00, 1.36], hi: [0.88, 0.99, 1.14], v: [100, 0, 62, 114, 96, 100], l: 0.014 }, c: { n: 'くすんだ緑', sh: [0.82, 1.10, 0.84], hi: [1.02, 1.06, 0.86], v: [100, 0, 68, 106, 98, 100], l: 0.020 } },
+  N: ['強さ', '青 ↔ 緑', '色の濃さ', 'メリハリ', '明るさ', '赤を残す'], R: [[0, 150], [-100, 100], [0, 130], [80, 150], [60, 130], [0, 200]],
   k: 'a', v: null,
   apply(k, v) { const u = postMat.uniforms, t = this.T[k]; if (!t) { u.gK.value = 0; return; } const h = v[1] / 100, m = [1, 1 + 0.12 * h, 1 - 0.16 * h]; u.gK.value = v[0] / 100; u.gSh.value.set(...t.sh.map((x, i) => x * m[i])); u.gHi.value.set(...t.hi.map((x, i) => x * (1 + (m[i] - 1) * 0.5))); u.gP.value.set(v[2] / 100, v[3] / 100, v[4] / 100, v[5] / 100); u.gLift.value = t.l; },
-  text() { return this.k === '0' ? '今のまま' : `${this.k.toUpperCase()} ${this.T[this.k].n}｜` + this.N.map((n, i) => n.replace(/ /g, '') + this.v[this.k][i]).join('・'); },
+  text() { return this.k === '0' ? '前の色' : `${this.k.toUpperCase()} ${this.T[this.k].n}｜` + this.N.map((n, i) => n.replace(/ /g, '') + this.v[this.k][i]).join('・'); },
   ui() {
-    this.v = {}; for (const k in this.T) this.v[k] = this.T[k].v.slice(); try { const d = JSON.parse(localStorage.getItem('yt_iro') || 'null'); if (d && (d.k === '0' || this.T[d.k])) { this.k = d.k; for (const k in this.T) if (d.v && d.v[k] && d.v[k].length === 6) this.v[k] = d.v[k]; } } catch (e) { }
+    this.v = {}; for (const k in this.T) this.v[k] = this.T[k].v.slice(); try { const d = JSON.parse(localStorage.getItem('yt_iro2') || 'null'); if (d && (d.k === '0' || this.T[d.k])) { this.k = d.k; for (const k in this.T) if (d.v && d.v[k] && d.v[k].length === 6) this.v[k] = d.v[k]; } } catch (e) { }
     const el = document.createElement('div'); el.id = 'iroUI'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
-    el.innerHTML = `<button class="irO">色味</button><div class="irB"><div class="irT"><button data-k="0">今のまま</button>${Object.entries(this.T).map(([k, t]) => `<button data-k="${k}">${k.toUpperCase()}<br>${t.n}</button>`).join('')}</div><div class="irS">${this.N.map((n, i) => `<label><span>${n}</span><input type="range" min="${this.R[i][0]}" max="${this.R[i][1]}" data-i="${i}"><b></b></label>`).join('')}</div><div class="irF"><button data-a="cmp">押している間<br>今の色</button><button data-a="rst">初めの値に<br>もどす</button><button data-a="cp">値をコピー</button><button data-a="cl">たたむ</button></div></div>`;
+    el.innerHTML = `<button class="irO">色味</button><div class="irB"><div class="irT"><button data-k="0">前の色</button>${Object.entries(this.T).map(([k, t]) => `<button data-k="${k}">${k.toUpperCase()}<br>${t.n}</button>`).join('')}</div><div class="irS">${this.N.map((n, i) => `<label><span>${n}</span><input type="range" min="${this.R[i][0]}" max="${this.R[i][1]}" data-i="${i}"><b></b></label>`).join('')}</div><div class="irF"><button data-a="cmp">押している間<br>前の色</button><button data-a="rst">初めの値に<br>もどす</button><button data-a="cp">値をコピー</button><button data-a="cl">たたむ</button></div></div>`;
     const css = document.createElement('style'); css.textContent = `#iroUI{position:fixed;left:8px;right:8px;top:calc(var(--sat) + 26px);z-index:9998;font:600 12px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#e9e4da;pointer-events:none}#iroUI button{font:inherit;color:inherit;background:rgba(30,32,34,.92);border:1px solid #55585a;border-radius:9px;min-height:40px;padding:4px 6px;pointer-events:auto;touch-action:manipulation}#iroUI .irO{display:none;border-radius:20px;padding:4px 14px;min-height:36px;background:rgba(0,0,0,.6)}#iroUI.cl .irO{display:block}#iroUI.cl .irB{display:none}#iroUI .irB{background:rgba(8,10,11,.80);border-radius:13px;padding:9px;pointer-events:auto;max-width:400px;margin:0 auto}#iroUI .irT,#iroUI .irF{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#iroUI .irT button.on{background:#ffd34d;border-color:#ffd34d;color:#1a1400}#iroUI .irS{margin:7px 0}#iroUI .irS label{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;height:29px}#iroUI .irS b{text-align:right;font-variant-numeric:tabular-nums}#iroUI input{width:100%;height:28px;margin:0;accent-color:#ffd34d;touch-action:none}#iroUI.off .irS{opacity:.35;pointer-events:none}`; document.head.appendChild(css);
-    const sync = () => { el.classList.toggle('off', this.k === '0'); el.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === this.k)); const v = this.v[this.k] || this.v.a; el.querySelectorAll('input').forEach(q => { q.value = v[+q.dataset.i]; q.nextElementSibling.textContent = v[+q.dataset.i]; }); this.apply(this.k, v); try { localStorage.setItem('yt_iro', JSON.stringify({ k: this.k, v: this.v })); } catch (e) { } };
+    const sync = () => { el.classList.toggle('off', this.k === '0'); el.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === this.k)); const v = this.v[this.k] || this.v.a; el.querySelectorAll('input').forEach(q => { q.value = v[+q.dataset.i]; q.nextElementSibling.textContent = v[+q.dataset.i]; }); this.apply(this.k, v); try { localStorage.setItem('yt_iro2', JSON.stringify({ k: this.k, v: this.v })); } catch (e) { } };
     el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { this.k = b.dataset.k; sync(); }); el.querySelectorAll('input').forEach(q => q.oninput = () => { if (this.k !== '0') { this.v[this.k][+q.dataset.i] = +q.value; sync(); } });
     const A = a => el.querySelector(`[data-a=${a}]`), c = A('cmp'); c.addEventListener('pointerdown', () => this.apply('0')); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(ev, () => this.apply(this.k, this.v[this.k])); c.addEventListener('contextmenu', e => e.preventDefault());
     A('rst').onclick = () => { if (this.k !== '0') { this.v[this.k] = this.T[this.k].v.slice(); sync(); } }; A('cl').onclick = () => el.classList.add('cl'); el.querySelector('.irO').onclick = () => el.classList.remove('cl');
@@ -20518,7 +20521,8 @@ const IRO = {
     sync();
   },
 };
-if (BETA && /[?&]iro\b/.test(location.search)) IRO.ui();
+/* 2026-12-25 本人の決定：Aの青緑を標準にする。?iro は試し版だけの微調整の画面 */
+if (BETA && /[?&]iro\b/.test(location.search)) IRO.ui(); else IRO.apply('a', IRO.T.a.v);
 /* 試し版の確認用 ?snd：マイク・ゲームの音・録画の部品の状態を画面に出す（画面の部品なので録画には映らない） */
 if (BETA && /[?&]snd\b/.test(location.search)) {
   const el = document.createElement('div'); el.id = 'sndDbg'; el.style.cssText = 'position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:9999;max-width:76vw;background:rgba(0,0,0,.72);color:#dfe;font:11px/1.45 ui-monospace,monospace;padding:5px 7px;border-radius:4px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(el);
@@ -21865,7 +21869,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.147';
+const VERSION = '1.0.148';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
