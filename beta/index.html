@@ -1449,8 +1449,8 @@ const { F2GLB, SPGLB, PROP3D_B64, GHOST_B64, PROT_B64 } = await import(BETA ? '.
    __A('指紋')：起動前に読み終える素材。今までの base64 の文字列とまったく同じに使える。
    __AD('指紋')：後から読む素材（長い効果音・怪異のモデル）。読み終わる前は目印の入れ物が入るので、使う所で await __AW(値) で待つ。
    __AALL()：後から読む素材が全部そろうまで待つ（校舎に入る前に待つ） */
-const __AL = ['25d2aa77f0ba','880705015ecd','ea802de241e9','3ac5436d9825','ea61b0f1d961','4eb12c66efc5','8ba4559368ee','66e15498dc95','e110e98e9c91','2e5918e467d5','1c505052ba71','60021e4d0616','30e31b26b474','727abefedad7','50474a333924','01b4f89c54a6','61ccf43388b2','b0667f63e593','0f104445fa72','31903329d8f0','ae708019bb5b','5b153c3c4588','d8213be9bea4','bf52ef4bd1e6','adb6ba66958e','d4b9e1ef65bb','896e984948af','0facbc1cc3c8','39edd8664d45','7dae5599dd4c','7d6e1263e971','cb217ff9e184','3e03512553c7','41e5c3b19b5b','3013af1830eb','2d1f5e5cd17b','acfaf5ab2214','e4c24f77fd9f','c1b54e68715d','b566548d5957','a88395e28c45','e17b809ac6db','5dba90d7cafc','305b688f1d85','c1d3a0aae04e','a031b267cf1e','9494bd1c4c1b','1fe17745ad8a','8899a35dbdb5','9761fa7a7050','3ea955e9305a','03426c302395','53ee04ea6599','cd8011990ce0','56cd1d88bb55','3154105ec44d','73be3faf8499','c4fb33a74a2b','36a5589a5086','61d40406f700','cd61ac168f05','eee9a91f900a','7bee7ef33730','cc026b7bafd4','11be267c2846','b3369b68c420','ac75a0e4d2a3','be85207c3c8e','f2a188cbb01c','1912c1bfa2cf','42a453b7d06c','5fc11eddb448','94ed44a89403','ad68380593d1','2b7cd040cfcf','94098337af5b','487119df72e6','671299ac4a36','07e724a5c7b9','23b569cb603e','d769c83e2c7a','b00e041f1aba','1fec7d05afdc','1ff9ada38221','f2947b4f7815','4ca89e7c69bb','fe351c582be3','6f439e7fa657','bf348e30413f','c59979a1cf07','24ac06d5dd00','54ab52fd32a9','399aeb49fe44','3942836395b9','931f6d15d3c7','6541699551f9','cae0b61fed85','e699b1ca8e54','a637a11d62b1','38fed66afb45','9cfcf7562798','902209c8d0a9','97ad8564cc49','cb05a8fc3ec8','15de4f70f783','f5390dded636','e3be68c35698','3a6dcd146a79','aa42cc351af2','fdaeddcfb78f'];
-const __ALD = ['cef89f685745','6e6eef64ad94','fbffdcc8fe55','72b88a979da4','e7b72a485e40','3c61cf458bdf','0b4104c5462b','56b6cd49c75b','7f35a8f3560f','8e671a48cc26','d665cfed1fc6','84f7abd1fef4','5f3ca5f20c28','3ce71feb40ea','65de5482b12a','fd022ccf8eb0','caaea0b831d8','cdbf030da5cc','988388b59033','a822c9d4af04','acb49387907a','3b7894a48a5b','5947fd58f9c0','e115646a9f35','6cdf24635094','2d2eef48c9dc','67c741bd5cd6','8b9fe595614b','4499eb9118cd','549086bde723','1107f33b380e','c8975a333264','7f3a6dc513f1','f5858fb8b223','9b7c58f2c482','1adacd9a66cf','21b3d90735f5','4cb02e838bde','1ae5a3b90e1d','a5237daa9190','2b19a4c18508','4b97c92fff73','0c30f5dc3dfd','dcede36867d4','c88f452a95da','f11f2f0d5524','8d7401d385f9','f42b8c97ddc9','a4adbf7dbf51','00496f4769cd','3917d5224366','e05f0930ab3e','5cf5dc9f8c8c','6e32a21a14de','879238b37de6','d31fe0c65939','e1a561074d91','bff26a904c25','c650f6363db5','894adf8ea80f','b68e980705d2','80e54897e341','5607a2835cda','3f23eb6cc87d','02921675307e','ea6ae2698ebf','b8b57f0f492b','eebdcf705e3a','452a3e664be4','9f37d496714e','e0b9d74a1035','b75296c751f7','e2190d9bd529','0deac383002b','e291cfcb633d','78831e7591c7','9165ce9f62a4','aee154fd950e','92831ca29f2e','e57034a7d609','b94362f348e3','7b5ae2629e01','73a28ee91b8e','1176d4c96c7a','9e9d7d1ec430','d91811ddb99b','5b3622adfe1a','64874066e926','7bc37bb50b05','bbd93c164ff9','ff3b1bd380b3','134fe23cb451','7291b4768fe7','1fee7321bd8a','7536dafa4c1e','45918a7dbfe8','1c4e9c1d7542','a6904c2d3711','84c2e4af7ca7','92c079e999fe','8fbbff582eec','0858ea52f283','c4b13f5b8284','5a8901a59924','467bfa57c0f4','ddec1e999248','6f945b936b1a','92f61cc5d863','5a9b4a75ef40','9bc0d916ba44','b74543173bad','fa0cec68cdbf','73c772f2b9cd','19bb6587e8aa','93d7b6fe8a53','70b35a579a67','984406a63df9','59ca37fa8724','347f980d864f','5ed252f5fcf2','3ef8c11fd81f','19592f3af1d3','5ed59470b1a2','f9d69153e407','67f0f241baa6','81999281a5d6','a6753660666c','1675b31d8126','957d8d2b056a','8354706b2046','26f8e6ee5471','c5d42e7d51bf','cdd7d9346cd5','3eaadf63c007','7f4347b7baff','2adfad2f4d57','5535a4fd7a22','38d7c70b46a4','8b92dcbcec54','6e2fa36f8dd9','96fcee392bbd','5ce483bcfd8a','9a2800624f45','09216bb50647','1a3397f23df0','81c6a457d2c8','c48867e1b8f3','cb6abf836170','542f102caf01','87f36dde2779','8e9fe2e93144','f0d01d3a6fd3','32a710dd6882','56285c996a39','cd6d3d5d2b3b','7daa2e2187bd','1886b30ad35a','9cd875b71db5','4ef82beeeeb1','766dce4b8d7b','6e92638b3355','3d8ee5b94cf1','06a9b5f44b52','bd6c901f8ba8','f9415128e095','179802d2b667','4aa61d679256','b3df23175ef1','a95de3fd9bed','1199db93c44e','39dd6b641036','be3f11ddba22','1d3dcd9c742b','c69de64f1ab3','32f582789902','0da60b57fa7a','1d83d7cabe96','5210b1506fb2','3f3ab93ea563','c1300d749078','1b715c280769','da6bdc7f36d8','08af0d9badcb','96efa0a40ef0','eee6e1949ff2','cce86ac2bcde','d544760a0ba5','e3dde3493bd6','1bd645093022','d8f6a9d9d362','25a432186101','e2d13f2a0620','551a43fc9ea9','c9e34d1c0ecd','9d9b69b5ae0d','057522fc285e','f3ec32d372d3','b9807a74f976','63dce46683e5','85aebbff75e3','e4cf15db92c4','2100cd442e1f','5012e4e3f144','98f238979fc7','d81247f39eb0','4c5f71be6006','162694b40853','d0483f631dfb','67acf1c9782e','269cf2f8fc2c','ed9a3cb5e63f','61f90837c914','6325a1445f33','c13626fea29b','669ba5aeef37','8ac0056ad985','e3c9174662d1','f2fc56b7f7bc','511e828f426e','dbe8afbe0166','daa255a7cce4','eb77fc8509f9','fcc693edb754','6b4469de7867','7e83c9bdd1d9','fd579fb18c83','7eda5efc1444','9e08d556379a','e221f201ada4','39a62bffe71f','e848f3cbbade','c3dcc0694871','367189cfc5c4','1cb2d715909b','ad2b8a5559b6','af259494b076','ace597dea88d','e25bd938449e','d5315305fcd8','a9527aed37e8','4e42ea05ec17','9f4a2f4b3027','d458f11e12a0','afd7d1343097','11158bf68d14'];
+const __AL = ['ea802de241e9','3ac5436d9825','ea61b0f1d961','4eb12c66efc5','8ba4559368ee','66e15498dc95','2e5918e467d5','1c505052ba71','60021e4d0616','30e31b26b474','727abefedad7','50474a333924','01b4f89c54a6','61ccf43388b2','b0667f63e593','0f104445fa72','31903329d8f0','ae708019bb5b','5b153c3c4588','d8213be9bea4','bf52ef4bd1e6','adb6ba66958e','d4b9e1ef65bb','896e984948af','0facbc1cc3c8','39edd8664d45','7dae5599dd4c','7d6e1263e971','cb217ff9e184','3e03512553c7','41e5c3b19b5b','3013af1830eb','2d1f5e5cd17b','acfaf5ab2214','e4c24f77fd9f','c1b54e68715d','b566548d5957','a88395e28c45','e17b809ac6db','5dba90d7cafc','305b688f1d85','c1d3a0aae04e','a031b267cf1e','9494bd1c4c1b','1fe17745ad8a','8899a35dbdb5','9761fa7a7050','3ea955e9305a','03426c302395','53ee04ea6599','cd8011990ce0','56cd1d88bb55','3154105ec44d','73be3faf8499','c4fb33a74a2b','36a5589a5086','61d40406f700','cd61ac168f05','eee9a91f900a','7bee7ef33730','cc026b7bafd4','11be267c2846','b3369b68c420','ac75a0e4d2a3','be85207c3c8e','f2a188cbb01c','1912c1bfa2cf','42a453b7d06c','5fc11eddb448','94ed44a89403','ad68380593d1','2b7cd040cfcf','94098337af5b','487119df72e6','671299ac4a36','07e724a5c7b9','d769c83e2c7a','b00e041f1aba','1fec7d05afdc','f2947b4f7815','4ca89e7c69bb','fe351c582be3','6f439e7fa657','bf348e30413f','c59979a1cf07','24ac06d5dd00','54ab52fd32a9','399aeb49fe44','3942836395b9','931f6d15d3c7','6541699551f9','cae0b61fed85','e699b1ca8e54','38fed66afb45','9cfcf7562798','902209c8d0a9','97ad8564cc49','cb05a8fc3ec8','15de4f70f783','f5390dded636','e3be68c35698','25d2aa77f0ba','aa42cc351af2'];
+const __ALD = ['cef89f685745','6e6eef64ad94','72b88a979da4','fbffdcc8fe55','fd022ccf8eb0','84f7abd1fef4','8e671a48cc26','caaea0b831d8','5f3ca5f20c28','65de5482b12a','3ce71feb40ea','7f35a8f3560f','e7b72a485e40','56b6cd49c75b','3c61cf458bdf','0b4104c5462b','d665cfed1fc6','e115646a9f35','6cdf24635094','549086bde723','1ae5a3b90e1d','21b3d90735f5','1adacd9a66cf','a822c9d4af04','988388b59033','cdbf030da5cc','67c741bd5cd6','9b7c58f2c482','2d2eef48c9dc','4cb02e838bde','f5858fb8b223','8b9fe595614b','1107f33b380e','4499eb9118cd','5947fd58f9c0','acb49387907a','7f3a6dc513f1','c8975a333264','3b7894a48a5b','8d7401d385f9','a4adbf7dbf51','5cf5dc9f8c8c','f11f2f0d5524','dcede36867d4','a5237daa9190','e05f0930ab3e','6e32a21a14de','00496f4769cd','c88f452a95da','879238b37de6','0c30f5dc3dfd','4b97c92fff73','f42b8c97ddc9','3917d5224366','2b19a4c18508','ea6ae2698ebf','d31fe0c65939','9f37d496714e','e0b9d74a1035','5607a2835cda','02921675307e','e1a561074d91','452a3e664be4','80e54897e341','b68e980705d2','3f23eb6cc87d','c650f6363db5','eebdcf705e3a','b8b57f0f492b','894adf8ea80f','bff26a904c25','b94362f348e3','e57034a7d609','e2190d9bd529','78831e7591c7','9e9d7d1ec430','b75296c751f7','73a28ee91b8e','9165ce9f62a4','e291cfcb633d','92831ca29f2e','0deac383002b','1176d4c96c7a','aee154fd950e','d91811ddb99b','7b5ae2629e01','64874066e926','5b3622adfe1a','ff3b1bd380b3','7bc37bb50b05','bbd93c164ff9','7536dafa4c1e','7291b4768fe7','1fee7321bd8a','134fe23cb451','a6904c2d3711','45918a7dbfe8','1c4e9c1d7542','84c2e4af7ca7','92c079e999fe','8fbbff582eec','467bfa57c0f4','5a8901a59924','ddec1e999248','0858ea52f283','c4b13f5b8284','92f61cc5d863','6f945b936b1a','5a9b4a75ef40','9bc0d916ba44','b74543173bad','fa0cec68cdbf','73c772f2b9cd','19bb6587e8aa','93d7b6fe8a53','70b35a579a67','984406a63df9','59ca37fa8724','347f980d864f','5ed252f5fcf2','19592f3af1d3','3ef8c11fd81f','f9d69153e407','5ed59470b1a2','67f0f241baa6','81999281a5d6','a6753660666c','1675b31d8126','957d8d2b056a','8354706b2046','26f8e6ee5471','c5d42e7d51bf','cdd7d9346cd5','3eaadf63c007','7f4347b7baff','2adfad2f4d57','5535a4fd7a22','38d7c70b46a4','8b92dcbcec54','6e2fa36f8dd9','96fcee392bbd','5ce483bcfd8a','9a2800624f45','09216bb50647','1a3397f23df0','81c6a457d2c8','c48867e1b8f3','cb6abf836170','542f102caf01','87f36dde2779','8e9fe2e93144','f0d01d3a6fd3','32a710dd6882','56285c996a39','cd6d3d5d2b3b','7daa2e2187bd','9cd875b71db5','1886b30ad35a','4ef82beeeeb1','766dce4b8d7b','6e92638b3355','be3f11ddba22','39dd6b641036','179802d2b667','b3df23175ef1','f9415128e095','bd6c901f8ba8','3d8ee5b94cf1','06a9b5f44b52','1199db93c44e','1d3dcd9c742b','4aa61d679256','a95de3fd9bed','c69de64f1ab3','32f582789902','0da60b57fa7a','1d83d7cabe96','c1300d749078','da6bdc7f36d8','96efa0a40ef0','3f3ab93ea563','5210b1506fb2','1b715c280769','08af0d9badcb','eee6e1949ff2','cce86ac2bcde','d544760a0ba5','e3dde3493bd6','1bd645093022','d8f6a9d9d362','25a432186101','e2d13f2a0620','551a43fc9ea9','c9e34d1c0ecd','9d9b69b5ae0d','057522fc285e','f3ec32d372d3','b9807a74f976','63dce46683e5','85aebbff75e3','e4cf15db92c4','2100cd442e1f','5012e4e3f144','98f238979fc7','d81247f39eb0','4c5f71be6006','162694b40853','d0483f631dfb','67acf1c9782e','269cf2f8fc2c','ed9a3cb5e63f','61f90837c914','6325a1445f33','c13626fea29b','669ba5aeef37','8ac0056ad985','f2fc56b7f7bc','e3c9174662d1','511e828f426e','dbe8afbe0166','daa255a7cce4','eb77fc8509f9','fcc693edb754','6b4469de7867','7e83c9bdd1d9','fd579fb18c83','7eda5efc1444','9e08d556379a','e221f201ada4','39a62bffe71f','e848f3cbbade','c3dcc0694871','367189cfc5c4','1cb2d715909b','ad2b8a5559b6','af259494b076','ace597dea88d','e25bd938449e','d5315305fcd8','a9527aed37e8','4e42ea05ec17','9f4a2f4b3027','d458f11e12a0','afd7d1343097','11158bf68d14'];
 const __AM = new Map(), __AP = new Map(), __ABASE = BETA ? '../assets/' : './assets/';
 const __AF = h => { if (__AM.has(h)) return Promise.resolve(__AM.get(h)); if (__AP.has(h)) return __AP.get(h);
   const p = (async () => { for (let t = 0; ; t++) { try { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 25000); let r; try { r = await fetch(__ABASE + h + '.txt', { signal: ac.signal }); } finally { clearTimeout(tm); } if (!r.ok) throw new Error('HTTP ' + r.status); const v = await r.text(); __AM.set(h, v); window.__ytAlive = Date.now(); return v; } catch (e) { if (t >= 3) { __AP.delete(h); throw new Error('素材を読み込めませんでした ' + h + ' ' + e.message); } await new Promise(z => setTimeout(z, 700 * (t + 1))); } } })();
@@ -6793,14 +6793,20 @@ function animGlb(H, dt) {
    校舎を巡る女（Sakasagao.glb：赤いマント・逆さの顔）
    アニメーション：Glide（滑走）／Glide_NeckSnap（首の引っかかり）／Scare_MouthOpen（顎が開く）
    ========================================================= */
-const SG_B64 = __A('fdaeddcfb78f');
+/* 2026-12-24 本人の希望：逆さ女を新しいモデルに（徘徊・発見・追跡）。今までの物は消さず ?oldsakasa で見比べられる。
+   ・読むのはどちらか1つだけ（両方読むと重くなるので、__A の一覧には入れない）。素材は assets/<指紋>.txt
+   ・軽い版の作り方：体と顔 9,646→4,450面、髪 8,280→3,680面、画像はwebp、動きは10種類を1かたまりに（sgnUnpack で元の並びに戻す） */
+const SG_NEW = !(BETA || TEST || DEV) || !/[?&]oldsakasa\b/.test(location.search);
+const SG_ASSET = SG_NEW ? '8a795934b488' : 'fdaeddcfb78f'; __AF(SG_ASSET).catch(() => { });
 const SG = { mats: [], ready: false, root: new THREE.Group(), model: null, mixer: null, act: {}, bones: {}, mat: null, mesh: null, opacity: 0, ovYaw: 0, ovPitch: 0, ovRoll: 0, hairLag: 0, cur: null };
 SG.root.rotation.order = 'YXZ'; scene.add(SG.root); SG.root.visible = false;
-function loadSG() {
+async function loadSG() {
+  let b64; try { b64 = await __AF(SG_ASSET); } catch (e) { console.warn('逆さ女のモデルを読み込めませんでした', e); return false; }
   return new Promise(res => {
     try {
-      const bin = atob(SG_B64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-      new GLTFLoader().parse(u8.buffer, '', g => { setupSG(g); glbFixTextures(g, SG.meshes || []).then(() => res(true)); }, e => { console.warn('GLBを読み込めませんでした', e); res(false); });
+      const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); __AM.delete(SG_ASSET); __AP.delete(SG_ASSET);   /* 文字のままの写しは残さない */
+      if (SG_NEW) sgnUnpack(u8);
+      new GLTFLoader().parse(u8.buffer, '', g => { const w = SG_NEW ? setupSGN(g) : setupSG(g); Promise.all([w, glbFixTextures(g, SG.meshes || [])]).then(() => res(true), e => { console.warn(e); res(false); }); }, e => { console.warn('GLBを読み込めませんでした', e); res(false); });
     } catch (e) { console.warn(e); res(false); }
   });
 }
@@ -7039,6 +7045,151 @@ function sgHairShader(sh) {   // 元の髪の網目を毛束に従わせ、毛�
     if(vHX.z>.01){float t=clamp((vHX.y-3.)/6.,0.,1.),g=vHX.x*5.,c=floor(g),r=fract(sin(c*12.989)*43758.5),e=abs(fract(g)-.5)*2.;if(e>1.05-t*t*(.35+.95*r)+(.0))discard;if(t>.55+.5*r+.3*(1.-e))discard;}`);
 }
 
+/* ===== 新しい逆さ女（SG_NEW） ===== */
+/* 通信で縮むように「前との差」で並べた数字を、元の並びに戻す（作る側は pack.py） */
+function sgnUnpack(u8) {
+  const dv = new DataView(u8.buffer), n = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(u8.subarray(20, 20 + n))), o = 28 + n;
+  for (const [p, c, m, s, sh] of J.extras.flt) { const q = c * m, a = u8.subarray(o + p, o + p + q * s), z = a.slice();
+    for (let k = 0; k < m; k++) { let v = 0; for (let i = 0; i < c; i++) { const e = k * c + i, x = s === 2 ? z[e] | (z[q + e] << 8) : z[e]; v += (x >> 1) ^ -(x & 1); const w = v << sh, d = (i * m + k) * s; a[d] = w & 255; if (s === 2) a[d + 1] = (w >> 8) & 255; } } }
+}
+/* まとめて入れた動きを、three.js の動きに組み立てる */
+function sgnClips(J, buf) {
+  const out = [], nm = i => THREE.PropertyBinding.sanitizeNodeName(J.nodes[i].name), base = buf, Q = THREE.QuaternionKeyframeTrack;
+  const unit = a => { for (let i = 0; i < a.length; i += 4) { const l = 1 / (Math.hypot(a[i], a[i + 1], a[i + 2], a[i + 3]) || 1); a[i] *= l; a[i + 1] *= l; a[i + 2] *= l; a[i + 3] *= l; } return a; };
+  const tm = (n, T) => n < 2 ? [0] : Float32Array.from({ length: n }, (_, i) => i / (n - 1) * T);
+  for (const c of J.extras.clips) { const tr = [], cache = {}, t = n => cache[n] || (cache[n] = tm(n, c.T));
+    for (const [b, n, o] of c.b) tr.push(new Q(nm(b) + '.quaternion', t(n), unit(Float32Array.from(new Int16Array(base, o, n * 4)))));
+    c.h.forEach((b, z) => tr.push(new Q(nm(b) + '.quaternion', t(c.H), unit(Float32Array.from(new Int8Array(base, c.ho + z * c.H * 4, c.H * 4))))));
+    for (const [b, n, o] of c.p) tr.push(new THREE.VectorKeyframeTrack(nm(b) + '.position', t(n), new Float32Array(base.slice(o, o + n * 12))));
+    const cl = new THREE.AnimationClip(c.n, c.T, tr); cl.userData = { loop: !!c.l }; out.push(cl); }
+  return out;
+}
+function setupSGN(g) {
+  const J = g.parser.json; SG.model = g.scene; SG.root.add(SG.model); SG.meshes = [];
+  SG.model.traverse(o => {
+    if (o.name) SG.bones[o.name] = SG.bones[o.name] || o;
+    if (!o.isSkinnedMesh) return;
+    const src = o.material, gm = o.geometry, P = gm.attributes.position, pf = new Float32Array(P.count * 3); for (let i = 0; i < P.count; i++) { pf[i * 3] = P.getX(i) * 2; pf[i * 3 + 1] = P.getY(i) * 2; pf[i * 3 + 2] = P.getZ(i) * 2; } gm.setAttribute('position', new THREE.BufferAttribute(pf, 3));
+    const hair = src.name === 'Hair', cloth = src.name === 'Cloth_Skin';
+    /* 透けた物を裏と表で2回描かない（forceSinglePass）。前のモデルは2回描いていた */
+    const m = new THREE.MeshLambertMaterial(hair ? { vertexColors: true, color: new THREE.Color().setRGB(1 / 28 * 1.15, 1 / 28 * 1.15, 1 / 28 * 1.15), side: THREE.DoubleSide, transparent: true, forceSinglePass: true, emissiveIntensity: 0 } : { map: src.map, emissiveMap: src.map, side: THREE.DoubleSide, transparent: true, forceSinglePass: true, emissive: 0x2a1010 });
+    if (!hair) { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SGU);
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSat, uBright, uFootK;varying float vLY;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, ' + (cloth ? 'uSat*.8) * uBright*1.35' : 'uSat*.52) * uBright*1.1') + ';');   /* 新しい絵に合わせて、鮮やかさは控えめ・布は少し明るく */
+        /* 体は透けさせず、裾だけ薄くする */
+        if (cloth) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLY = position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= mix(1.0, smoothstep(-0.04, 0.34, vLY), uFootK);'); }
+        else sh.fragmentShader = sh.fragmentShader.replace('varying float vLY;', ''); };
+      m.customProgramCacheKey = () => cloth ? 'sgn-cloth-v1' : 'sgn-face-v1'; }
+    o.userData.srcMat = src.name; o.material = m; o.castShadow = !hair; o.boundingSphere = new THREE.Sphere(V(0, 0.95, 0), 1.5); gm.boundingSphere = o.boundingSphere.clone(); o.frustumCulled = true;   /* 画面の外では描かない */
+    SG.mats.push(m); if (hair) SG.strands = o; else SG.meshes.push(o); if (cloth) { SG.mat = m; SG.mesh = o; }
+  });
+  SG.hairRoots = []; SG.model.traverse(o => { if (/^HairC\d+_0$/.test(o.name)) SG.hairRoots.push(o); });
+  SG.necks = ['Neck1', 'Neck2', 'Neck3', 'Head'].map(n => SG.bones[n]).filter(Boolean); SG.neckQ = SG.necks.map(() => new THREE.Quaternion());
+  SG.mixer = new THREE.AnimationMixer(SG.model);
+  return g.parser.getDependency('bufferView', J.extras.anim).then(buf => {
+    for (const c of sgnClips(J, buf)) { const a = SG.mixer.clipAction(c); SG.act[c.name] = a; if (!c.userData.loop) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+    SG.act.Walk = SG.act.Glide; SG.act.Walk_NeckSnap = SG.act.Glide_NeckSnap;
+    SG.mixer.addEventListener('finished', e => { if (e.action === SG.act.Walk_NeckSnap && SG.cur === e.action) sgPlay('Walk', 0.2); });
+    sgPlay('Walk'); sgSetOpacity(0); SG.ready = true;
+  });
+}
+/* 髪をその場で揺らす計算（髪の点は154個だけ）。おどかし・捕まる演出の間だけ使う：逆さに吊られても、首を傾けても、髪が下へ垂れる。
+   徘徊・追跡では使わない（動きに焼き込んだ揺れを出すだけなので、計算がいらない） */
+class SakasaHair {
+  constructor(THREE, model) {
+    this.T = THREE; this.model = model; this.SEG = 2; this.wild = 0.15; this.carry = 0.9; this.swing = 0; this.t = 0; this.acc = 0; this.ok = false;
+    const B = {}; model.traverse(o => { if (o.isBone) B[o.name.replace(/\./g, '')] = o; }); this.B = B;
+    this.head = B.Head; this.chest = B.Chest; this.body = B.Body;
+    this.chains = []; for (let c = 0; ; c++) { const a = []; for (let k = 0; ; k++) { const b = B['HairC' + String(c).padStart(2, '0') + '_' + k]; if (!b) break; a.push(b); } if (!a.length) break; this.chains.push(a); }
+    this.K = this.chains[0].length * this.SEG + 1; this.N = this.chains.length;
+    const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
+    this.segL = this.chains.map(a => a[1].position.length() / this.SEG);
+    this.dir = this.chains.map(a => a.map((b, k) => (a[k + 1] || b).position.clone().normalize()));
+    this.p = []; this.q = []; for (let i = 0; i < this.N * this.K; i++) { this.p.push(V()); this.q.push(V()); }
+    this.v1 = V(); this.v2 = V(); this.v3 = V(); this.hp = V(); this.lp = V(); this.cc = V(); this.bc = V(); this.sc = V(); this.hq = Q(); this.iq = Q(); this.q1 = Q(); this.q2 = Q();
+    this.hc = V().set(0, 0.146, 0.032); this.E = V().set(0.112, 0.123, 0.133);   // 頭のだいたいの大きさ（Head の骨から）
+  }
+  noise(t, s) { return Math.sin(t * 1.7 + s * 3.1) * .5 + Math.sin(t * 3.13 + s * 7.7) * .3 + Math.sin(t * 7.9 + s * 1.3) * .2; }
+  frame() { this.model.updateWorldMatrix(true, false); this.head.updateWorldMatrix(true, false); this.head.matrixWorld.decompose(this.hp, this.hq, this.sc); this.s = this.sc.y; this.iq.copy(this.hq).invert(); this.cc.setFromMatrixPosition(this.chest.matrixWorld); this.bc.setFromMatrixPosition(this.body.matrixWorld); }
+  settle() { const { K } = this; this.chains.forEach((a, c) => { a[0].parent.updateWorldMatrix(true, false); for (let k = 0; k < K; k++) { const p = this.p[c * K + k]; p.setFromMatrixPosition(a[0].matrixWorld.copy(a[0].parent.matrixWorld).multiply(a[0].matrix.compose(a[0].position, a[0].quaternion, a[0].scale))); p.y -= k * this.segL[c] * this.s; this.q[c * K + k].copy(p); } }); for (let i = 0; i < 60; i++) this.step(1 / 75, 0.05); this.p.forEach((p, i) => this.q[i].copy(p)); this.ok = true; }
+  step(h, wild) {
+    const { p, q, K, N, s, v1, v2, v3 } = this, H = h * h; this.t += h; const t = this.t;
+    const up = v1.set(0, 1, 0).applyQuaternion(this.hq).y, clear = up > .3;      // 頭が立っている時だけ、顔の正面から髪をどける
+    for (let c = 0; c < N; c++) { const L = this.segL[c] * s, root = this.chains[c][0];
+      for (let k = 0; k < K; k++) { const a = p[c * K + k], b = q[c * K + k]; if (k === 0) { b.copy(a); a.copy(root.position).applyMatrix4(root.parent.matrixWorld); continue; }
+        v1.copy(a).sub(b).multiplyScalar(.86); const m = v1.length(), lim = .034 * s; if (m > lim) v1.multiplyScalar(lim / m); b.copy(a); const w = wild * k / K * s;
+        a.x += v1.x + (this.noise(t * 5, c * 1.7) * w * 10 + this.swing * s * k / K) * H; a.y += v1.y + (-13 * s + Math.max(0, this.noise(t * 4, c + 4)) * w * 5) * H; a.z += v1.z + this.noise(t * 6, c + 9) * w * 9 * H; }
+      for (let it = 0; it < 4; it++) for (let k = 1; k < K; k++) { const a = p[c * K + k - 1], b = p[c * K + k]; v1.copy(b).sub(a); const d = v1.length() || 1e-6, e = (d - L) / d; if (k === 1) b.addScaledVector(v1, -e); else { a.addScaledVector(v1, e * .35); b.addScaledVector(v1, -e * .65); } }
+      for (let k = 1; k < K - 1; k++) { v1.copy(p[c * K + k - 1]).add(p[c * K + k + 1]).multiplyScalar(.5); p[c * K + k].lerp(v1, .22); }
+      for (let k = 1; k < K; k++) { const a = p[c * K + k]; let hit = false;
+        v1.copy(a).sub(this.hp).divideScalar(s).applyQuaternion(this.iq); v2.copy(v1).sub(this.hc); const d = Math.sqrt((v2.x / this.E.x) ** 2 + (v2.y / this.E.y) ** 2 + (v2.z / this.E.z) ** 2);
+        if (d < 1) { v2.multiplyScalar(1 / Math.max(d, .05)); v1.copy(this.hc).add(v2); hit = true; }
+        if (clear && v2.z > .02 && v2.z < .3 && Math.abs(v2.x) < .14 && v2.y > -.24 && v2.y < .2) { v1.x += ((v2.x < 0 ? -1 : 1) * .14 - v2.x) * .5; hit = true; }
+        if (hit) a.copy(v1.applyQuaternion(this.hq).multiplyScalar(s).add(this.hp));
+        v2.copy(this.bc).sub(this.cc); const u = Math.min(1.6, Math.max(-.35, v1.copy(a).sub(this.cc).dot(v2) / v2.lengthSq())); v1.copy(this.cc).addScaledVector(v2, u); v2.copy(a).sub(v1); const R = (u < -.1 ? .12 : .24) * s, m = v2.length(); if (m < R) a.addScaledVector(v2, (R - m) / (m || 1) * .6); } }
+  }
+  update(dt) {
+    this.frame(); const jump = this.v1.copy(this.hp).sub(this.lp).length();
+    if (!this.ok || dt > .25 || jump > .6 * this.s) { this.settle(); }
+    else { this.v3.copy(this.hp).sub(this.lp).multiplyScalar(this.carry); this.v3.y = 0; for (let i = 0; i < this.p.length; i++) { this.p[i].add(this.v3); this.q[i].add(this.v3); }   // 走る勢いで後ろへ流れすぎないよう、体と一緒に運ぶ
+      const n = Math.min(4, Math.max(1, Math.round(dt * 75))); for (let i = 0; i < n; i++) this.step(Math.min(dt, .06) / n, this.wild); }
+    this.lp.copy(this.hp); this.apply();
+  }
+  apply() { const { K, SEG } = this, q1 = this.q1, q2 = this.q2, v = this.v1;
+    this.chains.forEach((a, c) => { a[0].parent.matrixWorld.decompose(v, q1, this.sc); for (let k = 0; k < a.length; k++) { v.copy(this.p[c * K + (k + 1) * SEG]).sub(this.p[c * K + k * SEG]).normalize().applyQuaternion(q2.copy(q1).invert()); a[k].quaternion.setFromUnitVectors(this.dir[c][k], v); q1.multiply(a[k].quaternion); } }); }
+}
+/* 徘徊・発見・追跡の動きの切り替え（ほかの演出の間は手を出さない）
+   up＝立っている／bend＝見つけてお辞儀し、首がねじれる／bent＝前かがみで追う／claw＝立って両手を構えて迫る／ret＝あきらめて体を起こす
+   claw にするのは、近づいた時（2.8m以内）と、逃げていて画面の外にいる時（振り返ると、立って迫っている） */
+const SGN = {
+  st: 'up', t: 0, v: 0, x: 0, z: 0, snap: 6, acc: 0, k: 0,
+  busy() { return typeof WD === 'undefined' || WD.borrowed || WD.scripted || (typeof PHAN !== 'undefined' && PHAN.on) || CAP.on || !!world.capture || (world.state !== 'play' && world.state !== 'piano'); },
+  low() { return SG_NEW && this.st !== 'up' && this.st !== 'claw'; },
+  /* 見つけた時に、お辞儀して首がねじれる間だけ待つ（秒） */
+  GRACE: 1.7,
+  go(name, fade = 0.2, rate = 1) { const a = SG.act[name]; if (!a) return; if (SG.cur !== a) sgPlay(name, fade); a.timeScale = rate; },
+  tick(dt) {
+    const p = SG.root.position, d = Math.hypot(WD.pos.x - this.x, WD.pos.z - this.z); this.x = WD.pos.x; this.z = WD.pos.z; this.t += dt;
+    if (d < 0.6) this.v += (d / Math.max(dt, 0.004) - this.v) * (1 - Math.exp(-9 * dt));
+    if (this.busy()) { this.st = 'up'; return; }
+    const chase = CH.state !== 'off', mv = this.v > 0.22;
+    if (chase) {
+      if (this.st === 'up' || this.st === 'ret') { this.st = 'bend'; this.t = 0; this.rate = 2; const a = SG.act.Bend_Twist; sgPlay('Bend_Twist', 0.12); a.timeScale = 2; }
+      if (this.st === 'bend') { const a = SG.act.Bend_Twist; if (SG.cur !== a) { this.st = 'bent'; } else { if (mv) a.timeScale = 3.4;   /* 動き出したら急いで終える */ if (a.time > 3.2 || !a.isRunning()) this.st = 'bent'; } }
+      const dp = Math.hypot(WD.pos.x - player.x, WD.pos.z - player.z), seen = SG.root.visible && this.inView();
+      this.off = seen ? 0 : (this.off || 0) + dt;
+      if (this.st === 'bent' && dp < 2.8 && seen) { this.st = 'rise'; this.t = 0; sgPlay('Bend_Return', 0.08); SG.cur.timeScale = 2.4; }   /* 目の前では、体を起こしてから構える（首が一気に戻らないように） */
+      else if ((this.st === 'bent' || this.st === 'bend') && this.off > 0.6 && dp < 8) { this.st = 'claw'; sgPlay('Claw_Rush', 0.05); }
+      if (this.st === 'rise' && this.t > 0.34) { this.st = 'claw'; sgPlay('Claw_Rush', 0.1); }
+      if (this.st === 'claw') { if (dp > 7 && seen) { this.st = 'bend'; sgPlay('Bend_Twist', 0.12); SG.cur.timeScale = 3; } else if (this.v < 0.22 && dp > 3) this.go('Idle_Tremble', 0.25); else this.go('Claw_Rush', 0.15, clamp(this.v / 2, 0.8, 1.3)); }
+      if (this.st === 'bent') { const run = SG.cur === SG.act.Bent_Run ? this.v > 1.05 : this.v > 1.25; if (!mv) this.go('Bent_Idle', 0.25); else if (run) this.go('Bent_Run', 0.22, clamp(this.v / 2.1, 0.75, 1.35)); else this.go('Bent_Walk', 0.22, clamp(this.v, 0.6, 1.5)); }
+      return;
+    }
+    if (this.st === 'claw' || this.st === 'rise') this.st = 'up';
+    if (this.st === 'bend' || this.st === 'bent') { this.st = 'ret'; this.t = 0; sgPlay('Bend_Return', 0.12); }
+    if (this.st === 'ret') { if (this.t < 0.82 && SG.cur === SG.act.Bend_Return) return; this.st = 'up'; }
+    this.snap -= dt;
+    if (SG.cur === SG.act.Walk_NeckSnap && SG.cur.isRunning()) return;
+    if (!mv && !WD.glance && !WD.turn) this.go('Idle_Tremble', 0.35);   /* 佇んで震える */
+    else if (this.snap <= 0 && !WD.glance && !WD.turn) { this.snap = rnd(4.5, 11); sgPlay('Walk_NeckSnap', 0.15); }
+    else this.go('Walk', 0.3);
+  },
+  /* 画面に入っているか（だいたい）。入っていない時は動きの計算を1秒10回に減らす */
+  inView() { if (world.selfie || WD.borrowed || WD.scripted || CAP.on) return true; const p = SG.root.position, c = camera.position, x = p.x - c.x, z = p.z - c.z, d = Math.hypot(x, z); if (d < 3) return true; const f = camFwd(); return (f.x * x + f.z * z) / (d * (Math.hypot(f.x, f.z) || 1)) > 0.2; },
+  update(dt) {
+    const q = SG.necks, vis = SG.root.visible; for (const h of SG.hairRoots) h.matrixWorldAutoUpdate = vis;   /* 見えない間は髪の骨を計算しない */
+    this.tick(dt); this.acc += dt; if (!vis && !WD.borrowed) { if (this.acc < 0.25) return; } else if (this.acc < 0.1 && !this.inView()) return;
+    const D = this.acc; this.acc = 0; if (this.on) q.forEach((b, i) => b.quaternion.copy(this.b0[i]));   /* 前回の上書きを戻してから動かす */
+    if (SG.neckP) SG.bones.Head.position.copy(SG.neckP); else SG.neckP = SG.bones.Head.position.clone();
+    SG.mixer.update(Math.min(D, 0.3)); if (SG.ovStretch) SG.bones.Head.position.y += SG.ovStretch;
+    const [y, p] = sgDiscoveryFace(); this.k += ((this.low() ? 0 : 1) - this.k) * (1 - Math.exp(-14 * D)); if (WD.borrowed || CAP.on) this.k = 1;
+    const e = this.k / q.length; this.on = Math.abs(y) + Math.abs(p) + Math.abs(SG.ovRoll) > 1e-4 && e > 0.002; this.b0 = SG.neckQ;
+    /* 首は4段。顔の向きを4つに分けて、付け根がねじ切れないようにする */
+    if (this.on) q.forEach((b, i) => { SG.neckQ[i].copy(b.quaternion); b.rotateY(y * e); b.rotateX(p * e); b.rotateZ(SG.ovRoll * e); });
+    if (WD.borrowed && vis && SG.strands.visible) { const h = SG.hairFx || (SG.hairFx = new SakasaHair(THREE, SG.model)); if (!this.fx) h.ok = false; this.fx = true; h.wild = 0.3; try { h.update(Math.min(D, 0.1)); } catch (er) { if (TEST || DEV) console.warn('HAIR', er); } } else this.fx = false;
+  },
+};
+function sgEye(out = V()) { return SGN.low() ? out.set(SG.root.position.x, SG.root.position.y + 1.72, SG.root.position.z) : sgHead(out); }   /* 前かがみの間も、見つける力は今までと同じ高さで判定する */
+
 function setupSG(g) {
   SG.model = g.scene; SG.root.add(SG.model);
   SG.model.traverse(o => {
@@ -7093,7 +7244,7 @@ function sgvAt(d) {
 }
 function sgvApplyLook(v) {   // 彩度・明るさ・足元・発光
   SGU.uSat.value = v.sat; SGU.uBright.value = v.bright; SGU.uFootK.value = v.footK; SGU.uFootLo.value = SGV.footLo; SGU.uFootHi.value = SGV.footHi;
-  _sgvE.set(SGV.emis).multiplyScalar(v.emisK * (typeof DARKK !== 'undefined' ? DARKK.sgK() : 1)); for (const m of SG.mats) m.emissive.copy(_sgvE);
+  _sgvE.set(SGV.emis).multiplyScalar(v.emisK * (typeof DARKK !== 'undefined' ? DARKK.sgK() : 1) * (SG_NEW && CH.state !== 'off' ? 3 : 1));   /* 新しいモデル：追跡中は顔と布が沈まないように */ for (const m of SG.mats) m.emissive.copy(_sgvE);
 }
 function sgEmissive(hex) { for (const m of SG.mats) m.emissive.setHex(hex); }
 function sgScareLook(hex = 0x9a8a8a, foot = 0) {   /* 2026-11-14 インカメラの背後・階段の角：足元まで透けさせず、模様の色で顔を浮かせる */
@@ -7115,6 +7266,7 @@ const patrolNeck = {
   offset: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ')
 };
 function patrolNeckUpdate(dt, enabled) {
+  if (SG_NEW) return;   /* 新しいモデルは首が4段。Glide_NeckSnap を使う */
   const n = patrolNeck, head = SG.bones.Head;
   if (!enabled || !head) { n.active = false; return; }
   if (!n.active) { n.active = true; n.left = 0; n.time = rnd(0.15, 0.45); n.pose.copy(head.quaternion); }
@@ -7141,7 +7293,7 @@ function patrolNeckUpdate(dt, enabled) {
   n.applied = true;
 }
 function sgUpdate(dt, rate = 1) {
-  if (!SG.ready) return;
+  if (!SG.ready) return; if (SG_NEW) { SGN.update(dt); return; }
   if (patrolNeck.applied && SG.bones.Head) { SG.bones.Head.quaternion.copy(patrolNeck.base); patrolNeck.applied = false; }   // 前回の首の補正を戻す
   const hb0 = SG.bones.Head; if (hb0) { if (!SG.headPos0) SG.headPos0 = hb0.position.clone(); hb0.position.copy(SG.headPos0); }
   SG.mixer.update(dt * rate);
@@ -9200,7 +9352,7 @@ const WD = {
     // 濃さ・発光・彩度・足元の透けは調整画面の値（距離で切り替えONなら、近い時〜遠い時の間をなめらかに）
     const sv = sgvAt(camera.position.distanceTo(V(this.pos.x, this.pos.y + 1.4, this.pos.z))); this.sv = sv;
     if (pre || world.dark) sgSetOpacity(this.vis * (pre ? SGV.preOp : 1));
-    else { const floor = CH.state !== 'off' ? sv.chaseOp : sv.op; sgSetOpacity(Math.max(this.vis, floor)); }
+    else { const floor = SG_NEW || CH.state !== 'off' ? sv.chaseOp : sv.op; sgSetOpacity(Math.max(this.vis, floor)); }
     if (!pre) sgvApplyLook(sv);
     // 目撃の段階（一度目は奥、二度目は手前、三度目は顔だけこちら）
     const onCam = this.vis > 0.5 && onScreen(head, 1) && clearLine(head);
@@ -9284,7 +9436,7 @@ const CH = {
     if (this.state !== 'off' && mode === 'chase') return;
     this.state = mode; this.id++; this.roll = null; this.lastSeen.set(player.x, player.y, player.z); this.seenAt = world.t; this.repath = 0; this.speedMul = mode === 'hunt' ? 0 : 1; this.grace = 0;
     WD.glance = null; SG.ovYaw = 0; if (DIR.active) DIR.end(DIR.active);
-    if (mode === 'chase') { SND.breath(pick([-0.6, 0.6]), 1.0); tensionStart(3, 0.04); const L = DIM.lightNear(WD.pos); if (L) DIM.dimAt(L, 2.5); this.grace = Math.max(this.grace, 1.2); }   // 見つかった瞬間は姿を見せ、少しだけ間を置く
+    if (mode === 'chase') { SND.breath(pick([-0.6, 0.6]), 1.0); tensionStart(3, 0.04); const L = DIM.lightNear(WD.pos); if (L) DIM.dimAt(L, 2.5); this.grace = Math.max(this.grace, SG_NEW && !PHAN.on ? SGN.GRACE : 1.2); }   // 見つかった瞬間は姿を見せ、少しだけ間を置く
   },
   stop() { this.state = 'off'; WD.path = []; WD.extra = null; WD.wait = rnd(2, 4); this.loseT = world.t; this.loseND = WD.noDetectUntil = world.t + 12; tensionCut(true); },
   /* 2026-12-24 本人の指摘：階段で追われて踊り場にいると、逆さ女が下で見失い、そのあとすぐ横を素通りして2階へ行った。
@@ -9293,7 +9445,7 @@ const CH = {
      ・見失ったあと12秒は目の前でも気づかなかった → すぐ近く（2.2m以内・見通せる）なら気づく */
   onStair() { const z = stairZone(player.x, player.z); return !!z && (stairZone(WD.pos.x, WD.pos.z) === z || distTo(WD.pos.x, WD.pos.z) < 7); },
   nearAgain() { return WD.noDetectUntil === this.loseND && world.t - this.loseT > 1.5 && distTo(WD.pos.x, WD.pos.z) < 2.2 && Math.abs(WD.pos.y - player.y) < 1.2; },
-  sees() { if (player.hidden || Math.abs(WD.pos.y - player.y) > (this.onStair() ? 2.6 : 1.2)) return false; const head = sgHead(V()); return camera.position.distanceTo(head) < (world.bneko ? 18 : 15) && enemySees(head); },   // 2026-11-15 しゃがむと体の真ん中で判定
+  sees() { if (player.hidden || Math.abs(WD.pos.y - player.y) > (this.onStair() ? 2.6 : 1.2)) return false; const head = sgEye(V()); return camera.position.distanceTo(head) < (world.bneko ? 18 : 15) && enemySees(head); },   // 2026-11-15 しゃがむと体の真ん中で判定
   update(dt) {
     if (this.state === 'off' || WD.borrowed || !SG.ready) return;
     if (this.grace > 0) { this.grace -= dt; return; }
@@ -21515,7 +21667,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.130';
+const VERSION = '1.0.131';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23141,7 +23293,7 @@ addEventListener('keydown', e => {
   else if ($('#saveNote').classList.contains('show')) { $('#saveNote').classList.remove('show'); e.stopPropagation(); }
 }, true);
 addEventListener('resize', () => { if (VED.on) { VED.uiMarks(); VED.fitR(); } });
-if (TEST && window.__G) Object.assign(window.__G, { SIDE, RKLIST, RING, AFIX, SET, A, LID, stalls, CHATGEN, CROWD, SCN, CHATLOG, VED, PADNAV, INV, RES_CHAT, SHX, CROUCH, COVER, enemySees, F2, startRec, SFXLAZY, NICK, ENDCARD, UNDER, HIDE, GKEEP, POPINFO, VDB, GODV: GOD, FURN, CALL, FDET, woman, selfCam, lockers, lkP, CLK, occluders });   // 2026-11-14 確認用
+if (TEST && window.__G) Object.assign(window.__G, { SIDE, RKLIST, RING, AFIX, SET, A, LID, stalls, CHATGEN, CROWD, SCN, CHATLOG, SG, SGN, SG_NEW, SGU, VED, PADNAV, INV, RES_CHAT, SHX, CROUCH, COVER, enemySees, F2, startRec, SFXLAZY, NICK, ENDCARD, UNDER, HIDE, GKEEP, POPINFO, VDB, GODV: GOD, FURN, CALL, FDET, woman, selfCam, lockers, lkP, CLK, occluders });   // 2026-11-14 確認用
 
 setInterval(() => CHATLOG.tick(), 400);
 setInterval(() => { try { VOICE.tick(); MICFX.duck(); } catch (e) { if (TEST || DEV) console.warn('VOICE', e); } }, 33);   // 2026-11-14 声の判定（約30回/秒）
@@ -27826,7 +27978,7 @@ function rkTxt(r) { return r === 'PH' ? 'SS' : r; }   /* 2026-11-17 「幻」は
 const nakMountSlots={UpperR:[-1.12,1.31,.98],UpperL:[1.40,1.26,.85],
  ThighR:[-2.17,1.10,.70],ThighL:[2.40,1.02,.60]};
 function nakMountLimb(pv,o){
- const slot=nakMountSlots[o.name],body=SG.model?.getObjectByName('Body'),cloth=SG.meshes?.find(x=>x.userData.srcMat==='Crimson_Fading_Hem');
+ const slot=nakMountSlots[o.name],body=SG.model?.getObjectByName('Body'),cloth=SG.meshes?.find(x=>x.userData.srcMat==='Crimson_Fading_Hem'||x.userData.srcMat==='Cloth_Skin');
  if(!slot||!body||!cloth?.isMesh)return null;
  SG.root.updateMatrixWorld(true);
  const [angle,height,slope]=slot;
