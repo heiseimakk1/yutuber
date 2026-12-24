@@ -20487,7 +20487,7 @@ const MICW = {
 };
 setInterval(() => { try { MICW.tick(); } catch (e) { } }, 500);
 /* 試し版の確認用 ?snd：マイク・ゲームの音・録画の部品の状態を画面に出す（画面の部品なので録画には映らない） */
-if ((TEST || BETA) && /[?&]snd\b/.test(location.search)) {
+if (BETA && /[?&]snd\b/.test(location.search)) {
   const el = document.createElement('div'); el.id = 'sndDbg'; el.style.cssText = 'position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:9999;max-width:76vw;background:rgba(0,0,0,.72);color:#dfe;font:11px/1.45 ui-monospace,monospace;padding:5px 7px;border-radius:4px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(el);
   const pk = {}, an = {}, src = {}, lv = (k, node) => { if (!node) return '-'; if (src[k] !== node) { try { an[k] && an[k].disconnect && src[k].disconnect(an[k]); } catch (e) { } an[k] = A.ctx.createAnalyser(); an[k].fftSize = 2048; node.connect(an[k]); src[k] = node; } const b = new Float32Array(2048); an[k].getFloatTimeDomainData(b); let m = 0; for (const v of b) m = Math.max(m, Math.abs(v)); pk[k] = Math.max(m, (pk[k] || 0) * 0.7); return pk[k] === 0 ? '0（無音）' : (20 * Math.log10(pk[k])).toFixed(0) + 'dB'; };
   let ds = null, dn = null; const this_snd = {}; let lastB = null;
