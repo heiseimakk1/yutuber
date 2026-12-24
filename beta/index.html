@@ -21705,7 +21705,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.138';
+const VERSION = '1.0.139';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -32723,6 +32723,8 @@ const SPH = {
     ['msg', '3年2組', 'Class 3-2', '同窓会の出欠、まだの人あと1人です', 'Reunion RSVP: still waiting on 1 person'],
   ],
   /* 2026-11-20 189番：主人公はさくこのファンで、知り合いではない。それに合わせた文に（続けて届くのは毎回2通） */
+  /* 2026-12-24 本人の指示：差出人の名前は文字化けにする（「あの人」の名前はゲームに出さない）。適当な記号ではなく、名前を本当に文字化けさせた時の並び */
+  SNAME: '\u7e3a\u8f14\uffe5\u7e3a\ufffd',
   SAKU: { first: ['こんばんは！いつも見てくれてたよね！', 'Good evening! You always watched my videos, right?'],
     burst: [['私もあなたの動画みてるよ！', 'I watch your videos too!'], ['ずっと見てる', "I've been watching the whole time"]],
     last: ['うしろ', 'behind you'] },
@@ -32786,11 +32788,11 @@ const SPH = {
   sakuTick(dt) {
     if (!womanOn() || world.sealedWoman) return;   /* 逆さ女が出てから */
     const S = this.sk || (this.sk = { ph: 0 });
-    if (S.ph === 0) { if (!this.wOn) this.wOn = world.t; if (world.t >= this.at && world.t - this.wOn > (this.q('sakuko') ? 0 : 15) && this.can()) { S.ph = 1; this.banner({ icon: 'msg', name: 'さくこ', nameEn: 'Sakuko', text: this.SAKU.first[0], textEn: this.SAKU.first[1], swipeOnly: true }); } }
+    if (S.ph === 0) { if (!this.wOn) this.wOn = world.t; if (world.t >= this.at && world.t - this.wOn > (this.q('sakuko') ? 0 : 15) && this.can()) { S.ph = 1; this.banner({ icon: 'msg', name: this.SNAME, nameEn: this.SNAME, text: this.SAKU.first[0], textEn: this.SAKU.first[1], swipeOnly: true }); } }
     else if (S.ph === 1) { if (!this.ban) { S.ph = 2; S.t = world.t + (this.q('sakuko') ? 5 : rnd(15, 25)); } }
     else if (S.ph === 2) { if (world.t >= S.t && this.can()) { S.ph = 3; S.list = this.SAKU.burst.slice(0, 2);   /* 189番：毎回2通 */ S.i = 0; S.t = world.t; } }
-    else if (S.ph === 3) { if (world.t >= S.t) { const m = S.list[S.i++]; this.banner({ icon: 'msg', name: 'さくこ', nameEn: 'Sakuko', text: m[0], textEn: m[1] }); S.t = world.t + rnd(2.2, 3.5); if (S.i >= S.list.length) { S.ph = 4; S.t = world.t + (this.q('sakuko') ? 8 : rnd(10, 16)); } } }
-    else if (S.ph === 4) { if (world.t >= S.t && !this.ban && this.ok2() && this.can() && this.spot()) { if (this.warp()) { S.ph = 5; this.done = true; const d = this.load(); d.saku = (d.saku | 0) + 1; this.save(); this.banner({ icon: 'msg', name: 'さくこ', nameEn: 'Sakuko', text: this.SAKU.last[0], textEn: this.SAKU.last[1] }); try { CHATLOG.add('sph', { p: 'ushiro' }); } catch (e) { } } } }
+    else if (S.ph === 3) { if (world.t >= S.t) { const m = S.list[S.i++]; this.banner({ icon: 'msg', name: this.SNAME, nameEn: this.SNAME, text: m[0], textEn: m[1] }); S.t = world.t + rnd(2.2, 3.5); if (S.i >= S.list.length) { S.ph = 4; S.t = world.t + (this.q('sakuko') ? 8 : rnd(10, 16)); } } }
+    else if (S.ph === 4) { if (world.t >= S.t && !this.ban && this.ok2() && this.can() && this.spot()) { if (this.warp()) { S.ph = 5; this.done = true; const d = this.load(); d.saku = (d.saku | 0) + 1; this.save(); this.banner({ icon: 'msg', name: this.SNAME, nameEn: this.SNAME, text: this.SAKU.last[0], textEn: this.SAKU.last[1] }); try { CHATLOG.add('sph', { p: 'ushiro' }); } catch (e) { } } } }
   },
   /* ── 通知の帯（画面の上） ── */
   /* ── 通知の帯（画面の上）：2026-11-25 部品（parts/notify/notify.js の Notify）に任せる。見た目・動きは前と同じ ── */
@@ -32877,7 +32879,9 @@ const SPH = {
     if (!this.ov) return; const G = this.geo(), toY = y => 1 - y / G.H * 2, sx = G.w / G.W * 2; let any = false;
     const F = this.N ? this.N.frame(G) : { visible: false }; this.bq.visible = !!F.visible && !this.viewOn;   /* 2026-11-25 帯の位置・濃さは部品から */
     if (this.bq.visible) { this.bq.scale.set(sx, G.h / G.H * 2, 1); this.bq.position.set(F.dx / G.W * 2, toY(G.top + G.h / 2 + F.dy), 0); this.bq.material.opacity = F.opacity; any = true; }
-    if (this.N) this.N.layout(G, !!this.viewOn);   /* 画面のくっきりした表示（HTML） */
+    if (this.N) { const N = this.N, q = this.zq || 1, o0 = N.active ? N.ban.parentElement.getBoundingClientRect() : { left: 0, top: 0 }, K = !N.active ? G : Object.assign({}, G, { w: G.w / q, h: G.h / q, top: G.top / q, left: G.left / q, ox: (G.ox - o0.left) / q, oy: (G.oy - o0.top) / q, W: G.W / q, H: G.H / q }); N.layout(K, !!this.viewOn);
+      /* 2026-12-24 PCの縦長の枠では画面の部品が縮小・拡大されていて、通知のHTMLだけ小さくなったり、枠の外へずれたりして、後ろの録画用の通知と二重に見えていた。実際の表示の大きさと置き場所を測って合わせる */
+      if (N.active && N.ban.style.display !== 'none') { const m = N.ban.getBoundingClientRect().width / K.w; if (m > 0.2 && Math.abs(m - q) > 0.004) { this.zq = m; } } }   /* 画面のくっきりした表示（HTML） */
     this.sq.visible = !!this.shareOn; if (this.shareOn) { const h = G.w * 150 / 360; this.sq.scale.set(sx, h / G.H * 2, 1); this.sq.position.set(0, toY(G.top + h / 2), 0); const ss = this.hit.querySelector('.shr').style; ss.left = G.left + 'px'; ss.top = G.top + 'px'; ss.width = G.w + 'px'; ss.height = h + 'px'; any = true; }
     this.dim.visible = this.pq.visible = this.frame.visible = !!this.viewOn && !!this.pm.map;
     if (this.dim.visible) { const pw = 1.36, ph = pw * (G.W / G.H) / (this.pa || G.W / G.H); this.pq.scale.set(pw, ph, 1); this.pq.position.set(0, 0.06, 0); this.frame.scale.set(pw + 0.035, ph + 0.035 * G.W / G.H, 1); this.frame.position.set(0, 0.06, 0); any = true; }
@@ -33026,8 +33030,8 @@ for (const d of AW59.DEF) { AW_TABLE[d[0]] = [d[2], d[3]]; COL.LIST.push([d[0], 
   M.forEach((m, i) => { const a = 'sph.m.' + i + '.1', b = 'sph.m.' + i + '.2'; T[a] = [m[0], m[1]]; T[b] = [m[2], m[3]]; XCHAT.LIST['sph_m' + i] = [a, b]; });
   const add = (k, list) => { XCHAT.LIST[k] = list.map((x, i) => { const id = 'sph.' + k + '.' + i; T[id] = x; return id; }); };
   add('sph_tk', [['通知切っとけよ', 'turn off your notifications'], ['なぜカットしなかったｗ', "why didn't you cut that lol"], ['編集で消せよ', 'edit that out']]);
-  add('sph_sk1', [['さくこって誰？', 'who is Sakuko?'], ['知り合い？', 'someone you know?']]);
-  add('sph_sk2', [['連投こわ', 'the spam is creepy'], ['さくこしつこい', 'Sakuko is persistent']]);
+  add('sph_sk1', [['名前、文字化けしてない？', "isn't the name all garbled?"], ['知り合い？', 'someone you know?']]);
+  add('sph_sk2', [['連投こわ', 'the spam is creepy'], ['この名前なんて読むの', 'how do you even read that name']]);
   add('sph_sk3', [['うしろ！？', 'BEHIND!?'], ['振り向くな', "don't turn around"]]);
   add('sph_share', [['近くに誰かいる？', 'is someone nearby?'], ['受け取るな', "don't accept it"]]);
   add('sph_photo', [['逆さま…？', 'upside down...?'], ['これ今撮られたやつ', 'that was just taken']]);
@@ -33035,7 +33039,7 @@ for (const d of AW59.DEF) { AW_TABLE[d[0]] = [d[2], d[3]]; COL.LIST.push([d[0], 
   SPH.cm = function (k) { if (!k || this.ck.has(k)) return; this.ck.add(k); try { XCHAT.log(k); } catch (e) { } };   /* 同じコメントは1本で1回まで */
   { const R0 = SPH.reset.bind(SPH); SPH.reset = function () { this.ck = new Set(); return R0(); }; }
   { const B0 = SPH.banner.bind(SPH); SPH.banner = function (o) { const r = B0(o); try {
-      if (o.name === 'さくこ') { const L = this.SAKU; this.cm(o.text === L.first[0] ? 'sph_sk1' : o.text === L.last[0] ? 'sph_sk3' : 'sph_sk2'); }
+      if (o.name === SPH.SNAME) { const L = this.SAKU; this.cm(o.text === L.first[0] ? 'sph_sk1' : o.text === L.last[0] ? 'sph_sk3' : 'sph_sk2'); }
       else { const i = this.MSG.findIndex(m => m[3] === o.text); if (i >= 0) this.cm(Math.random() < 0.25 ? 'sph_tk' : 'sph_m' + i); }   /* ふだんのメッセージ・アプリの通知：2〜3割はつっこみに入れかえ */
     } catch (e) { } return r; }; }
   { const S0 = SPH.share.bind(SPH); SPH.share = function (on) { const r = S0(on); if (on) this.cm('sph_share'); return r; }; }
