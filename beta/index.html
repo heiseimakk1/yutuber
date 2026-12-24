@@ -281,7 +281,7 @@ html.curHide,html.curHide *{cursor:none!important}
 .sub.tSub.tGoal{white-space:normal;text-align:center;line-height:1.55;font-size:min(13.5px,calc(var(--vw, 1vw) * 3.6))}.tGoal span{display:block;white-space:nowrap}.tGoal span+span{font-weight:700}.tGoal b{color:#ff4a4a;font-weight:800}    
 .opts{width:100%;max-width:340px;display:flex;flex-direction:column;gap:10px;margin-bottom:20px}
 .opt{display:flex;justify-content:space-between;align-items:center;padding:13px 16px;border-radius:12px;background:#121214;border:1px solid #26262a;font-size:15px}
-.stSeg{display:flex;gap:6px}.stSeg button{font:inherit;font-size:12px;padding:6px 9px;border-radius:8px;border:1px solid #3a3a40;background:#1c1c20;color:#bbb}.stSeg button.on{background:#e8e2d4;color:#111;border-color:#e8e2d4}
+#startLbl{white-space:nowrap;margin-right:8px}.stSeg{display:flex;gap:6px}#start .stSeg button{padding:6px 7px;white-space:nowrap}.stSeg button{font:inherit;font-size:12px;padding:6px 9px;border-radius:8px;border:1px solid #3a3a40;background:#1c1c20;color:#bbb}.stSeg button.on{background:#ffd34d;color:#1a1400;border-color:#ffd34d;font-weight:700}.stSeg button.lock{opacity:.5;min-width:64px;cursor:default}
 .opt small{display:block;font-size:11px;color:#8a867f;margin-top:2px}
 .opt input{width:150px;font-size:16px;padding:7px 9px;border-radius:8px;border:1px solid #333;background:#0b0b0c;color:#fff;-webkit-user-select:text;user-select:text}
 .sw{width:50px;height:30px;border-radius:15px;background:#3a3a3e;position:relative;flex:none;transition:background .2s}
@@ -445,13 +445,15 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #result .meta{font-size:11px;color:#8a867f;margin:2px 0 0;text-align:center;line-height:1.45}
 
 
+/* 2026-12-25 本人の指示：撮影を始めるボタン（撮影をはじめる・次の撮影へ・リザルト右上の再撮影）は赤に白い文字 */
+#goBtn{background:#d8362c;color:#fff}#goBtn:active{background:#b92a21}
 #resTop{width:100%;max-width:360px;display:grid;grid-template-columns:minmax(66px,1fr) minmax(0,auto) minmax(66px,1fr);align-items:start;gap:6px}
 #resTop h2.long{font-size:17px;line-height:1.25;padding-top:2px}    
 #resTop h2{text-align:center;margin:0;line-height:34px}
 #resHeadL{text-align:center;min-width:0}
 #resR{display:flex;justify-content:flex-end}
 #retakeBtn{padding:0 16px!important;height:34px}
-#retakeBtn{animation:rtBlink 2.2s ease-in-out infinite}#retakeBtn.busy,#againBtn.busy{animation:none!important;background:#5a5a5e!important;color:#9a9a9e!important;border-color:#5a5a5e!important;pointer-events:none}@keyframes rtBlink{0%,100%{background:#fff}50%{background:#ffd34d}}    
+#retakeBtn{animation:rtBlink 2.2s ease-in-out infinite}#retakeBtn.busy,#againBtn.busy{animation:none!important;background:#5a5a5e!important;color:#9a9a9e!important;border-color:#5a5a5e!important;pointer-events:none}@keyframes rtBlink{0%,100%{background:#d8362c}50%{background:#f2584c}}    
 #permIcons{display:flex;gap:3px;justify-content:flex-start;flex-wrap:wrap}
 #resYen{text-align:left;cursor:pointer;line-height:1.25;min-width:0}
 #resYen .ryL,#resCm .ryL{font-size:11px;color:#8a867f}#resCm{text-align:left;line-height:1.25;flex-basis:100%;margin-top:5px}    
@@ -597,7 +599,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 #gvList .gvRow .gt{color:#ffd34d;font-variant-numeric:tabular-nums;font-size:12px}#gvList .gvRow .gp{display:flex;align-items:center;gap:4px;font-weight:800}#gvList .gvRow .gp .like{font-size:13px}
 #gvList .gvRow .gr{font-weight:800;text-align:center;font-style:italic}
 .colSec{grid-column:1/-1;font-size:12px;font-weight:700;color:#cfcac0;letter-spacing:.1em;margin:8px 2px 0}
-#retakeBtn{flex:none;background:#fff;color:#111;border:none;border-radius:999px;padding:9px 18px;font:700 14px system-ui,-apple-system,"Hiragino Sans",sans-serif;letter-spacing:.06em}
+#retakeBtn{flex:none;background:#d8362c;color:#fff;border:none;border-radius:999px;padding:9px 18px;font:700 14px system-ui,-apple-system,"Hiragino Sans",sans-serif;letter-spacing:.06em}
 #resSum{width:100%;max-width:360px;margin:2px 0 6px;text-align:center}
 #likeRow{display:flex;align-items:baseline;justify-content:center;gap:10px;margin-top:0}
 #resSum #likeHero{justify-content:center;margin:0;gap:10px}
@@ -1609,7 +1611,7 @@ const postMat = new THREE.ShaderMaterial({
     tCeilDepth:{value:rt.depthTexture}, ceilOn:{value:0}, ceilRay:{value:new THREE.Vector4()}, ceilClip:{value:new THREE.Vector4()},
     res: { value: new THREE.Vector2(4, 4) },
     focus: { value: 3 }, dof: { value: 0.3 }, soft: { value: 0 }, time: { value: 0 },
-    taps: { value: 12 }, exposure: { value: 1 }, bright: { value: 1 }, vig: { value: 0 }, redK: { value: 0 }, caEdge: { value: 0.142 }, caMid: { value: 0.018 }, caFlat: { value: 2.7 }, bleed: { value: 4.2 }, pix: { value: pixNow() }, blurK: { value: 0 }, grainK: { value: 0.045 }, sat: { value: 0.82 },   /* 2026-12-21 本人の値：ノイズ 0.15→0.045 */   /* 画質の基本設定 */ tint: { value: new THREE.Vector3(1, 1, 1) }, vhs: { value: 0 }, grain: { value: 1 }, black: { value: 1 }, tear: { value: 0 }, stat: { value: 0 },
+    taps: { value: 12 }, exposure: { value: 1 }, bright: { value: 1 }, vig: { value: 0 }, redK: { value: 0 }, caEdge: { value: 0.142 }, caMid: { value: 0.018 }, caFlat: { value: 2.7 }, bleed: { value: 4.2 }, pix: { value: pixNow() }, blurK: { value: 0 }, grainK: { value: 0.045 }, sat: { value: 0.82 },   /* 2026-12-21 本人の値：ノイズ 0.15→0.045 */   /* 画質の基本設定 */ tint: { value: new THREE.Vector3(1, 1, 1) }, gK: { value: 0 }, gSh: { value: new THREE.Vector3(1, 1, 1) }, gHi: { value: new THREE.Vector3(1, 1, 1) }, gP: { value: new THREE.Vector4(1, 1, 1, 0.7) }, gLift: { value: 0 }, vhs: { value: 0 }, grain: { value: 1 }, black: { value: 1 }, tear: { value: 0 }, stat: { value: 0 },
     near: { value: camera.near }, far: { value: camera.far },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.0,1.0); }`,
@@ -1621,6 +1623,15 @@ const postMat = new THREE.ShaderMaterial({
     uniform vec2 res; uniform vec3 tint; uniform float vig; uniform float redK; uniform float caEdge, caMid, caFlat, bleed, pix, blurK, grainK, sat; uniform float bright; uniform float taps; uniform float focus, dof, soft, time, exposure, vhs, grain, black, near, far, tear, stat;
     float lin(float z){ float n=z*2.0-1.0; return 2.0*near*far/(far+near-n*(far-near)); }
     float hash(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+    /* 2026-12-25 全体の色味（ホラー映画ふう）。最後の1枚の仕上げの中で計算するだけ（絵を読む回数は増えない）。gK=0 なら今まで通り
+       gSh＝暗い所の色 gHi＝明るい所の色 gP＝(色の濃さ, コントラスト, 明るさ, 赤を残す量) gLift＝黒の持ち上げ。血や赤い服・赤い演出は残す */
+    uniform float gK, gLift; uniform vec3 gSh, gHi; uniform vec4 gP;
+    vec3 iro(vec3 c){
+      float L=dot(c,vec3(0.299,0.587,0.114)), red=clamp((c.r-max(c.g,c.b))/(c.r+0.03)*2.0-0.25,0.0,1.0)*gP.w;
+      vec3 g=mix(vec3(L),c,gP.x)*mix(gSh,gHi,smoothstep(0.05,0.75,L));
+      g=0.22*pow(max(g,0.0)/0.22,vec3(gP.y))*gP.z+gLift*gSh*(1.0-L);   // 暗い所をつぶさずにメリハリをつける
+      return mix(c,mix(g,c*gP.z,red),gK*(1.0-0.7*redK));
+    }
     // Remove false color from the paper ceiling, not from gameplay luminance.
     // Read the ceiling plane in the existing camera pass after LUM has sampled.
     vec3 ceilingPaperColor(vec3 c, vec2 uv){
@@ -1699,6 +1710,7 @@ const postMat = new THREE.ShaderMaterial({
       col+=vhs*band*0.10*hash(vUv*res+time);
       vec2 q=vUv-0.5; col*=1.0-dot(q,q)*1.1;
       col=pow(max(col,0.0), vec3(1.0/(2.2*bright)));   // 明るさ設定（中間の暗さだけを持ち上げる。黒は黒のまま）
+      if(gK>0.001) col=clamp(iro(col),0.0,1.0);
       float sn=hash(vUv*res*0.5+floor(time*30.0));
       col=mix(col, vec3(sn)*vec3(0.9,0.95,1.0)*(0.6+0.4*step(0.5,fract(vUv.y*res.y*0.25))), stat);
       col*=1.0-black;
@@ -20486,6 +20498,27 @@ const MICW = {
   },
 };
 setInterval(() => { try { MICW.tick(); } catch (e) { } }, 500);
+/* 2026-12-25 本人の希望：全体の色味をホラー映画ふうに。3つの方向と微調整。試し版で ?iro を付けた時だけ出る（決まるまで、ふだんの見た目は変えない）。画面の部品なので録画には映らないが、色は録画にも入る */
+const IRO = {
+  T: { a: { n: '青緑', sh: [0.70, 1.10, 1.16], hi: [0.90, 1.03, 1.03], v: [100, 0, 74, 112, 97, 80], l: 0.012 }, b: { n: '冷たい青', sh: [0.76, 1.00, 1.36], hi: [0.88, 0.99, 1.14], v: [100, 0, 62, 114, 96, 75], l: 0.014 }, c: { n: 'くすんだ緑', sh: [0.82, 1.10, 0.84], hi: [1.02, 1.06, 0.86], v: [100, 0, 68, 106, 98, 65], l: 0.020 } },
+  N: ['強さ', '青 ↔ 緑', '色の濃さ', 'メリハリ', '明るさ', '赤を残す'], R: [[0, 150], [-100, 100], [0, 130], [80, 150], [60, 130], [0, 100]],
+  k: 'a', v: null,
+  apply(k, v) { const u = postMat.uniforms, t = this.T[k]; if (!t) { u.gK.value = 0; return; } const h = v[1] / 100, m = [1, 1 + 0.12 * h, 1 - 0.16 * h]; u.gK.value = v[0] / 100; u.gSh.value.set(...t.sh.map((x, i) => x * m[i])); u.gHi.value.set(...t.hi.map((x, i) => x * (1 + (m[i] - 1) * 0.5))); u.gP.value.set(v[2] / 100, v[3] / 100, v[4] / 100, v[5] / 100); u.gLift.value = t.l; },
+  text() { return this.k === '0' ? '今のまま' : `${this.k.toUpperCase()} ${this.T[this.k].n}｜` + this.N.map((n, i) => n.replace(/ /g, '') + this.v[this.k][i]).join('・'); },
+  ui() {
+    this.v = {}; for (const k in this.T) this.v[k] = this.T[k].v.slice(); try { const d = JSON.parse(localStorage.getItem('yt_iro') || 'null'); if (d && (d.k === '0' || this.T[d.k])) { this.k = d.k; for (const k in this.T) if (d.v && d.v[k] && d.v[k].length === 6) this.v[k] = d.v[k]; } } catch (e) { }
+    const el = document.createElement('div'); el.id = 'iroUI'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointermove', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation());
+    el.innerHTML = `<button class="irO">色味</button><div class="irB"><div class="irT"><button data-k="0">今のまま</button>${Object.entries(this.T).map(([k, t]) => `<button data-k="${k}">${k.toUpperCase()}<br>${t.n}</button>`).join('')}</div><div class="irS">${this.N.map((n, i) => `<label><span>${n}</span><input type="range" min="${this.R[i][0]}" max="${this.R[i][1]}" data-i="${i}"><b></b></label>`).join('')}</div><div class="irF"><button data-a="cmp">押している間<br>今の色</button><button data-a="rst">初めの値に<br>もどす</button><button data-a="cp">値をコピー</button><button data-a="cl">たたむ</button></div></div>`;
+    const css = document.createElement('style'); css.textContent = `#iroUI{position:fixed;left:8px;right:8px;top:calc(var(--sat) + 26px);z-index:9998;font:600 12px/1.3 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#e9e4da;pointer-events:none}#iroUI button{font:inherit;color:inherit;background:rgba(30,32,34,.92);border:1px solid #55585a;border-radius:9px;min-height:40px;padding:4px 6px;pointer-events:auto;touch-action:manipulation}#iroUI .irO{display:none;border-radius:20px;padding:4px 14px;min-height:36px;background:rgba(0,0,0,.6)}#iroUI.cl .irO{display:block}#iroUI.cl .irB{display:none}#iroUI .irB{background:rgba(8,10,11,.80);border-radius:13px;padding:9px;pointer-events:auto;max-width:400px;margin:0 auto}#iroUI .irT,#iroUI .irF{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#iroUI .irT button.on{background:#ffd34d;border-color:#ffd34d;color:#1a1400}#iroUI .irS{margin:7px 0}#iroUI .irS label{display:grid;grid-template-columns:62px 1fr 34px;align-items:center;gap:8px;height:29px}#iroUI .irS b{text-align:right;font-variant-numeric:tabular-nums}#iroUI input{width:100%;height:28px;margin:0;accent-color:#ffd34d;touch-action:none}#iroUI.off .irS{opacity:.35;pointer-events:none}`; document.head.appendChild(css);
+    const sync = () => { el.classList.toggle('off', this.k === '0'); el.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', b.dataset.k === this.k)); const v = this.v[this.k] || this.v.a; el.querySelectorAll('input').forEach(q => { q.value = v[+q.dataset.i]; q.nextElementSibling.textContent = v[+q.dataset.i]; }); this.apply(this.k, v); try { localStorage.setItem('yt_iro', JSON.stringify({ k: this.k, v: this.v })); } catch (e) { } };
+    el.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { this.k = b.dataset.k; sync(); }); el.querySelectorAll('input').forEach(q => q.oninput = () => { if (this.k !== '0') { this.v[this.k][+q.dataset.i] = +q.value; sync(); } });
+    const A = a => el.querySelector(`[data-a=${a}]`), c = A('cmp'); c.addEventListener('pointerdown', () => this.apply('0')); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) c.addEventListener(ev, () => this.apply(this.k, this.v[this.k])); c.addEventListener('contextmenu', e => e.preventDefault());
+    A('rst').onclick = () => { if (this.k !== '0') { this.v[this.k] = this.T[this.k].v.slice(); sync(); } }; A('cl').onclick = () => el.classList.add('cl'); el.querySelector('.irO').onclick = () => el.classList.remove('cl');
+    A('cp').onclick = async () => { const t = this.text(); try { await navigator.clipboard.writeText(t); toast('コピーしました\n' + t, 3500); } catch (e) { toast(t, 6000); } };
+    sync();
+  },
+};
+if (BETA && /[?&]iro\b/.test(location.search)) IRO.ui();
 /* 試し版の確認用 ?snd：マイク・ゲームの音・録画の部品の状態を画面に出す（画面の部品なので録画には映らない） */
 if (BETA && /[?&]snd\b/.test(location.search)) {
   const el = document.createElement('div'); el.id = 'sndDbg'; el.style.cssText = 'position:fixed;left:4px;top:calc(env(safe-area-inset-top,0px) + 150px);z-index:9999;max-width:76vw;background:rgba(0,0,0,.72);color:#dfe;font:11px/1.45 ui-monospace,monospace;padding:5px 7px;border-radius:4px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(el);
@@ -21171,8 +21204,11 @@ const NOTICE = {
 /* 2026-11-15 スタート地点（バリケード②を壊すまでは出さない）。選んだ方を次の周の初期値に */
 function startRowInit() { const row = $('#startRow'); let ok = false, cur = 'front'; try { ok = localStorage.getItem('yt_bar2_open') === '1' || localStorage.getItem('yt_wing_open') === '1'; cur = localStorage.getItem('yt_start') || 'front'; } catch (e) { }
   if ((TEST || BETA) && /[?&](bar2open|wingopen)\b/.test(location.search)) ok = true;
-  if (ok) { row.style.display = ''; $('#startLbl').textContent = TR('スタート地点'); const bs = row.querySelectorAll('button'); const set = v => { cur = v; bs.forEach(b => b.classList.toggle('on', b.dataset.st === v)); try { localStorage.setItem('yt_start', v); } catch (e) { } };
-    bs.forEach(b => { b.textContent = TR(b.textContent); b.onclick = e => { e.stopPropagation(); set(b.dataset.st); }; }); set(cur === 'exit' ? 'exit' : 'front'); } }
+  /* 2026-12-25 本人の指示：まだ壊していない時、ホーム（次の撮影へ の画面）では「玄関から」を選んだ状態にして、2階の非常口は「？」で選べないようにする（前は選んだ印のない2つが並び、選べるように見えていた）。最初のタイトルでは、これまで通り壊すまで出さない */
+  row.style.display = ok ? '' : 'none'; $('#startLbl').textContent = TR('スタート地点'); const bs = row.querySelectorAll('button'), NM = { front: '玄関から', exit: '2階の非常口から' };
+  const set = v => { cur = v; bs.forEach(b => b.classList.toggle('on', b.dataset.st === v)); if (ok) try { localStorage.setItem('yt_start', v); } catch (e) { } };
+  bs.forEach(b => { const lk = !ok && b.dataset.st === 'exit'; b.textContent = lk ? '？' : TR(NM[b.dataset.st]); b.disabled = lk; b.classList.toggle('lock', lk); if (lk) b.setAttribute('aria-label', LANG === 'en' ? 'Not available yet' : 'まだ選べません'); else b.removeAttribute('aria-label'); b.onclick = e => { e.stopPropagation(); if (!lk) set(b.dataset.st); }; });
+  set(ok && cur === 'exit' ? 'exit' : 'front'); }
 startRowInit();
 /* 2026-11-20 撮れ高テストのFB：バリケード②を初めて壊したら、タイトル画面にもどった時に「新しい出入り口」を知らせる（非常口の扉は前から少し開いたまま。入口として使えるのは壊したあとだけ） */
 setInterval(() => { if (world.state !== 'title') return; let f = null; try { f = localStorage.getItem('yt_exit_news'); } catch (e) { } if (f !== '1') return; try { localStorage.removeItem('yt_exit_news'); } catch (e) { }
@@ -21829,7 +21865,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.146';
+const VERSION = '1.0.147';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23541,7 +23577,6 @@ const HUB = {
       + `<div class="hbExp"><div class="hbExpL"><span>${en ? 'EXP' : '経験値'}</span><span>${nx ? nb(en ? 'Next rank: ' : '次のランクまで') + nb(en ? (nx[2] - tot).toLocaleString() + ' likes' : 'あと' + (nx[2] - tot).toLocaleString() + 'いいね') : nb(en ? 'Top rank reached' : '最高ランクに到達')}</span></div><div class="hbBar"><i style="width:${(bar * 100).toFixed(1)}%"></i></div></div>`;
     h.querySelector('.hbPen').onclick = e => { e.stopPropagation(); const on = !st.classList.contains('hbEdit'); st.classList.toggle('hbEdit', on); if (on) setTimeout(() => { try { $('#chName').focus(); } catch (er) { } }, 50); this.render(); };
     let tip = $('#hubTip'); if (!tip) { tip = document.createElement('div'); tip.id = 'hubTip'; st.insertBefore(tip, $('#shopRow') || $('#colBtn')); } tip.textContent = en ? 'Get ready, then take on your next shoot.' : '準備を整えて、次の撮影に挑みましょう。';
-    const bb = $('#bagBtn'); if (bb) bb.dataset.l = en ? 'Items' : 'もちもの';
     const g = $('#goBtn'); if (g) g.textContent = en ? 'Next shoot' : '次の撮影へ';
   },
 };
@@ -23560,9 +23595,8 @@ const HUB = {
 #hubHead .hbBar{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#hubHead .hbBar i{display:block;height:100%;background:linear-gradient(90deg,#ffb347,#ffd34d)}
 #start.hub #yenLine{font-size:14px;margin-top:10px}#start.hub #yenLine b{font-size:17px}
 #hubTip{display:none}#start.hub #hubTip{display:block;margin:22px auto 10px;font-size:13px;color:#d8d2c6;text-align:center}
-#start.hub #shopRow{display:grid!important;grid-template-columns:1fr 1fr 1fr;gap:10px;width:min(92%,380px);margin:0 auto}
-#start.hub #shopRow>button{width:auto!important;height:58px!important;margin:0!important;padding:0 6px!important;border-radius:14px!important;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
-#start.hub #bagBtn::after{content:attr(data-l);font-size:12px;font-weight:700;color:inherit}
+/* 2026-12-25 本人の指示：心霊アーカイブ・ショップ・持ち物は、最初のタイトルと同じ見た目（ここでは形を変えない） */
+#start.hub #shopRow{margin:0 auto}
 #start.hub .opts>*{display:none!important}#start.hub .opts>#startRow{display:flex!important}
 #start.hub.hbEdit .hbPen{background:#ffd34d!important;border:none!important;color:#1a1400!important;font-weight:800!important;opacity:1!important}
 #start.hub.hbEdit .opts>.opt:first-child,#start.hub.hbEdit .opts>#yomiRow{display:flex!important}#start.hub.hbEdit .opts>#nameNg:not([style*="display: none"]):not([style*="display:none"]){display:block!important}
