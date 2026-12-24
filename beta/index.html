@@ -5775,13 +5775,14 @@ function makeHuman(kind = 'woman') {
 function setOpacity(H, a) {
   H.opacity = a;
   H.root.visible = a > 0.01 && (!H.glb || H.ready);
-  for (const m of H.mats) { const tr = a < 0.995; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = a; m.depthWrite = a > 0.6; }
+  for (const m of H.mats) { if (m.userData.jkFade) { m.opacity = a; continue; } const tr = a < 0.995; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = a; m.depthWrite = a > 0.6; }
   depthPre(H, a < 0.995 && a > 0.01);
 }
 /* 2026-11-18 80番：薄くなっている間は、先に形の奥行きだけを描いてから、色を半透明で描く。
    いちばん手前の面（髪・服）だけが薄くなり、内側の頭の肌などが透けて見えない（髪が先に消えて「ハゲ」に見えない）。
    奥行きの板は、ふつうの物を全部描いた後（renderOrder 900）に描くので、後ろの壁などは消えない */
 function depthPre(H, on) {
+  if (H.jk) return JK.pre(H, on);
   if (!H.meshes || !H.meshes.length || (H.glb && !H.ready)) return;
   if (!H.pre) { if (!on) return; H.pre = [];
     for (const o of H.meshes) { if (!o.parent || o.userData.pre) continue; const src = [].concat(o.material)[0], dm = new THREE.MeshBasicMaterial({ colorWrite: false, side: src && src.side || THREE.FrontSide });
@@ -5910,7 +5911,7 @@ wrapReflector(mirror); wrapReflector(doorGlass);
 /* 2026-11-20 撮れ高テストのFB：顔だけを真っ赤にする（plain＝目や口などの顔のパーツもなくす）。もどす時は off */
 function setRedFace(H, on, plain) {
   for (const o of (H && H.meshes) || []) { if (o.userData.srcMat !== 'Face') continue; const U = o.userData;
-    if (on) { const k = plain ? 'redP' : 'redF'; if (!U[k]) { const m = (U.redPrev || o.material).clone(); m.color = new THREE.Color(plain ? 0xd40000 : 0xff1a1a); m.emissive = new THREE.Color(plain ? 0x5a0000 : 0x420000); if (plain) m.map = null; m.needsUpdate = true; U[k] = m; } if (!U.redPrev) U.redPrev = o.material; o.material = U[k]; }
+    if (on) { const k = plain ? 'redP' : 'redF'; if (!U[k]) { const m = (U.redPrev || o.material).clone(); m.color = new THREE.Color(plain ? 0xd40000 : 0xff1a1a); m.emissive = new THREE.Color(plain ? 0x5a0000 : 0x420000); if (plain) m.map = m.emissiveMap = null; m.needsUpdate = true; U[k] = m; } if (!U.redPrev) U.redPrev = o.material; o.material = U[k]; }
     else if (U.redPrev) { o.material = U.redPrev; U.redPrev = null; } }
 }
 function makeGlbHuman(kind) {
@@ -6776,11 +6777,69 @@ function glbPlay(H, name, fade = 0.2) {
   const a = H.act[name]; if (!a) return; const prev = H.act[H.cur];
   a.reset(); a.setEffectiveWeight(1); a.play(); if (prev && prev !== a) a.crossFadeFrom(prev, fade, false); H.cur = name;
 }
+/* =========================================================
+   2026-12-24 本人の依頼：女子高生の霊を新しいモデルに（出る場面・流れ・音・撮れ高は今までと同じ。姿と体の動きだけ替える）
+   ・今までのモデルは消さず、試し版では ?oldjk で見比べられる。素材は assets/<指紋>.txt
+   ・モデルは1回だけ読み、全員で形と絵を使い回す。前のモデル用の手直し（髪・制服・顔）は通さない
+   ・顔は「絵」と「形」をいつも一緒に切り替える：'mouth'＝叫び、それ以外（'inv'・'blood'）＝にんまり
+   ・下半身は足先へ向かって透ける。先に奥行きだけ描いて、奥の面が重なって見えないようにする
+   ========================================================= */
+const JK_NEW = !(BETA || TEST || DEV) || !/[?&]oldjk\b/.test(location.search), JK_ASSET = 'edc62ebcf7ce'; if (JK_NEW) __AF(JK_ASSET).catch(() => { });
+const JK = {
+  p: null,
+  load() { return this.p || (this.p = (async () => {
+    const bin = atob(await __AF(JK_ASSET)), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); __AM.delete(JK_ASSET); __AP.delete(JK_ASSET);
+    const g = await new Promise((a, b) => new GLTFLoader().parse(u8.buffer, '', a, b)), P = g.parser, J = P.json, tex = {}, geo = {};
+    for (const m of J.materials) { const im = J.images[J.textures[m.pbrMetallicRoughness.baseColorTexture.index].source], url = bufToDataUrl(await P.getDependency('bufferView', im.bufferView), im.mimeType);
+      const img = await new Promise((ok, ng) => { const e = new Image(); e.onload = () => ok(e); e.onerror = ng; e.src = url; }), t = new THREE.Texture(img);
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; tex[m.name] = t; }
+    for (let i = 0; i < J.meshes.length; i++) if (/^Peek/.test(J.meshes[i].name)) geo[J.meshes[i].name] = (await P.getDependency('mesh', i)).geometry;   /* 保健室でのぞく子の軽い形 */
+    return { scene: g.scene, anims: g.animations, tex, geo };
+  })()); },
+  FADE: 'float ga = smoothstep(.02, 1.02, vGy);',
+  shade(m, key, x) { m.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGy;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGy = position.y * 1.75;');
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vGy;').replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\n' + this.FADE + x); }; m.customProgramCacheKey = () => key; return m; },
+  twin(o, mat) { const d = new THREE.SkinnedMesh(o.geometry, mat); d.bind(o.skeleton, o.bindMatrix); d.bindMode = o.bindMode; d.morphTargetInfluences = o.morphTargetInfluences; d.morphTargetDictionary = o.morphTargetDictionary;
+    d.position.copy(o.position); d.quaternion.copy(o.quaternion); d.scale.copy(o.scale); d.renderOrder = 900; d.frustumCulled = false; d.castShadow = d.receiveShadow = false; d.layers.mask = o.layers.mask; d.userData.pre = 1; d.visible = false; o.parent.add(d); return d; },
+  /* 奥行きだけを先に描く板：体はいつも（足先が透けるため）、顔は薄くなっている間だけ */
+  pre(H, on) { if (!H.preB) return; H.preB.visible = H.opacity > 0.01; H.preF.visible = !!on; },
+  /* lite：'Peek_Side'／'Peek_Hang'＝保健室でのぞく子の軽い形（部屋の中から見る時だけ使う） */
+  async setup(H, lite) {
+    const D = await this.load(), sc = D.scene.clone(true), by = {}; sc.traverse(o => { by[o.name] = by[o.name] || o; });
+    sc.traverse(o => { if (o.isSkinnedMesh) o.bind(new THREE.Skeleton(o.skeleton.bones.map(b => by[b.name]), o.skeleton.boneInverses), o.bindMatrix); });
+    H.jk = true; H.body.add(sc); let bd, fc; const mk = (n, o) => { const m = new THREE.MeshLambertMaterial({ map: D.tex[n], emissiveMap: D.tex[n], emissive: lite && n !== 'Uniform' ? 0x3c3a36 : 0x16120f, side: THREE.DoubleSide, ...o }); H.mats.push(m); return m; };
+    sc.traverse(o => { if (o.name) H.bones[o.name] = H.bones[o.name] || o; if (!o.isMesh) return; const F = /Face/.test(o.name); o.userData.srcMat = F ? 'Face' : 'Uniform'; o.frustumCulled = false; o.castShadow = true; H.meshes.push(o); if (F) fc = o; else bd = o; });
+    if (lite) { bd.geometry = D.geo[lite]; fc.geometry = D.geo.Peek_Face; }
+    bd.material = mk('Uniform', { alphaTest: 0.5, color: 0xd8d8d8 }); bd.morphTargetInfluences[0] = lite === 'Peek_Hang' ? 1 : 0;   /* 逆さの時だけ、髪が下へ垂れて額が出る */
+    const FM = { n: mk('Face'), grin: mk('Face_Grin'), scream: mk('Face_HollowEyes') }; fc.material = FM.n;
+    H.setHollow = (on, kind) => { H.hollowOn = !!on; const k = !on ? 'n' : (kind || H.hollowKind) === 'mouth' ? 'scream' : 'grin'; H.faceK = k; if (fc.userData.redPrev) fc.userData.redPrev = FM[k]; else fc.material = FM[k]; fc.morphTargetInfluences[0] = k === 'scream' ? 1 : 0; fc.morphTargetInfluences[1] = k === 'grin' ? 1 : 0; };
+    if (!lite) {
+      const m = bd.material; m.transparent = true; m.depthWrite = false; m.userData.jkFade = 1; this.shade(m, 'jkf', 'if (ga < .01) discard; diffuseColor.a = opacity * ga;');
+      const T = { map: D.tex.Uniform, alphaTest: 0.5, side: THREE.DoubleSide };
+      bd.customDepthMaterial = this.shade(new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, ...T }), 'jks', 'if (fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5) > ga * ga * ga * ga) discard;');
+      H.preB = this.twin(bd, this.shade(new THREE.MeshBasicMaterial({ colorWrite: false, ...T }), 'jkd', 'if (ga < .01) discard;')); H.preF = this.twin(fc, new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }));
+    }
+    H.root.updateMatrixWorld(true); const hb = H.bones.Head, wp = H.skull.getWorldPosition(V()); hb.worldToLocal(wp); hb.add(H.skull); H.skull.position.copy(wp); H.headRest = hb.quaternion.clone();
+    H.mixer = new THREE.AnimationMixer(sc); for (const c of D.anims) { const a = H.mixer.clipAction(c); H.act[c.name] = a; if (/^(LookBack|Head_Tilt)$/.test(c.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; } }
+    H.raw = []; sc.traverse(o => { if (o.isBone) H.raw.push([o, o.quaternion.clone(), o.position.clone()]); });
+    this.play(H, 'Stand', 0); H.setHollow(false); H.ready = true; setOpacity(H, H.opacity); if (!lite) for (const m of H.meshes) focusables.push(m); return true;
+  },
+  play(H, n, fade) { const pv = H.act[H.cur]; if (pv && !(fade > 0)) pv.stop(); glbPlay(H, n, fade); if (pv && !(fade > 0)) H.act[n].stopFading().stopWarping().setEffectiveWeight(1); },
+  /* 骨は、動きの出力だけを覚えておき、首の向きなどの上乗せを毎回かけ直す（傾きが積み重ならないように） */
+  tick(H, dt) { for (const [b, q, p] of H.raw) { b.quaternion.copy(q); b.position.copy(p); } H.mixer.update(dt); for (const r of H.raw) { r[1].copy(r[0].quaternion); r[2].copy(r[0].position); } },
+  /* 今までの場面の動きを、新しい動きに読み替える。c.clip：'Scare_Glide'（腕を垂らして滑る）・'Reach_Glide'（両手を前へ） */
+  anim(H, dt) {
+    const c = H.c, want = c.clip && H.act[c.clip] ? c.clip : c.pose === 'lookback' ? 'LookBack' : 'Stand';
+    if (H.cur !== want) this.play(H, want, c.snap ? 0 : want === 'LookBack' ? 0.08 : 0.3); this.tick(H, dt);
+  },
+};
+/* 霊の子を1人用意する（新しいモデルが読めなかった時は、今までのモデルで出す） */
+const setupGhost = async (H, lite) => { if (JK_NEW) try { return await JK.setup(H, lite); } catch (e) { console.warn('女子高生の霊の新しいモデルを読めませんでした', e); H.jk = false; H.mats.length = H.meshes.length = 0; H.act = {}; H.bones = {}; H.cur = ''; H.body.clear(); H.body.add(H.skull); H.skull.position.set(0, 1.55, 0.07); H.setHollow = (on, kind) => { H.hollowOn = !!on; for (const f of H.faces) f.mesh.material = on ? (f[kind || H.hollowKind] || f.hollow) : f.normal; }; } return setupGlbHuman(H, GHOST_B64); };
 function animGlb(H, dt) {
   const c = H.c; H.t += dt; c.poseT += dt;
   if (!H.ready) return;
-  const hb = H.bones.Head; if (hb && H.headRest) hb.quaternion.copy(H.headRest);
-  if (H.kind === 'player') {
+  const hb = H.bones.Head; if (hb && H.headRest && !H.jk) hb.quaternion.copy(H.headRest);
+  if (H.jk) JK.anim(H, dt); else if (H.kind === 'player') {
     c.walk = lerp(c.walk, c.speed > 0.05 ? 1 : 0, 1 - Math.exp(-6 * dt));
     if (H.act.FilmIdle) H.act.FilmIdle.setEffectiveWeight(1 - c.walk);
     if (H.act.FilmWalk) { H.act.FilmWalk.setEffectiveWeight(c.walk); H.act.FilmWalk.timeScale = clamp(c.speed / 1.3, 0.6, 1.4); }
@@ -6788,7 +6847,7 @@ function animGlb(H, dt) {
     const want = c.pose === 'lookback' ? 'LookBack' : 'Stand';
     if (H.cur !== want) glbPlay(H, want, want === 'LookBack' ? 0.08 : 0.3);
   }
-  H.mixer.update(dt);
+  if (!H.jk) H.mixer.update(dt);
   const k = clamp(c.poseT / 0.5, 0, 1); let tx = c.lean || 0, tz = 0, ty = 0;
   if (c.pose === 'peek') { tz = (c.peekRoll ?? -0.6) * k; tx = 0.35 * k; }
   else if (c.pose === 'kneel') { tx = 0.75 * k + Math.sin(H.t * 7) * 0.03; ty = -0.16 * k; }
@@ -6796,7 +6855,7 @@ function animGlb(H, dt) {
   else if (c.pose === 'tuck') { if (c.poseT > 2.0) { c.pose = c.after || 'stand'; c.poseT = 0; } }
   H.tilt.rotation.set(tx, 0, tz); H.tilt.position.y = 0.86 + ty;
   /* 2026-11-20 霊のモデルには歩く動きがないので、脚と腕を振って歩かせる（c.gait＝0〜1、c.gaitHz＝1秒あたりの歩数×π） */
-  if (H.kind !== 'player') { const B = H.bones, L = [B.LegL, B.LegR, B.UpperL, B.UpperR];
+  if (H.kind !== 'player' && !H.jk) { const B = H.bones, L = [B.LegL, B.LegR, B.UpperL, B.UpperR];
     if ((c.gait || 0) > 0.001 && L.every(Boolean)) { if (!H.gaitBase) H.gaitBase = L.map(b => b.quaternion.clone()); c.phase = (c.phase || 0) + dt * (c.gaitHz || 5.5); const sw = Math.sin(c.phase) * 0.4 * c.gait;
       L.forEach((b, i) => b.quaternion.copy(H.gaitBase[i])); B.LegL.rotateX(sw); B.LegR.rotateX(-sw); B.UpperL.rotateX(-sw * 0.55); B.UpperR.rotateX(sw * 0.55); H.tilt.position.y += Math.abs(Math.cos(c.phase)) * 0.018 * c.gait; H.gaitOn = true; }
     else if (H.gaitOn && H.gaitBase) { L.forEach((b, i) => b && b.quaternion.copy(H.gaitBase[i])); H.gaitOn = false; } }
@@ -9035,14 +9094,14 @@ function distTo(x, z) { return Math.hypot(player.x - x, player.z - z); }
 function setGlow(H, v) { for (const m of H.mats) if (m !== H.faceMat) m.emissive.setScalar(v); }
 function borrowWoman() { scareZoom1();
   setGlow(woman, 0);
-  const c = woman.c; Object.assign(c, { speed: 0, gait: 0, pose: 'stand', poseT: 0, snap: false, headYaw: 0, headPitch: 0, headRoll: 0, lean: 0, fingerCurl: undefined });
+  const c = woman.c; Object.assign(c, { speed: 0, gait: 0, clip: '', pose: 'stand', poseT: 0, snap: false, headYaw: 0, headPitch: 0, headRoll: 0, lean: 0, fingerCurl: undefined });
   woman.hy = woman.hp = woman.hr = 0; woman.root.position.set(0, 0, 0); woman.root.rotation.set(0, 0, 0);
   woman.faceMat.map = TX.face; woman.faceMat.needsUpdate = true; woman.hairCards.forEach(m => m.visible = true);
   setOpacity(woman, 1); return woman;
 }
 function releaseWoman() {
   setOpacity(woman, 0);
-  Object.assign(woman.c, { speed: 0, pose: 'stand', poseT: 0, snap: false, headYaw: 0, headPitch: 0, headRoll: 0, lean: 0 });
+  Object.assign(woman.c, { speed: 0, clip: '', pose: 'stand', poseT: 0, snap: false, headYaw: 0, headPitch: 0, headRoll: 0, lean: 0 });
   woman.faceMat.map = TX.face; woman.faceMat.needsUpdate = true;
 }
 
@@ -10037,7 +10096,7 @@ defEvent('zoomNear', {
         break;
       case 'beat':
         if (accum('nearer', seen(hp, { maxD: 16 }), dt, 0.3)) award('semari', 'ズームで迫り来る女子高生の霊', 100);
-        if (this.t > 1.25) { this.st = 'rush'; this.t = 0; world.vhs = Math.max(world.vhs, 0.35); SND.glitch(0.2); SND.scrape(V(woman.root.position.x, 0.1, woman.root.position.z), 0.7, 0.9); woman.faceMat.map = TX.faceGhost; woman.faceMat.needsUpdate = true; }
+        if (this.t > 1.25) { this.st = 'rush'; this.t = 0; world.vhs = Math.max(world.vhs, 0.35); SND.glitch(0.2); c.clip = 'Reach_Glide'; SND.scrape(V(woman.root.position.x, 0.1, woman.root.position.z), 0.7, 0.9); woman.faceMat.map = TX.faceGhost; woman.faceMat.needsUpdate = true; }
         break;
       case 'rush': {
         // 一気に詰める：数コマごとに瞬間移動で近づき、そのたびに「キャー」が近く大きくなる。最後は顔がレンズいっぱいに
@@ -13135,7 +13194,7 @@ F2.updMusic = function (dt) {
   // 10. 窓の外を水平に滑る女子高生（足場のない高さ）
   const mw = V(-9.5, Y2 + 1.5, -21.5);
   if (S.float === 'wait' && !world.fog && this.plan.float && playerZone() === 'MUS' && STAY.ok('float', 6, 16) && S.piano !== 'silent' && S.piano !== 'slam' && f2free() && !woman.root.visible && woman.ready && f2vis(mw, 9, glassPanes, 0.8) && camera.position.x > -7.5) {
-    S.float = 'run'; S.flt = 0; F2.busy = true; borrowWoman(); woman.setHollow(false); woman.c.pose = 'stand';
+    S.float = 'run'; S.flt = 0; F2.busy = true; borrowWoman(); woman.setHollow(false); woman.c.pose = 'stand'; woman.c.clip = 'Scare_Glide';
     S.fdir = chance(0.5) ? 1 : -1; woman.root.rotation.set(0, Math.PI / 2, 0); woman.root.position.set(-10.05, Y2 + 0.15, -21.5 - S.fdir * 3.2); setOpacity(woman, 1); setGlow(woman, 0); womanShade(true);   // 光らせず、外の夜より暗い影に
   } else if (S.float === 'run') {
     S.flt += dt; f2hold(5); woman.root.position.z += S.fdir * dt * 1.1; floatHaloSet(Math.min(1, S.flt / 0.6), woman.root.position.z, Y2);
@@ -15960,18 +16019,28 @@ PACALL.plan = function () {   // 1周に1回：25%の確率で、この周回の
    ・背中を一度もカメラに入れずに近づいた時は、何も起きない
    ========================================================= */
 /* 2026-11-14 保健室の入口から覗く顔：上側（逆さまにぶら下がる3人）と左側（2人）にも。体は壁の外側に置き、部屋の側へはみ出す部分は切り落とす */
+const _jq = new THREE.Quaternion(), _je = new THREE.Euler();
 const NURSE_X = {
   list: [], loading: false,
   SPOTS: [ // [頭の位置, 上からか]
     [V(-1.52, 1.86, -13.28), 'top'], [V(-1.52, 1.84, -13.58), 'top'], [V(-1.52, 1.87, -13.88), 'top'],
     [V(-1.52, 1.6, -14.06), 'left'], [V(-1.52, 1.22, -14.06), 'left'],
   ],
+  /* 2026-12-24 新しいモデル：6人とも廊下側に立たせ、壁にめり込ませない（[顔の位置, 逆さか, 体の傾き, 首の傾き, 動きのずれ]。受け渡しの spots.json） */
+  JKS: [[-1.2, 1.9, -13.12, 1, 0, 0.18, 0], [-1.17, 1.84, -13.5, 1, 0, -0.12, 0.8], [-1.21, 1.89, -13.9, 1, 0, 0.22, 1.6], [-1.2, 1.55, -14.14, 0, -0.55, -0.55, 0.3], [-1.0, 1.12, -14.14, 0, -0.6, -0.42, 1.1], [-1.2, 1.5, -12.86, 0, 0.55, 0.55, 1.9]],
+  jkPose(H, i, dt) { const s = this.JKS[i], hb = H.bones.Head, t = Math.min(1, this.jt / 0.8); JK.tick(H, dt); hb.quaternion.premultiply(_jq.setFromEuler(_je.set(0, 0, s[5] + 0.25 * t * (i % 2 ? 1 : -1)))); },
+  jkPlace() { this.jt = 0; this.list.forEach((H, i) => { if (!H.ready || !H.jk) return; const s = this.JKS[i]; H.root.position.set(0, 0, 0); H.root.rotation.set(0, -Math.PI / 2, s[3] ? Math.PI : 0); H.tilt.rotation.set(0, 0, s[4]);
+      JK.play(H, s[3] ? 'Hang_Idle' : 'Peek_Idle', 0); H.act[H.cur].time = s[6]; this.jkPose(H, i, 0); H.root.updateMatrixWorld(true); const h = headWorld(H, V()); H.root.position.set(s[0] - h.x, s[1] - h.y, s[2] - h.z); H.setHollow(true, 'blood'); setOpacity(H, 1); H.root.updateMatrixWorld(true); }); },
+  /* 6人のうち、カメラに入って見えている顔 */
+  jkSeen() { return this.list.some(H => { if (!H.ready || !H.root.visible) return false; const hp = headWorld(H, V()), n = ndc(hp); return n.z < 1 && Math.abs(n.x) < 0.75 && Math.abs(n.y) < 0.75 && clearLine(hp); }); },
   clip: [new THREE.Plane(V(1, 0, 0), 1.62), new THREE.Plane(V(0, -1, 0), 2.68)],   // x ≥ -1.62（部屋の側へはみ出さない）、y ≤ 2.68（天井より上は描かない）
   load() {   // 呼ばれた後に、裏で5人ぶん読み込んでおく
-    if (this.loading) return; this.loading = true; renderer.localClippingEnabled = true;
-    for (let i = 0; i < this.SPOTS.length; i++) { const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.list.push(H); setupGlbHuman(H, GHOST_B64).then(() => { setOpacity(H, 0); }); }
+    if (this.loading) return; this.loading = true;
+    if (woman.jk) { for (const s of this.JKS) { const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.list.push(H); JK.setup(H, s[3] ? 'Peek_Hang' : 'Peek_Side').then(() => setOpacity(H, 0), e => console.warn('保健室の子', e)); } return; }
+    renderer.localClippingEnabled = true;
+    for (let i = 0; i < this.SPOTS.length; i++) { const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.list.push(H); setupGhost(H).then(() => { setOpacity(H, 0); }); }
   },
-  setClip(H, on) { for (const m of H.mats) { m.clippingPlanes = on ? this.clip : null; m.needsUpdate = true; } },
+  setClip(H, on) { if (H.jk) return; for (const m of H.mats) { m.clippingPlanes = on ? this.clip : null; m.needsUpdate = true; } },
   place() {
     this.list.forEach((H, i) => {
       if (!H.ready) return; const [hp, kind] = this.SPOTS[i]; const c = H.c;
@@ -15983,7 +16052,7 @@ const NURSE_X = {
       const h = headWorld(H, V()); H.root.position.add(hp.clone().sub(h)); setOpacity(H, 1);
     });
   },
-  update(dt) { for (const H of this.list) if (H.ready && H.root.visible) animHuman(H, dt); },
+  update(dt, stare) { if (stare) this.jt += dt; this.list.forEach((H, i) => { if (H.ready && H.root.visible) H.jk ? this.jkPose(H, i, dt) : animHuman(H, dt); }); },
   flick(on) { for (const H of this.list) if (H.ready) setOpacity(H, on ? 1 : 0); },
   hide() { for (const H of this.list) if (H.ready) { setOpacity(H, 0); this.setClip(H, false); H.setHollow(false); } },
 };
@@ -15998,6 +16067,7 @@ defEvent('nurse', {
     woman.root.position.set(-7.1, 0, -13.5); woman.root.rotation.y = -Math.PI / 2; setOpacity(woman, 1);   // 奥（西）を向いて、背中をこちらに
   },
   placePeek() {   // 入口の枠（廊下側）から、高い位置に真横の顔
+    if (woman.jk) { setOpacity(woman, 0); NURSE_X.jkPlace(); return; }   /* 新しいモデル：6人とも専用の軽い形で出す */
     borrowWoman(); const c = woman.c; c.pose = 'peek'; c.poseT = 3; c.snap = true; c.peekRoll = 0.75; c.headRoll = 1.45; c.headYaw = -0.2;   // 体は入口の北側の壁の陰、頭だけ真横に倒して入口へ
     woman.setHollow(true, 'blood');   // 2026-11-13 逆さで血を流す顔
     const hp = V(-1.52, 1.86, -12.95);   // 2026-11-14 頭は壁の厚みの中ほど。体はもっと廊下側（後ろ）へ置き、部屋の側へはみ出す部分は切り落とす
@@ -16020,7 +16090,7 @@ defEvent('nurse', {
       if (this.t > 0.35) { if (!this.seenBack) return true; this.placePeek(); this.st = 'door'; this.t = 0; }   // 背中を映していなければ何も起きない
     } else if (this.st === 'door') {
       const hp = headWorld(woman, V()), n = ndc(hp);
-      if (n.z < 1 && Math.abs(n.x) < 0.75 && Math.abs(n.y) < 0.75 && clearLine(hp)) {   // カメラに入った瞬間
+      if (woman.jk ? NURSE_X.jkSeen() : n.z < 1 && Math.abs(n.x) < 0.75 && Math.abs(n.y) < 0.75 && clearLine(hp)) {   // カメラに入った瞬間
         jumpSting('jump_a', 0.9, 2.6) || SND.hit(); world.vhs = Math.max(world.vhs, 0.5);
         if (rec.active) award('nursePeek', '保健室の入口から真横に覗く顔', 80);
         this.st = 'stare'; this.t = 0;   // 2026-11-13 すぐ消さずに、しばらく覗いたまま
@@ -16031,10 +16101,10 @@ defEvent('nurse', {
       if (this.t > 0.8) { this.st = 'hit'; this.t = 0; noiseHit(0.9); }
     } else if (this.st === 'hit') {
       const U = postMat.uniforms; U.tear.value = rnd(0.35, 0.7); U.stat.value = Math.random() < 0.6 ? 0.7 : 0.2; world.vhs = 0.9;
-      const on = Math.random() < 0.35 && this.t < 0.18; setOpacity(woman, on ? 1 : 0); NURSE_X.flick(on);
+      const on = Math.random() < 0.35 && this.t < 0.18; if (!woman.jk) setOpacity(woman, on ? 1 : 0); NURSE_X.flick(on);
       if (this.t > 0.3) { U.tear.value = 0; U.stat.value = 0; return true; }
     }
-    if (this.st === 'door' || this.st === 'stare' || this.st === 'hit') NURSE_X.update(dt);
+    if (this.st === 'door' || this.st === 'stare' || this.st === 'hit') NURSE_X.update(dt, this.st !== 'door');
     return false;
   },
   cleanup() { const U = postMat.uniforms; U.tear.value = 0; U.stat.value = 0; world.nurseCall = false; woman.c.peekRoll = undefined; NURSE_X.setClip(woman, false); NURSE_X.hide(); releaseWoman(); },
@@ -18727,7 +18797,7 @@ const CALL = {
     if (gyro.on && gyro.got) { look.yaw = y - (gyro.acc - gyro.ref); look.pitch = clamp(pt - gyro.pitch, -1.54, 1.54); } else { look.yaw = y; look.pitch = pt; } player.yaw = y; player.pitch = pt; },   /* 戻す時は、今の向きのまま（傾きで見ていても飛ばない） */
   can2() { return world.state === 'play' && !CAP.on && !world.capture && CH.state === 'off' && !player.hidden && !world.selfie && !DIR.active; },
   startScare(dist = 3.6) {
-    this.ph = 'scare'; this.t = 0; this.saw = false; borrowWoman(); woman.setHollow(true, 'mouth'); woman.c.pose = 'stand';
+    this.ph = 'scare'; this.t = 0; this.saw = false; borrowWoman(); woman.setHollow(true, 'mouth'); woman.c.pose = 'stand'; woman.c.clip = 'Reach_Glide';
     const f = V(-Math.sin(player.yaw), 0, -Math.cos(player.yaw)); this.dir = f; this.p0 = camera.position.clone().addScaledVector(f, dist); this.p0.y = player.camY + CONFIG.eyeHeight - 0.02;
     placeHeadAt(this.p0); world.vhs = Math.max(world.vhs || 0, 0.5);
     this.st = playSfx('static_cam', { gain: 0.55, offset: Math.random() * 1.5 }) || playSfx('static_raw', { gain: 0.5 }); CHATLOG.add('call', { p: 'scare' });
@@ -21512,7 +21582,7 @@ if (TEST) window.__G = { sgScareLook, sgPlay, sgSetOpacity, colliders, collide, 
 const schoolVisualReady=Promise.resolve().then(placeProps);
 const schoolTitleReady=Promise.all([schoolVisualReady,(async()=>{
   await LOADFLOW.boot(70,'人物モデルを読み込み中','Loading characters');await loadSG();
-  await Promise.all([setupGlbHuman(woman,GHOST_B64),setupGlbHuman(avatar,PROT_B64)]);
+  await Promise.all([setupGhost(woman),setupGlbHuman(avatar,PROT_B64)]);
   await LOADFLOW.boot(88,'校内の仕掛けを準備中','Loading school props');await loadF2();
   if((TEST||BETA)&&/[?&]bootfail\b/.test(location.search))throw Error('bootfail（確認用）');
 })()]);
@@ -21705,7 +21775,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.140';
+const VERSION = '1.0.141';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -24155,7 +24225,7 @@ const LIBGIRL = {
   ARM: { UpperR: [0.3, 0, 0.18], ForeR: [-1.3, 0, 0], UpperL: [0.3, 0, -0.18], ForeL: [-1.3, 0, 0] },   /* 腕を前へ出し、肘を曲げて本を持つ */
   reset() {
     this.plan = NEWEV_F('libgirl') || chance(0.1); this.st = this.plan ? 'wait' : 'off'; this.back = 0;
-    if (this.plan && !this.H) { const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.H = H; setupGlbHuman(H, GHOST_B64).then(() => { setOpacity(H, 0); this.makeBook(); }); }
+    if (this.plan && !this.H) { const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.H = H; setupGhost(H).then(() => { setOpacity(H, 0); this.makeBook(); }); }
     if (this.H) this.hide();
   },
   makeBook() {
@@ -24438,7 +24508,7 @@ const CAB = {
 const FCG = {
   H: null, st: 'off', LAYER: 3,
   reset() { this.st = 'off'; this.armed = false; if (this.H && this.H.ready) { setOpacity(this.H, 0); this.H.root.visible = false; } this.done = false; },
-  load() { if (this.H) return; const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.H = H; setupGlbHuman(H, GHOST_B64).then(() => { setOpacity(H, 0); H.root.visible = false; H.root.traverse(o => o.layers.set(this.LAYER)); }); },
+  load() { if (this.H) return; const H = makeGlbHuman('ghost'); scene.add(H.root); setOpacity(H, 0); this.H = H; setupGhost(H).then(() => { setOpacity(H, 0); H.root.visible = false; H.root.traverse(o => o.layers.set(this.LAYER)); }); },
   place() {   // 定点カメラの画角の中で、部屋の隅に近い所を探す
     const C = GEAR.fixCam, room = this.room, lv = this.lv; let best = null, bs = -1;
     for (let i = 0; i < 60; i++) {
@@ -24458,14 +24528,14 @@ const FCG = {
     GEAR.fixCam && GEAR.fixCam.layers.enable(this.LAYER);
     if (this.st === 'off') { if (inRoom) return; const p = this.place(); if (!p) { this.done = true; return; } this.p = p; this.st = 'stand'; this.t = 0;
       H.root.visible = true; H.root.position.copy(p); const away = Math.atan2(p.x - FIXCAM.pos.x, p.z - FIXCAM.pos.z); H.root.rotation.set(0, away, 0); this.yaw0 = away;   // 壁（隅）を向いて、背中をカメラへ
-      Object.assign(H.c, { pose: 'stand', speed: 0, snap: true, headYaw: 0, headPitch: 0.15, headRoll: 0 }); H.setHollow(true, 'mouth'); setOpacity(H, 1); return; }
+      Object.assign(H.c, { pose: 'stand', clip: '', speed: 0, snap: true, headYaw: 0, headPitch: 0.15, headRoll: 0 }); H.setHollow(true, 'mouth'); setOpacity(H, 1); return; }
     if (inRoom) { setOpacity(H, 0); return; }   // 自分の目で見に行くと、誰もいない
     setOpacity(H, 1); this.t += dt; animHuman(H, dt);
     if (FIXCAM.sees(headWorld(H, V()), 20, [])) { this.caught = true; FIXCAM.hitT = world.t; }
     const toCam = Math.atan2(FIXCAM.pos.x - H.root.position.x, FIXCAM.pos.z - H.root.position.z);
     if (this.st === 'stand' && this.t > 9) { this.st = 'turn'; this.t = 0; }
     else if (this.st === 'turn') { const k = smooth(0, 3, this.t); let dy = Math.atan2(Math.sin(toCam - this.yaw0), Math.cos(toCam - this.yaw0)); H.root.rotation.y = this.yaw0 + dy * k; if (this.t > 3.2) { this.st = 'walk'; this.t = 0; } }
-    else if (this.st === 'walk') { H.c.speed = 0.5; const v = V(FIXCAM.pos.x - H.root.position.x, 0, FIXCAM.pos.z - H.root.position.z); const l = v.length(); H.root.rotation.y = toCam; if (l > 0.55) H.root.position.addScaledVector(v.normalize(), dt * 0.55); else { this.st = 'cut'; this.t = 0; H.c.speed = 0; } }
+    else if (this.st === 'walk') { H.c.speed = 0.5; H.c.clip = 'Reach_Glide'; H.c.snap = false; H.c.headPitch = 0; const v = V(FIXCAM.pos.x - H.root.position.x, 0, FIXCAM.pos.z - H.root.position.z); const l = v.length(); H.root.rotation.y = toCam; if (l > 0.55) H.root.position.addScaledVector(v.normalize(), dt * 0.55); else { this.st = 'cut'; this.t = 0; H.c.speed = 0; } }
     else if (this.st === 'cut') { FIXCAM.cutUntil = world.t + 2.5; if (this.t > 0.2) { this.hide(); this.done = true; } }   // 映像がノイズで途切れる
   },
   hide() { if (this.H && this.H.ready) { setOpacity(this.H, 0); this.H.root.visible = false; } if (this.st !== 'done') this.st = this.done ? 'done' : 'off'; },
