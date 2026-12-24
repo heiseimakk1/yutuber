@@ -4128,7 +4128,7 @@ const boothLockMetal = L({ color: 0x858c88 });
 for (let i = 0; i < 5; i++) {
   const z0 = STALL_B[i], z1 = STALL_B[i + 1], zc = (z0 + z1) / 2;
   const hinge = new THREE.Group(); hinge.position.set(10.5, 0, z0 + 0.03); scene.add(hinge);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.85, 1.02), M.stall); door.position.set(0, 1.075, 0.51); door.castShadow = true; hinge.add(door);
+  const door = new THREE.Mesh(new THREE.BoxGeometry(0.035, 1.85, 1.02), M.stall); door.position.set(0, 1.075, 0.51); door.castShadow = true; door.userData.jd = 1; hinge.add(door);
   occluders.push(door); focusables.push(door);
   const knob = new THREE.Group(); knob.position.set(0.03, 1.05, 0.93); hinge.add(knob);
   const kb = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.02, 10), M.metal); kb.rotation.z = Math.PI / 2; knob.add(kb);
@@ -9084,10 +9084,13 @@ function accum(key, cond, dt, need) { if (!cond) return false; evAcc[key] = (evA
 const _v = V(), _dir = V(), ray = new THREE.Raycaster();
 function onScreen(pos, margin = 1) { _v.copy(pos).project(camera); return _v.z < 1 && _v.z > -1 && Math.abs(_v.x) <= margin && Math.abs(_v.y) <= margin; }
 function ndc(pos) { return _v.copy(pos).project(camera).clone(); }
+/* 2026-12-25 見た目を差しかえて非表示にした板のうち、視線をさえぎる役目を残す物（userData.jd）。1＝いつも（引き戸・個室の戸） 2＝怪異から見る時だけ（玄関の下駄箱） */
+const OCCE = { on: false };
+const occOn = o => o.visible || (o.userData.jd && (o.userData.jd < 2 || OCCE.on) && (!o.parent || o.parent.visible !== false));
 function clearLine(pos, ignore = [], from = camera.position) {
   const d = from.distanceTo(pos); _dir.copy(pos).sub(from).normalize(); ray.set(from, _dir); ray.far = d;
   const hits = ray.intersectObjects(occluders, false);
-  for (const h of hits) { if (!h.object.visible || ignore.includes(h.object)) continue; if (h.distance < d - 0.12) return false; }
+  for (const h of hits) { if (!occOn(h.object) || ignore.includes(h.object)) continue; if (h.distance < d - 0.12) return false; }
   return true;
 }
 function camFwd() { return V(0, 0, -1).applyQuaternion(camera.quaternion); }
@@ -9129,7 +9132,7 @@ function seenMain(pos, margin, light, maxD, ignore) {
 const SHOT_CFG = { margin: 0.6, maxD: 5, hold: 1.0, face: 0.2, tol: 0.03, lift: 0.05 };
 function clearLineT(pos, from, tol, ignore = []) {   // clearLine のゆとり（0.12m）を小さくした版
   const d = from.distanceTo(pos); _dir.copy(pos).sub(from).normalize(); ray.set(from, _dir); ray.far = d;
-  for (const h of ray.intersectObjects(occluders, false)) { if (!h.object.visible || ignore.includes(h.object)) continue; if (h.distance < d - tol) return false; }
+  for (const h of ray.intersectObjects(occluders, false)) { if (!occOn(h.object) || ignore.includes(h.object)) continue; if (h.distance < d - tol) return false; }
   return true;
 }
 const SHOT = {
@@ -9536,7 +9539,7 @@ const WD = {
     if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && (world.t > this.noDetectUntil || CH.nearAgain())) {   // 追跡は見えるようになってから
       const dd = distTo(this.pos.x, this.pos.z) + (Math.abs(this.pos.y - player.y) > 1.0 ? 30 : 0);
       let ok = false;
-      if (dd < (world.bneko ? 12 : 9.5) && enemySees(head)) {
+      if (dd < (ENEMY.wGo ? 13 : world.bneko ? 12 : 9.5) && enemySees(head)) {   /* 2026-12-25 出てきて近づいている間は、13mまで気づく（前の自動の追跡の代わり） */
         const fwd = V(Math.sin(this.heading + SG.ovYaw), 0, Math.cos(this.heading + SG.ovYaw)); const to = V(player.x - this.pos.x, 0, player.z - this.pos.z).normalize();
         ok = fwd.dot(to) > Math.cos(world.bneko ? 1.15 : 0.95) || dd < 1.6 || (NOISE.own && NOISE.fresh(this.pos)) || (PHAN.on && -fwd.dot(to) > Math.cos(0.95));   // 2026-11-15 ナカヨシは背中の頭（人体模型）でも見る   // 2026-11-14 鈴や笛の音が聞こえたら、向きに関係なく気づく（見通せる時だけ）
       } else if (!NOISE.used && NOISE.fresh(this.pos, 0.8) && !this.scripted && !this.borrowed && this.wait <= 0) { NOISE.used = true; if (chance(0.35)) this.goTo(V(NOISE.x, NOISE.y, NOISE.z)); }   // 見えない所の音：ときどき様子を見に来る
@@ -11624,7 +11627,7 @@ function makeSlide(o) {
   // 小窓（すりガラス）
   const win = new THREE.Mesh(axis === 'z' ? boxGeo(0.05, 0.5, len * 0.5) : boxGeo(len * 0.5, 0.5, 0.05), M.frosted || M.glass); win.position.y = 0.45; mesh.add(win);
   // 見た目は ClassroomSlider.glb（簡易形状は判定用に残して非表示）
-  leaf.visible=false;win.visible=false;
+  leaf.visible=false;win.visible=false;leaf.userData.jd=1;   // 見えないが、閉まっている時は視線をさえぎる
   const c=axis==='z'?1.5:-8;
   const f=schoolDoorFrame(axis==='z'?'x':'z',c,closedC-.6,closedC+.6,{style:'slider',track:openC-closedC,depth:axis==='z'?c-fixed:fixed-c,level:0});
   F1G.add(f);
@@ -13712,7 +13715,7 @@ SP.update = function (dt) {
   this.updShards(dt);   // 2026-11-14 割れたガラスは、クモ女がいない時も落ちて散らばる
   if (this.st === 'none' && this.flag && !this.webs.length && this.webSrc) { const fl = this.flag, de = this.decided, co = this.chaseOnSpawn; this.reset(); this.flag = fl; this.decided = de; this.chaseOnSpawn = co; }   /* 読み込みが周の開始に間に合わなかった時は、ここで巣を張る */
   if (this.st === 'none') { if (this.flag && !world.sealedSpider && this.webs.length && world.t > (this.spawnAt || 0)) { this.spawn(); if (this.chaseOnSpawn) { this.chaseOnSpawn = false; this.firstChaseAt = world.t + rnd(2, 4); } } return; }   /* 2026-11-15 お札で封じたら、その周はもう出ない */
-  if (this.firstChaseAt && world.t > this.firstChaseAt) { this.firstChaseAt = 0; if (this.st === 'crawl' && this.lv === player.lv && !player.hidden) this.startChase(); }   // お札で封じた後は、しばらく出てこない
+  if (this.firstChaseAt && world.t > this.firstChaseAt) { this.firstChaseAt = 0; if (this.st === 'crawl' && this.lv === player.lv && !player.hidden && !stairZone(player.x, player.z) && Math.hypot(player.x - this.pos.x, player.z - this.pos.z) < 26) { this.st = 'inv'; this.goF = true; this.t = 0; this.gy = this.lv ? LH : 0; this.invGoal = V(player.x, this.lv ? LH : 0, player.z); this.invT = 0; this.invWait = 0; this.cpath = []; this.repath = 0; } }   /* 2026-12-25 すぐには追わず、いた場所へ天井を這って静かに近づく。見えたら追う */   // お札で封じた後は、しばらく出てこない
   this.mixer.update(dt); this.t += dt;
   if (this.st === 'preyed') return;   /* 2026-11-16 オフタリサマに狙われている（動きは URPREY が決める。巣は移らない） */
   if (this.st === 'flee') { this.updFlee(dt); return; }
@@ -13853,7 +13856,7 @@ SP.updFloor = function (dt, fp) {
   if (this.st === 'fcrawl') {   // 床を這う
     const p = V(this.pos.x, this.pos.y + 0.4, this.pos.z);
     const fR = (world.bneko ? 10 : 8) * (world.t < (world.herbUntil || 0) ? 0.85 : 1);   /* 2026-11-20 本人の希望：床でも天井と同じ距離で気づく（5.5m → 8m。招き猫・ハーブも同じ） */
-    const spot = this.lv === player.lv && world.t >= (this.noChaseUntil || 0) && !this.hiddenNow() && !CAP.on && world.outro <= 0 && !stairZone(player.x, player.z) && dH < fR && enemySees(p, [this.wrap]);
+    const spot = this.lv === player.lv && world.t >= (this.noChaseUntil || 0) && !this.hiddenNow() && !CAP.on && world.outro <= 0 && !stairZone(player.x, player.z) && this.seeHold(dH < fR && enemySees(p, [this.wrap]));
     if (spot && !world.chkNoChase) { this.startJump(true); return; }   /* 2026-11-20 本人の希望：床で気づく距離 3.2m → 5.5m */   // 近くで見つかると跳び上がって天井から追ってくる
     if (this.t > this.floorFor) { this.startJump(false); return; }
     if (!this.tgt) { const R = this.web.def.rect; this.tgt = V(rnd(R[0], R[1]), 0, rnd(R[2], R[3])); }
@@ -13969,10 +13972,12 @@ SP.legsToFace = function (t) {
 SP.hiddenNow = function () { return player.hidden || HIDE.lk || world.maskOn || (world.inStall && world.inStall.locked); };
 SP.spotted = function (dH) {
   if (world.chkNoChase || this.lv !== player.lv || world.t < (this.noChaseUntil || 0) || world.t - this.spawnT < 4 || this.hiddenNow() || CAP.on || world.outro > 0 || stairZone(player.x, player.z)) return false;
-  if (dH > (world.bneko ? 10 : 8) * (world.t < (world.herbUntil || 0) ? 0.85 : 1)) return false;   /* 2026-11-20 160番：黒い招き猫／162番：緑のハーブ */
-  const p = V(this.pos.x, this.pos.y - 0.35, this.pos.z);
-  return enemySees(p, [this.wrap]);
+  if (this.st !== 'inv') this.goF = false;
+  if (dH > (this.goF ? 13 : world.bneko ? 10 : 8) * (world.t < (world.herbUntil || 0) ? 0.85 : 1)) return this.seeHold(false);   /* 2026-11-20 160番：黒い招き猫／162番：緑のハーブ */
+  return this.seeHold(enemySees(V(this.pos.x, this.pos.y - 0.35, this.pos.z), [this.wrap]));
 };
+/* 2026-12-25 見通せた瞬間ではなく、0.4秒続けて見えたら「見つかった」 */
+SP.seeHold = function (ok) { const d = world.t - (this.shAt ?? -9); this.shAt = world.t; this.shT = ok && d < 0.25 ? (this.shT || 0) + d : 0; return this.shT >= 0.4; };
 SP.startChase = function () {
   this.gy = this.lv ? LH : 0; this.st = 'chase'; this.t = 0; this.lostT = 0; this.cpath = []; this.repath = 0; this.armDrop = false;
   spPlay('CeilingCrawl', 0.1);
@@ -18583,7 +18588,8 @@ const COVER = {
 };
 const _bodyP = new THREE.Vector3();
 // 怪異（from の位置）からプレイヤーが見えるか
-function enemySees(from, ignore = []) {
+function enemySees(from, ignore) { OCCE.on = true; try { return enemySees0(from, ignore); } finally { OCCE.on = false; } }
+function enemySees0(from, ignore = []) {
   if (world.maskOn) return false;   // 2026-11-15 石膏のお面をつけている間は見つからない
   const near = Math.hypot(from.x - player.x, from.z - player.z) < 2.5;
   if (!CROUCH.on || near) return clearLine(camera.position, ignore, from);
@@ -21888,7 +21894,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.152';
+const VERSION = '1.0.153';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -25923,6 +25929,7 @@ const URAH_B64 = __AD('d458f11e12a0');
    ・動き：Noh_Walk・Hannya_Chase・Idle・ArmReach（般若側へ左右反転して使う）・Noh/Hannya_Detect（見つけた時）・Noh/Hannya_GrabBite（捕まえた時）
    ========================================================= */
 const URAH_CFG = {
+  fov: 50 * Math.PI / 180, look: { p: 1 / 3, stop: 1.0, turn: 2.6, gap: 14 },   /* 2026-12-25 お面の見える幅（左右）／入口で見渡す：確率・回す前に止まる秒・一回転の秒・次までの間 */
   scale: 1.15, catchR: 1.6, doorCapDelay: 0.8, stepGain: 2.5,   /* 2026-11-18 捕まる範囲 1.0→1.6m（体が大きく腕も長い） */   /* 2026-11-16 足音の大きさ（前の足音の何倍か。聞いて調整） */
   /* 2026-11-15 速さは主人公の歩く速さを1とした倍率。追う速さは、追いかけ始めてから rampT 秒かけて最大へ */
   walkK: [0.8, 0.9],           /* ふだん歩き回る速さ（歩くたびに、この間でばらつく） */
@@ -27104,7 +27111,10 @@ const URAH = {
   sees(from) {
     if (player.hidden || this.stallP() || world.maskOn || world.state !== 'play' || this.blind) return false;   /* 2026-11-19 88番：個室の中も隠れ場所 */ const dy = Math.abs(player.y - this.pos.y); if (dy > 1.2) return false;
     const d = Math.hypot(player.x - this.pos.x, player.z - this.pos.z); if (d > (world.dark ? 20 : 15) * (world.bneko ? 1.25 : 1) * (world.t < (world.herbUntil || 0) ? 0.85 : 1)) return false;   /* 2026-11-20 160番：黒い招き猫 */
-    const e = from || this.head(); return clearLine(camera.position.clone(), [], e);   /* 前にも後ろにも顔があるので、向きは問わない */
+    const e = from || this.head(), cp = camera.position.clone();
+    /* 2026-12-25 本人の指示：追い始めるまでは、能面と般若それぞれの正面から左右50度だけ見える（真横は見えない）。2m以内は横でも気づく。頭だけが壁の向こうへ出た時は見えない（体からも見通せること） */
+    const free = !['walk', 'alert'].includes(this.st); if (!free) { if (d > 2) { const a = Math.atan2(player.x - this.pos.x, player.z - this.pos.z), f = this.by + (this.headA || 0) + (this.trkY || 0), q = Math.abs(uAng(a, f)); if (Math.min(q, Math.PI - q) > URAH_CFG.fov) return false; } }
+    OCCE.on = true; try { return clearLine(cp, [], e) && (free || clearLine(cp, [], V(this.pos.x, this.pos.y + 1.45 * this.root.scale.x * 0.8, this.pos.z))); } finally { OCCE.on = false; }
   },
   /* 主人公が能面を見ているか（能面の顔が画面に入り、さえぎる物がない） */
   watched() { if (player.hidden || world.state !== 'play') return false; const f = this.head('noh'); return camera.position.distanceTo(f) < 25 && onScreen(f, 0.95) && clearLine(f); },
@@ -27141,8 +27151,18 @@ const URAH = {
     F.t += dt; if (F.t < this.FSW.stop) return true;
     this.swap(F.to, false); fade(0.6); this.fsw = null; this.cswAt = this.cswNext(); return false; },
   swap(to, loud) { if (to === this.face) return; this.face = to; this.rw = null; if (to === 'hannya' && this.st === 'walk' && Math.hypot(player.x - this.pos.x, player.z - this.pos.z) < 15) { URAHV.idleT = rnd(8, 15); setTimeout(() => URAHV.say('hanIdle', 'hannya'), 800); }   /* 般若の顔が前を向いたら、低くうなる */ this.headT = to === 'hannya' ? Math.PI : 0; this.gigi(0.7); SND.knock(this.head(), 0.6); if (loud && to === 'hannya') { this.once('Hannya_Detect'); this.scream('hannya'); } },
+  /* 2026-12-25 入口で見渡す：歩き回っている時、部屋や階段の入口の前で3回に1回くらい立ち止まり、きしむ音のあと1秒おいて、顔だけをゆっくり一回転させる */
+  LOOKZ: /^(R2|R3|T|LIB|MUS|2A|2B|C|ART|SCI|S1|S2)$/,
+  lookTick(dt) {
+    const C = URAH_CFG.look, L = this.lk; if (L) { L.t += dt; if (this.st !== 'walk') { this.headA = L.a0; this.lk = null; return false; }
+      if (L.t >= C.stop) { const k = clamp((L.t - C.stop) / C.turn, 0, 1), e = k * k * (3 - 2 * k); this.headA = L.a0 + L.s * Math.PI * 2 * e; this.headV = 0; if (!L.g) { L.g = 1; SND.creak(this.head(), C.turn, 0.8); } if (k >= 1) { this.headA = L.a0; this.headT = L.a0; this.lk = null; SND.knock(this.head(), 0.4); this.swapAt = Math.max(this.swapAt, world.t + 6); } } return !!this.lk; }
+    if (this.fsw || !this.route.length || world.t < (this.lkAt || 0)) { this.lkZ = null; return false; }
+    const n = this.route[0], dx = n.x - this.pos.x, dz = n.z - this.pos.z, l = Math.hypot(dx, dz) || 1, z0 = this.zoneAt(this.pos.x, this.pos.z, this.pos.y), z1 = this.zoneAt(this.pos.x + dx / l * Math.min(l, 1.0), this.pos.z + dz / l * Math.min(l, 1.0), this.pos.y);
+    if (z0 === z1 || !this.LOOKZ.test(z1) || this.LOOKZ.test(z0)) { this.lkZ = null; return false; }
+    if (this.lkZ === z1) return false; this.lkZ = z1; if (!((TEST || BETA) && /[?&]urahlook\b/.test(location.search)) && Math.random() >= C.p) return false;
+    this.lkAt = world.t + C.gap; this.lk = { t: 0, a0: this.headA, s: Math.random() < 0.5 ? 1 : -1 }; this.gigi(0.9); if (TEST || DEV) console.log('URAH look into', z1); return true; },
   headTick(dt) {
-    const k = 70, c = 7.5; this.headV += (k * (this.headT - this.headA) - c * this.headV) * dt; this.headA += this.headV * dt;
+    const k = this.lk ? 0 : 70, c = 7.5; this.headV += (k * (this.headT - this.headA) - c * this.headV) * dt; this.headA += this.headV * dt;
     /* 2026-11-16 顔だけは、ずっと主人公の方を見続ける（前を向いている顔で） */
     const cp = camera.position, dx = cp.x - this.pos.x, dz = cp.z - this.pos.z, dh = Math.hypot(dx, dz), base = this.by;   /* 前を向いている顔は、首の回転ですでに体の前にある */
     const on = this.st !== 'cap' && dh < 22 && this.st !== 'door', ty = 0 * base,   /* 2026-11-16 上から見て顔が斜めにならないように、左右の向きは追わない（上下だけ） */ tp = on ? clamp(Math.atan2(cp.y - (this.pos.y + 1.45 * this.root.scale.x), dh), -0.55, 0.55) : 0;
@@ -27310,7 +27330,7 @@ const URAH = {
     this.on = URDEC.decide(q, any);   /* 2026-11-16 ふだんの周にも出る（URDEC） */
     this.st = this.on ? 'wait' : 'off'; this.at = q.get('urahat') !== null ? +q.get('urahat') || 0 : (any && q.has('urah') ? 3 : rnd(45, 110));
     this.cap = null; this.route = []; this.lostT = 0; this.slip = null; this.D = null; this.cy = 0; this.pitch = 0; this.roll = 0; this.hop = null; this.face = 'noh'; this.headA = this.headT = this.headV = 0; this.pos = V(); this.by = 0; this.seeT = 0;
-    this.inside = {}; this.sq = null; this.spd = 0; this.rep = 0; this.dest = null; this.frozen = false; this.rw = null; this.push = 0; this.gN = this.gH = 0; this.swapAt = rnd(URAH_CFG.swapMin, URAH_CFG.swapMax); this.fsw = null; this.cswAt = 0; this.lastSeen = -99; this.hideT = null; this.chantT = -99;
+    this.inside = {}; this.sq = null; this.spd = 0; this.rep = 0; this.dest = null; this.frozen = false; this.rw = null; this.push = 0; this.gN = this.gH = 0; this.swapAt = rnd(URAH_CFG.swapMin, URAH_CFG.swapMax); this.fsw = null; this.lk = null; this.lkAt = 0; this.lkZ = null; this.cswAt = 0; this.lastSeen = -99; this.hideT = null; this.chantT = -99;
     this.root.visible = false; this.play(null); this.restPose(); this.mouthSet(0.15);
     for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].scale.setScalar(0.001);
     if (this.on && (TEST || DEV)) console.log('URAH on', s);
@@ -27326,7 +27346,7 @@ const URAH = {
   /* 2026-11-16 壁の腕に触れられた：叫んで、触れた場所へ追いかける速さで駆けつける（顔は般若に）。見えたらチェイス、見えなければ少し探して戻る */
   alertAt(p) {
     if (!this.ready || !this.on || this.chasing() || this.st === 'cap' || this.st === 'wait' || this.st === 'off') return;
-    this.swap('hannya', false); this.scream('hannya'); this.st = 'alert'; this.alertP = p.clone(); this.alertT = 0; this.restArm(); this.goTo(p); if (TEST || DEV) console.log('URAH alert', p.x.toFixed(1), p.z.toFixed(1));
+    this.lk = null; this.swap('hannya', false); try { playSfx('throat_rasp', { pos: this.head(), ref: 1.4, roll: 1.1, gain: 0.8, rate: 0.55, dur: 1.4 }); this.gigi(0.5); } catch (e) { } this.st = 'alert';   /* 2026-12-25 音につられた時は叫ばず、低いうなり（見つけた時の叫びと聞き分けられるように） */ this.alertP = p.clone(); this.alertT = 0; this.restArm(); this.goTo(p); if (TEST || DEV) console.log('URAH alert', p.x.toFixed(1), p.z.toFixed(1));
   },
   updAlert(dt) {
     this.play('Hannya_Chase', 1); this.alertT += dt;
@@ -27373,8 +27393,8 @@ const URAH = {
     switch (this.st) {
       case 'walk': {
         if (!this.route.length) { this.wk = rnd(URAH_CFG.walkK[0], URAH_CFG.walkK[1]); } if (!this.route.length) { const ks0 = Object.keys(this.N).filter(k => !/^ue/.test(k) && !(this.TIGHT[this.N[k][2]] && !/^S/.test(this.N[k][2]))), ks1 = ks0.filter(k => !saltNear(this.npos(k))); this.goTo(this.npos(pick(ks1.length ? ks1 : ks0))); }   /* 2026-11-16 盛り塩のまわりは選ばない */   /* 徘徊の行き先：狭い部屋（階段以外）は選ばない */
-        { const ws = this.sp('walk'); if (this.fswTick(dt)) this.play('Idle', 0.6); else { this.play('Noh_Walk', ws / 0.85 * 0.8); this.move(dt, ws * (URGAIT.on ? URGAIT.surge || 1 : 1)); } }
-        if (world.t > this.swapAt && !this.fsw) { this.swapAt = world.t + rnd(URAH_CFG.swapMin, URAH_CFG.swapMax); this.faceTurn(this.face === 'noh' ? 'hannya' : 'noh'); }   /* ふとした時に顔が入れ替わる（2026-11-20 150番：音 → 1秒止まる → 回す） */
+        { const ws = this.sp('walk'); if (this.lookTick(dt) || this.fswTick(dt)) this.play('Idle', 0.6); else { this.play('Noh_Walk', ws / 0.85 * 0.8); this.move(dt, ws * (URGAIT.on ? URGAIT.surge || 1 : 1)); } }
+        if (world.t > this.swapAt && !this.fsw && !this.lk) { this.swapAt = world.t + rnd(URAH_CFG.swapMin, URAH_CFG.swapMax); this.faceTurn(this.face === 'noh' ? 'hannya' : 'noh'); }   /* ふとした時に顔が入れ替わる（2026-11-20 150番：音 → 1秒止まる → 回す） */
         this.seeT = this.sees() && world.t >= (this.giveUntil || 0) ? this.seeT + dt * TORCH.k(this.head(this.face)) : 0;
         if (this.seeT > 0.3) { this.seeT = 0; this.toChase(); }
         break;
@@ -27390,7 +27410,7 @@ const URAH = {
     }
     URPREY.update(dt);
     if (this.st !== 'grab') this.deskTick(dt); this.apply();
-    stuckWatch(this, this.pos, (this.st === 'walk' || this.st === 'chase') && !this.frozen, dt, () => { if (onScreen(this.head(), 1.1)) return false; const k = this.near(this.pos.x, this.pos.z, this.pos.y); this.pos.copy(this.npos(k)); this.route = []; });
+    stuckWatch(this, this.pos, (this.st === 'walk' || this.st === 'chase') && !this.frozen && !this.lk, dt, () => { if (onScreen(this.head(), 1.1)) return false; const k = this.near(this.pos.x, this.pos.z, this.pos.y); this.pos.copy(this.npos(k)); this.route = []; });
   },
   updChase(dt, dist) {
     const C = URAH_CFG, noh = this.face === 'noh', sees = this.sees() || this.frozen; this.lostT = sees ? 0 : this.lostT + dt; this.rep -= dt;
@@ -27933,12 +27953,12 @@ const ENEMY = {
     this.fWait += dt; this.fChk -= dt; if (this.fChk > 0) return; this.fChk = 0.3;
     if (this.firstPlace(this.fWait > 4) || this.fWait > 12) { this.first = false; this.e1On = true; this.up('woman'); if (TEST || DEV) console.log('ENEMY first', this.fT.toFixed(1), (world.batUsed || 0).toFixed(1), distTo(WD.pos.x, WD.pos.z).toFixed(1)); }
   },
-  up(kind) { if (kind === 'woman') { world.womanUp = true; womanOn(); this.wChaseAt = world.t + rnd(1.5, 3); } else if (kind === 'spider') { world.spiderUp = true; } },
+  up(kind) { if (kind === 'woman') { world.womanUp = true; womanOn(); this.wGo = { until: world.t + 45, next: world.t + rnd(1.5, 3) }; } else if (kind === 'spider') { world.spiderUp = true; } },
   update(dt) {
     if (world.phanRun || !world.enemy1 || world.state !== 'play') return;
     const used = world.batUsed || 0;
-    /* 現れたら追い始める（逆さ女：同じ階で見失う距離より近ければ） */
-    if (this.wChaseAt && world.t > this.wChaseAt) { this.wChaseAt = 0; if (womanOn() && !world.mannRun && CH.state === 'off' && !WD.borrowed && !player.hidden && Math.abs(WD.pos.y - player.y) < 1.0 && distTo(WD.pos.x, WD.pos.z) < CONFIG.loseDist) { CH.start('chase'); CH.grace = 0.8; } }
+    /* 2026-12-25 本人の指示：出てきてすぐの自動の追跡はやめた。同じ階なら、主人公のいる方へ静かに近づいてくる（45秒まで）。姿が見えたら WD.update の判定で追い始める */
+    if (this.wGo) { const G = this.wGo; if (world.t > G.until || CH.state !== 'off' || !womanOn() || world.mannRun || world.dark) this.wGo = null; else if (world.t > G.next && !WD.borrowed && !WD.scripted && !WD.turn && !WARP.on) { G.next = world.t + 4; if (!player.hidden && Math.abs(WD.pos.y - player.y) < 1.0 && distTo(WD.pos.x, WD.pos.z) < 26) { WD.wait = 0; WD.goTo(V(player.x, player.y, player.z)); } } }
     /* 暗闇でクモ女が追う番なら、見失っても追い直す */
     if (world.dark && world.huntStarted && this.darkChaser() === 'spider' && SP.ready) { this.spT = (this.spT || 0) - dt; if (this.spT <= 0) { this.spT = 3; if (SP.st === 'none' && SP.webs.length) SP.spawn(); else if (['crawl', 'hang', 'fcrawl'].includes(SP.st)) SP.startChase(); } }
     if (this.first && !this.e1On) this.firstTick(dt);
@@ -28435,9 +28455,9 @@ const PHAN = {
     if (this.mode === 'retreat') return this.retreatUpd(dt);
     if (this.mode === 'gone') { if (world.t >= this.retAt) { this.mode = 'idle'; WD.release(true); this.hunt(); this.backN = this.hits; } return; }   /* backN：また現れた（映ったらコメント） */
     if (this.on && rec.active && this.runSt === 3 && !this.rand && !this.rematch && SG.root.visible && (SG.opacity ?? 1) > 0.5) { const d = this.load();   /* 2026-11-20 193番：ナカヨシ決戦の周で、動画に映った時のヒントのコメント */
-      if (!this.seenAt && (!d.tcm || ((d.cn || 0) >= 3 && !this.fuN)) && SHOT.now(sgHead(V()), { maxD: 16, margin: 0.8 })) this.seenAt = world.t;
+      if (!this.seenAt && (!d.tcm || (d.cn || 0) >= 2) && SHOT.now(sgHead(V()), { maxD: 16, margin: 0.8 })) this.seenAt = world.t;
       if (this.seenAt && !this.cmTroll && !d.tcm && world.t > this.seenAt + 2.5) { this.cmTroll = true; d.tcm = 1; this.save(); try { XCHAT.log('phTroll'); } catch (e) { } }   // 初めて映った時（一生に1回）
-      if (this.seenAt && !this.cmFuda && (d.cn || 0) >= 3 && !this.fuN && world.t > this.seenAt + 9) { this.cmFuda = true; try { XCHAT.log('phFuda'); } catch (e) { } } }   // 3回続けて捕まったあと、お札をまだ拾っていない周
+      if (this.seenAt && !this.cmFuda && (d.cn || 0) >= 2 && world.t > this.seenAt + 9) { this.cmFuda = true; const w = d.cn >= 5 ? ['phFudaD', 'phFudaE'] : this.fuN ? [] : d.cn >= 3 ? ['phFudaB', 'phFudaC'] : ['phFudaA']; if (w.length) try { XCHAT.log(pick(w)); } catch (e) { } } }   // 2026-12-25 負けた回数が増えるほど、具体的に（2回／3〜4回／5回以上）。拾った回は「落ちてない？」系を出さない。1本に1つ
     if (this.backN && this.mode === 'idle' && rec.active && SG.root.visible && (SG.opacity ?? 1) > 0.5 && SHOT.now(sgHead(V()), { maxD: 16, margin: 0.8 })) { try { XCHAT.log('phBack' + Math.min(2, this.backN)); } catch (e) { } this.backN = 0; }   /* 2026-11-17 また現れたナカヨシが画面に映った時だけ */
     if (this.mode === 'dead') return this.deadUpd(dt);
     if (this.mode === 'done') { this.poolTick(dt); return; }
@@ -28744,7 +28764,7 @@ Object.assign(EN, { '人知れぬ怪異「継ぎ接ぎのナカヨシ」を倒�
     phPick4: [['もう十分じゃない？', 'isn’t that enough?'], ['集めすぎｗ', 'hoarding lol'], ['全部貼る気だ', 'gonna slap them all on']],
     phHit1: [['やったか…?!', 'did we get it…?!'], ['勝った？', 'did we win?'], ['消えた…！', 'it vanished…!'], ['フラグ立てんなｗ', 'don’t jinx it lol']], phHit2: [['今度こそ…！', 'this time for sure…!'], ['効いてる効いてる', 'it’s working, it’s working'], ['あと1枚？', 'one more?']],
     phBack1: [['なんで！？', 'WHY!?'], ['倒せてないじゃん', 'it’s not dead'], ['戻ってきた！！', 'it’s BACK!!']], phBack2: [['しつこい', 'so persistent'], ['まだ来るの…', 'still coming…'], ['次で決めて', 'finish it next time']],
-    phTroll: [['あの荒らしソイツだったんじゃ？', 'was that troll actually this thing?']], phFuda: [['校内にお札落ちてないかな？', 'any charms lying around the school?']] };   /* 2026-11-20 193番 */
+    phTroll: [['あの荒らしソイツだったんじゃ？', 'was that troll actually this thing?']], phFudaA: [['お札とか落ちてないのかな', 'maybe there are charms lying around?']], phFudaB: [['校内にお札落ちてないかな？', 'any charms lying around the school?']], phFudaC: [['ロッカーの中とか見た？', 'did you check inside the lockers?']], phFudaD: [['お札、1枚じゃ足りないのかも', 'maybe one charm is not enough']], phFudaE: [['お札集めてから会ったほうがよくない？', 'shouldn’t you collect charms before meeting it?']] };   /* 2026-11-20 193番 */
   for (const w in J) { XCHAT.LIST[w] = J[w].map((x, i) => 'phx.' + w + '.' + i); J[w].forEach((x, i) => { CHAT_DICT.t['phx.' + w + '.' + i] = x; }); } }   /* 2026-11-17 ナカヨシの周：お札を拾った・貼った・また現れた時のコメント */
 { const K0 = ITEM.pick.bind(ITEM); ITEM.pick = function (it) { if (it && it.ph && !it.taken && world.state === 'play') { const n = PHAN.fuN = (PHAN.fuN || 0) + 1; try { XCHAT.log(n === 1 ? 'phPick1' : n === 2 ? 'phPick2' : n === 3 ? 'phPick3' : 'phPick4'); } catch (e) { } } return K0(it); }; }
 CHIP_DESC.phantom = ['荒らしコメントの向こうから現れた人知れぬ怪異「継ぎ接ぎのナカヨシ」を封じ、赤い手が連れ去っていった。', 'You sealed away Nakayoshi the Patchwork, the unknown horror that came through the spam, and red hands dragged it away.'];
@@ -36123,6 +36143,8 @@ const CMT = {
   },
 };
 if (BETA && /[?&]yobina\b/.test(location.search)) CMT.CFG.call = 2;   /* 見比べ用（試し版だけ）：怪異が映った動画に、呼び名入りのコメントを2つ混ぜる */
+/* 2026-12-25 玄関の下駄箱（高さ1.8m）も、見た目の差しかえで判定用の箱が消えていた → 怪異からの視線だけさえぎる（撮れ高の判定は今のまま） */
+{ const b = new THREE.Box3(), z = V(); let n = 0; for (const m of occluders) { if (m.visible || !m.geometry) continue; m.updateWorldMatrix(true, false); b.setFromObject(m); b.getSize(z); if (z.y > 1.7 && z.y < 1.9 && Math.max(z.x, z.z) > 3) { m.userData.jd = 2; n++; } } if (TEST || DEV) console.log('下駄箱の視線よけ', n); }
 CMT.reset(); RESET.keys = (f => function () { return f.call(this).concat(CMT.KEY); })(RESET.keys);
 CMT.J = [["cat",["item_pickup"],[["それ持ってくの？","you're taking that?"],["ポケットいくつあるの","how many pockets do you have"],["落とし物は職員室へ","lost items go to the staff room"],["それ誰のだろ","whose is that, I wonder"],["拾う時がいちばん無防備","picking stuff up is when you're most defenseless"],["お、いいもの","ooh, nice find"]]],["ev",["追われながらカメラを回す"],[["手ブレが本気","the camera shake is for real"],["息切れまで聞こえそう","I can almost hear you panting"],["後ろ映してくれるの助かる、いや助からない","thanks for showing what's behind... wait, no thanks"],["角曲がるのうまい","nice cornering"],["走りながら撮るの慣れてきてる","getting used to filming while running, huh"],["足止めないで","don't stop your feet"]]],["scn",["c.any"],[["手ブレが本気","the camera shake is for real"],["息切れまで聞こえそう","I can almost hear you panting"],["後ろ映してくれるの助かる、いや助からない","thanks for showing what's behind... wait, no thanks"],["角曲がるのうまい","nice cornering"],["走りながら撮るの慣れてきてる","getting used to filming while running, huh"],["足止めないで","don't stop your feet"]]],["scn",["s.safe"],[["余裕ぶってるけど絶対手震えてる","acting cool but your hands are definitely shaking"],["あと一歩で終わってた","one more step and it was over"],["まいた？本当に？","lost it? really?"],["逃げ足だけで食っていける","you could make a living just running away"],["一生分走った","that was a lifetime of running"],["あきらめてくれてありがとう","thank you for giving up"]]],["cat",["relief"],[["余裕ぶってるけど絶対手震えてる","acting cool but your hands are definitely shaking"],["あと一歩で終わってた","one more step and it was over"],["まいた？本当に？","lost it? really?"],["逃げ足だけで食っていける","you could make a living just running away"],["一生分走った","that was a lifetime of running"],["あきらめてくれてありがとう","thank you for giving up"]]],["ev",["怪異を接写","怪異を超接写"],[["毛穴まで見えそう","I can almost see its pores"],["その距離は友達の距離","that's friend distance"],["寄りすぎてピント迷子","so close the focus got lost"],["見えた、もう十分","I saw it, that's enough"],["怖いもの知らずすぎる","way too fearless"],["カメラ越しでも無理","nope, not even through a camera"]]],["ev",["逆さ女に襲われた瞬間"],[["どアップは聞いてない","nobody warned me about the close-up"],["声も出なかった","I couldn't even scream"],["顔そっちが上なの","so THAT side of the face is up?"],["うわ来た来た来た","here it comes here it comes"],["心の準備ゼロだった","I was zero percent ready"]]],["cat",["ending_return"],[["玄関の安心感すごい","the entrance feels so safe"],["外の空気まで伝わってきた","I could feel the outside air"],["ちゃんと帰るまで見届けた","watched until you got home safe"],["最後まで後ろ気になった","kept worrying about what's behind to the very end"],["手洗ってから寝て","wash your hands before bed"],["振り返らずに帰って","go home without looking back"]]],["ev",["教室に立つ女子高生の霊"],[["微動だにしないの怖い","not moving an inch is so creepy"],["授業終わってるよ","class is over, you know"],["こっち見る前に出よう","leave before she looks this way"],["出席番号何番の子","what's her attendance number"],["クラスにいた記憶ない","don't remember her in our class"]]],["cat",["zoom"],[["寄ったら余計わからん","zooming in made it harder to tell"],["ズームの先に何もいませんように","please let there be nothing where you zoom"],["指震えてるの伝わる","I can tell your fingers are shaking"],["そこまで寄る勇気ない","I wouldn't dare zoom in that far"]]],["cat",["look_floor"],[["床のワックスは無事","the floor wax is doing fine"],["足元確認は大事","always watch your step"],["床と目が合った","made eye contact with the floor"]]],["cat",["still_q"],[["画面固まったかと思った","thought my screen froze"],["静止画かな","is this a still image"],["考え事？","deep in thought?"],["一時停止押しちゃったかと思った","thought I hit pause"]]],["ev",["ロッカーに隠れたのがバレる"],[["ノックなしで開けるな","don't open it without knocking"],["せめて内側に鍵ほしい","at least give us a lock on the inside"],["一番見たくない角度","the one angle I never wanted to see"]]],["new",["pickup"],[["それ持ってくの？","you're taking that?"],["ポケットいくつあるの","how many pockets do you have"],["落とし物は職員室へ","lost items go to the staff room"],["それ誰のだろ","whose is that, I wonder"],["拾う時がいちばん無防備","picking stuff up is when you're most defenseless"],["お、いいもの","ooh, nice find"]]],["new",["pick_key"],[["どこの鍵だろ","a key to where, I wonder"],["絶対あとで使うやつ","definitely needed later"]]],["new",["pick_omamori"],[["前に来た人のかな","from the last person who came here?"],["それは持ってたほうがいい","you should hold on to that"]]],["new",["pick_battery","pick_battery2"],[["充電器落ちてるの助かりすぎ","a power bank just lying there, lucky"],["誰かの忘れ物で生き延びる","surviving on someone's lost item"]]],["new",["pick_sparebat"],[["Gって書いてある…","it says G on it..."],["急に高性能なの来た","suddenly a high-end one"]]],["new",["pick_ofuda"],[["お札落ちてるのが一番怖い","a charm on the floor is the scariest part"],["どこかからはがれたやつじゃないよね","it didn't peel off from somewhere, right?"]]],["new",["pick_memo"],[["楽譜だ、なんの曲？","sheet music, what song?"],["弾けってことか","so we're supposed to play it"]]],["new",["pick_memcard"],[["人のメモカの中身、見たくない","don't wanna see what's on someone's memory card"],["何が写ってるんだろ","what's recorded on it, I wonder"]]],["new",["pick_shades"],[["夜にサングラスは見えないだろ","you can't see in sunglasses at night"],["誰の趣味だよ","whose taste is this"]]],["new",["pick_party"],[["パーティーした人いるの？","did someone throw a party here?"],["楽しかった頃の忘れ物","left over from happier times"]]],["new",["pick_bell"],[["熊出るの？","are there bears here?"],["絶対鳴るやつ拾った","picked up the thing that will definitely ring"]]],["new",["pick_ears"],[["なんで学校に猫耳","why are there cat ears at a school"],["文化祭の残りかな","left over from the school festival?"],["つけるよね？","you're gonna wear it, right?"]]],["new",["pick_recorder"],[["誰のリコーダーだよ","whose recorder is that"],["それ口つけるの！？","you're putting your mouth on that!?"]]],["new",["pick_hood"],[["避難訓練のやつだ","the evacuation drill thing"],["今日一番まともな装備","the most sensible gear today"]]],["new",["pick_buzzer"],[["ランドセルについてたやつ","the one that hung on my school bag"],["ひも引っ張りたくなる","makes you wanna pull the string"]]],["new",["pick_chem"],[["ライブの忘れ物？","left over from a concert?"],["折る時の音が好き","love the snap when you break it"]]],["new",["pick_candle"],[["学校にろうそく置いとくな","don't leave candles around a school"],["誕生日用じゃなさそう","probably not for a birthday"]]],["new",["pick_spray"],[["夏の忘れ物だ","something summer left behind"],["中身残ってる？","is there any left in it?"]]],["new",["pick_drink","pick_drinkG"],[["落ちてるドリンク飲むなよ","don't drink stuff you found on the floor"],["賞味期限見て","check the expiry date"]]],["new",["pick_salt"],[["塩が置いてある時点でだめ","if there's salt here it's already bad"],["先客も怖かったんだな","the last visitor was scared too"]]],["new",["pick_bkey"],[["その鍵、今にも折れそう","that key looks about to snap"],["さびてるけど大丈夫？","it's rusty, will it work?"]]],["new",["pick_hoken"],[["なんで保険証が落ちてるの","why is there an insurance card here"],["落とした人、病院行けてないぞ","whoever dropped it can't see a doctor"]]],["new",["pick_wneko"],[["招き猫かわいい","cute lucky cat"],["持って帰ったらご利益ありそう","taking it home might bring luck"]]],["new",["pick_bneko"],[["黒いほうはやめとこ","maybe not the black one"],["それ何を招いてるの","what exactly is it beckoning"]]],["new",["pick_beads"],[["数珠が落ちてるのは無理","prayer beads on the floor, nope"],["落とした人どうなったんだ","what happened to whoever dropped it"]]],["new",["pick_tdoll"],[["その人形は置いていこう","let's leave that doll here"],["連れて帰るの！？","you're taking it home!?"]]],["new",["pick_pmask"],[["それは拾わなくていい","you don't need to pick that up"],["美術の作品かな","someone's art project?"]]],["new",["pick_torch"],[["電池入ってるの奇跡","a miracle it has batteries"],["探検っぽくなってきた","now it feels like an expedition"]]],["new",["pick_herb"],[["その草どこから生えたの","where did that plant even grow from"],["拾い食いだけはやめて","just please don't eat things off the floor"]]],["new",["pick_elixir"],[["ラベルないの怖い","no label, scary"],["飲む気じゃないよね？","you're not gonna drink it, right?"]]],["xc",["it_buzzer"],[["うるさいのに心強い","loud but reassuring"],["投げ方がきれい","nice throwing form"],["小学生の頃の最強装備","the strongest gear of my childhood"]]],["xc",["it_chem"],[["緑の明かり余計こわい","green light makes it scarier"],["ひとりでライブ始まった","a one-person concert has begun"],["意外と明るい","brighter than I expected"]]],["xc",["it_candle"],[["ろうそく片手に撮影してるの強い","filming with a candle in one hand, respect"],["風吹いたら終わり","one gust of wind and it's over"],["肝試しらしくなってきた","now it's a proper test of courage"]]],["xc",["it_spray"],[["シューって音で和んだ","that psssh sound calmed me down"],["夏の匂いしてきた","I can smell summer"],["蚊には効く","works on mosquitoes at least"]]],["xc",["it_drink"],[["一気飲みだ","chugged it"],["深夜に飲むと寝れないぞ","you won't sleep if you drink that this late"],["急に元気になった","suddenly full of energy"]]],["xc",["it_drinkG"],[["飲む量が社会人","that's an office worker's dose"],["明日の分の元気使ってる","using up tomorrow's energy"]]],["xc",["salt_put"],[["置き方が丁寧","placed so neatly"],["塩の前から動きたくない","I'd never leave the salt"],["料理の量じゃない","that's not a cooking amount"]]],["xc",["it_ball"],[["廊下でボール遊び禁止","no ball games in the hallway"],["体育の時間だ","time for PE"],["音ひびきすぎ","that echo is way too loud"]]],["xc",["mask"],[["一番こわいの主だった","turns out you're the scariest one"],["息できてる？","can you breathe in that?"],["前見えてるのかな","can you even see"]]],["cat",["heard_flute"],[["音外れてるのが余計こわい","being off-key makes it creepier"],["小3の時の音だ","that's the sound of third grade"],["夜に吹くと何か来るって","they say something comes if you play it at night"]]],["ev",["ノリノリで撮影"],[["選曲おしゃれか","look at you with the fancy music taste"],["怖いのにちょっと癒やされる","scary but kinda soothing"],["その音で気づかれるって","they'll notice you with that music"]]],["cat",["senko_put"],[["おばあちゃんちの匂いしそう","bet it smells like grandma's house"],["煙の流れ見ちゃう","can't stop watching the smoke"],["手合わせとこ","let me put my hands together"]]],["cat",["gbox_on"],[["聞き取れそうで聞き取れない","almost made that out, but not quite"],["返事しなくていいからね","you don't have to answer it"],["ラジオ入っただけって言って","please say it just picked up a radio"]]],["ev",["悪霊退散","おふたりさまに封印のお札を貼った"],[["貼るの早っ","that was fast"],["顔に貼る勇気がすごい","the guts to stick it on the face"],["お札一枚で命拾い","saved by a single charm"]]],["xc",["herbEat"],[["それ食べていい草？","is that plant safe to eat?"],["苦そう","looks bitter"],["急に落ち着いてる","suddenly so calm"]]],["new",["torchOn"],[["急に見えるの逆に怖い","suddenly seeing everything is scarier"],["照らす先が怖い","scared of what the light will hit"]]],["new",["elixUse"],[["ほんとに飲んだ","you actually drank it"],["味が気になる","curious how it tastes"]]],["new",["keyOpen"],[["開いた音気持ちいい","that unlocking sound is satisfying"],["開いちゃった…","it opened..."]]],["ev",["ブザーでよそ見"],[["完全にそっち向いてる","it's totally looking over there"],["ブザーに釣られるのかわいい","cute how it falls for the alarm"],["数百円で命拾い","saved by a few bucks"]]],["ev",["ボールで釣る"],[["遊びたかったのかな","maybe it wanted to play"],["そっち行くんだ","oh, it's going that way"],["ナイスパス","nice pass"]]],["ev",["おまもりに救われた"],[["身代わりになってくれた…","it took the hit for you..."],["神社にお礼言いに行こう","go thank the shrine"],["完全に終わったと思った","thought it was over for sure"]]],["ev",["跳ね返した！"],[["怪異のほうがびっくりしてる","the ghost looks more surprised than you"],["そのマント何でできてるの","what is that cape made of"],["今のもう一回見たい","I wanna see that again"]]],["ev",["ドーピング走法"],[["CM出れるぞ","you could be in their commercial"],["飲んでなかったら終わってた","would've been over without that drink"],["足の回転が違う","those legs are on another level"]]],["ev",["秘薬の脚力"],[["何を飲んだらそうなる","what did you drink to get like that"],["追いつけるわけない","nothing's catching that"],["人間やめてる","no longer human"]]],["ev",["ひと口のやすらぎ"],[["素通りした！？","it just walked past!?"],["草すごい","that plant is amazing"],["すぐそこ通ったのに","it passed right there though"]]],["xc",["salt_rep"],[["目の前まで来て止まった","it came right up and stopped"],["塩えらい","good job, salt"]]],["ev",["塩の結界師"],[["目の前まで来て止まった","it came right up and stopped"],["塩えらい","good job, salt"]]],["ev",["石膏仮面でやり過ごす"],[["目の前通ったぞ今","it just walked right past you"],["仲間だと思われてる","it thinks you're one of them"]]],["ev",["暗闇を照らすライト"],[["照らさなきゃよかったやつ","should NOT have pointed the light there"],["光の先にいるのが一番だめ","being at the end of the beam is the worst"]]],["ev",["壊れかけの鍵で脱出"],[["折れる前に間に合った","made it before the key snapped"],["最後の仕事してくれた","it did its one last job"]]],["new",["buzzNo"],[["見向きもしない","didn't even look"],["ただうるさいだけだった","that was just noise"],["ブザーより主が好きらしい","it likes you more than the alarm"]]],["new",["ballNo"],[["誰も返してくれない","nobody's passing it back"],["完全スルーで草","completely ignored lol"]]],["new",["chemNo"],[["ただ明るくなっただけ","it just got brighter, that's all"],["光に興味ないタイプか","not the light-chasing type, huh"]]],["new",["maskOut"],[["お面割れた！！","the mask broke!!"],["制限時間あるの聞いてない","nobody said there was a time limit"]]],["new",["maskCap"],[["お面の意味ｗ","so much for the mask lol"],["ぶつかったらバレるよな","yeah, bumping into it gives you away"]]],["new",["herbNo"],[["全然落ち着いてないｗ","not calm at all lol"],["草の意味","what was the plant for"]]],["new",["drinkCap"],[["ドリンク代返して","refund the energy drink"],["飲んでもだめなものはだめ","no drink can save you from that"]]],["new",["drinkOut"],[["もう切れたの！？","it wore off already!?"],["息あがってる","out of breath now"]]],["new",["elixCap"],[["飲んだのに追いつかれた","drank it and still got caught"],["薬の無駄遣い","what a waste of medicine"]]],["new",["senkoNo"],[["いい匂いになっただけ","it just smells nice now"],["ふつうに供養してた","that was just a regular memorial"]]],["new",["gboxNo"],[["ただの雑音","just static"],["幽霊さん留守かな","maybe the ghosts are out"]]],["xc",["salt_dead"],[["塩の寿命みじかい","salt doesn't last long"],["盛り直せないの？","can't you pile up more?"]]],["ev",["効いてる効いてる"],[["そもそも虫じゃない","it's not even a bug"],["虫よけに謝って","apologize to the bug spray"]]],["ev",["消えるろうそく"],[["今だれか吹いた？","did someone just blow it out?"],["このタイミングで消えるな","don't go out NOW"]]],["xc",["stick"],[["棒が身代わりになった","the stick took the hit"],["最後まで撮ってた棒えらい","good stick, filmed to the very end"]]],["new",["farR"],[["右奥見て","look at the back right"]]],["new",["flash"],[["さっき何か横切らなかった？","did something just cross the screen?"]]],["new",["glow"],[["今なんか光った？","did something just flash?"]]],["new",["step"],[["足音した？","was that a footstep?"]]],["new",["darkNoT"],[["懐中電灯ほしい","need a flashlight"]]],["new",["frM"],[["額縁落ちた…","the portrait fell..."],["モーツァルトも逃げた","even Mozart ran away"]]],["new",["frB"],[["バッハ落ちたｗ","Bach fell lol"],["額縁落ちた…","the portrait fell..."]]],["new",["frV"],[["ベートーベン落ちたｗ","Beethoven fell lol"]]],["ev",["トッカータとフーガを弾く"],[["その曲ここで弾く！？","you're playing THAT song here!?"]]],["ev",["運命を弾く"],[["ジャジャジャジャーン","dun dun dun DUUUN"]]],["ev",["深淵を覗くとき"],[["顕微鏡に目…","an eye in the microscope..."],["観察されてるのこっち","we're the ones being observed"],["理科の時間おわり","science class is over"]]],["ev",["壊れる石膏像"],[["割れた！？","it broke!?"],["誰も触ってないのに","but nobody touched it"]]],["evset",["内田くんに押しのけられた"],[["どつかれたｗ","got shoved lol"],["内田くん、力つよ","Uchida-kun is strong"],["道ゆずってあげて","let him through"]]]];
 /* 文を今の場面の候補に足す（cat：分類／ev：撮れ高の名前／xc：できごと／scn：場面ごとのコメント／new：CMT だけで使う） */
