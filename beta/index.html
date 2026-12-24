@@ -21355,7 +21355,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.111';
+const VERSION = '1.0.112';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -22766,7 +22766,7 @@ const VED = {
     if (SHX.canFiles(f)) { const d = { files: f }; if (!save) d.text = copyPost(null, SHARE.total()); navigator.share(d).then(ok).catch(e => { if (!(e && e.name === 'AbortError')) { const t = TR('うまく開けませんでした。もう一度押してください'); $('#veExMsg').textContent = t; this.say(t, 1); } }); return; }
     SHX.download(f); ok(); if (!save) { SHARE.openX(); this.say(TR('動画を書き出しました。Xの投稿画面に入れると動画付きになります'), 1); } else this.say(TR('保存しました'), 1);
   },
-  say(t, hi) { const e = $('#vsN'), en = LANG === 'en'; e.classList.toggle('hi', !!hi); e.textContent = ''; const d = t || (SHARE.inX ? (en ? 'To add the video or image, save it first' : '画像や動画を付けるなら、|先に保存してください') : ''); if (SHARE.inX) e.classList.add('hi'); d.split('|').forEach((x, i) => { if (i) e.appendChild(document.createElement('wbr')); e.append(x); }); },
+  say(t, hi) { const e = $('#vsN'), en = LANG === 'en'; e.classList.toggle('hi', !!hi); e.textContent = ''; const d = t || (SHARE.inX ? (en ? 'To add the video or image to your post, save it first' : '投稿に画像や動画を付けるなら、|先に保存してください') : ''); if (SHARE.inX) e.classList.add('hi'); d.split('|').forEach((x, i) => { if (i) e.appendChild(document.createElement('wbr')); e.append(x); }); },
   uiShare() {
     const en = LANG === 'en', T = (q, a, b) => { $(q).textContent = en ? b : a; }; T('#vsSave', '動画を保存', 'Save video'); T('#vsI', '結果画像を保存', 'Save result image'); this.uiMain(); T('#vsBox small', '投稿する文章', 'Post text');
     const p = $('#vsBox p'); p.innerHTML = ''; shareText(SHARE.total()).replace(/\n+/g, '\n').split('\n').forEach((l, i) => { if (i) p.append('\n'); if (/^(#|https?:)/.test(l)) { const e = document.createElement('i'); e.textContent = l; p.append(e); } else if (i === 1) { const e = document.createElement('span'); e.className = 'vsR'; e.textContent = l; p.append(e); } else p.append(l); }); this.say(''); this.fitR();
