@@ -7324,6 +7324,8 @@ function sgUpdate(dt, rate = 1) {
   sgClothMotion(dt);
 }
 function sgFaceTo(p) { SG.root.rotation.y = Math.atan2(p.x - SG.root.position.x, p.z - SG.root.position.z); }
+/* 新しい逆さ女：首を大きく傾けても、顔の真ん中が p に来るように置き直す（頭の骨は首の付け根にあり、傾けると顔が画面の外へずれていた） */
+function sgCenterFace(p) { const b = SG.bones.Head; if (!SG_NEW || !b) return; SG.root.updateMatrixWorld(true); const c = b.localToWorld(V(0, 0.146, 0.032)); SG.root.position.x += p.x - c.x; SG.root.position.z += p.z - c.z; SG.root.position.y += p.y + 0.046 - c.y; SG.root.updateMatrixWorld(true); }
 function sgPlaceHead(p, faceTo = camera.position) {   // 顔の位置がpになるよう置く
   SG.root.position.set(p.x, 0, p.z); sgFaceTo(faceTo); SG.root.updateMatrixWorld(true);
   const h = sgHead(V()); SG.root.position.x += p.x - h.x; SG.root.position.z += p.z - h.z; SG.root.position.y += p.y - h.y;
@@ -9645,7 +9647,7 @@ const HIDE = {
           sgPlaceHead(lkP(lk, 0.75, CONFIG.eyeHeight - 0.08, 0.36));
         }
         if (this.faceIn) {
-          const k = smooth(0.32, 0.62, this.t); const p = lkP(lk, lerp(0.75, 0.36, k), CONFIG.eyeHeight - 0.08, 0.36); sgPlaceHead(p);
+          const k = smooth(0.32, 0.62, this.t); const p = lkP(lk, lerp(0.75, SG_NEW ? 0.42 : 0.36, k), CONFIG.eyeHeight - 0.08, 0.36); sgPlaceHead(p); sgCenterFace(p);
           if (this.t > 1.05 && !this.mouth) { this.mouth = true; sgPlay('Scare_MouthOpen', 0.05); setTimeout(() => playSfx('laugh_close', { ear: 0.4, gain: 0.8 }), 420); }
           if (seen(sgHead(V()), { maxD: 1.2 })) award('lockerFace', 'ロッカーに隠れたのがバレる', 80);
           if (this.t > 2.4) { this.faceIn = false; this.mouth = false; this.finish(true); }
@@ -10154,7 +10156,7 @@ defEvent('toilet', {
     SG.root.rotation.set(0.24, this.side > 0 ? Math.PI : 0, 0); SG.ovYaw = 0; SG.ovPitch = 0.55;
     edgeHands.position.set(this.wx, 2.0, this.partZ); edgeHands.rotation.y = this.side > 0 ? 0 : Math.PI; edgeHands.visible = true;
     edgeHands.morphTargetInfluences[0]=0;
-    hairStrand.visible = true; hairStrand.position.set(this.wx + 0.06, 2.18, this.partZ - this.side * 0.08); hairStrand.rotation.y = this.side > 0 ? 0 : Math.PI;
+    hairStrand.visible = !SG_NEW;   /* 新しい逆さ女は本物の髪が仕切りの上から垂れるので、作り物の1本は出さない（棒に見えていた） */ hairStrand.position.set(this.wx + 0.06, 2.18, this.partZ - this.side * 0.08); hairStrand.rotation.y = this.side > 0 ? 0 : Math.PI;
   },
   update(dt) {
     this.t += dt; const st = this.st0; doorBloodUpdate(dt);
@@ -12939,7 +12941,7 @@ F2.updTeddyScare = function (dt) {
   } else if (S.scare === 'face') {
     S.st += (TEST && window.__F2HOLD) ? 0 : dt; S.pt -= dt; f2hold(10);
     if (S.pt <= 0) { S.pi = (S.pi + 1 + ((Math.random() * 2) | 0)) % 3; S.pt = rnd(0.07, 0.16); }   // 頭だけが不連続に3つの姿勢を行き来
-    const [y, p, r] = S.poses[S.pi]; SG.ovYaw = y; SG.ovPitch = p; SG.ovRoll = r;
+    const [y, p, r] = S.poses[S.pi], pk = SG_NEW ? 0.7 : 1;   /* 新しい逆さ女は首が長いので、振りは少し小さく */ SG.ovYaw = y * pk; SG.ovPitch = p * pk; SG.ovRoll = r * pk;
     F2.yawOff = S.tdir * 0.22 * smooth(0, 0.12, S.st);   // 振り向きの終わり10〜15°だけ、表示用のカメラで補助（ジャイロの基準は触らない）
     this.placeSG(Math.max(0.5, 0.62 - S.st * 0.1)); focus.override = 0.6 * NEAR_K;
     U.stat.value = screamGap() ? 0.4 : 0; U.tear.value = rnd(0.02, 0.14); world.vhs = Math.max(world.vhs, 0.5);
@@ -12950,7 +12952,7 @@ F2.updTeddyScare = function (dt) {
     if (S.st > 0.3) { F2.yawOff = 0; U.stat.value = 0; U.tear.value = 0; sgSetOpacity(0); SG.root.scale.setScalar(1); SG.ovYaw = SG.ovPitch = SG.ovRoll = 0; sgEmissive(0x2a1010); focus.override = null; WD.release(true); S.scare = S.after || 'done'; S.after = null; S.zone = null; F2.busy = false; world.lastEventEnd = world.t; world.quietUntil = world.t + 20; }
   }
 };
-F2.placeSG = function (d) { d *= NEAR_K; const f = camFwd(); f.y = 0; f.normalize(); const p = camera.position.clone().addScaledVector(f, d); p.y = camera.position.y - 0.05; sgPlaceHead(p); };
+F2.placeSG = function (d) { d *= NEAR_K; const f = camFwd(); f.y = 0; f.normalize(); const p = camera.position.clone().addScaledVector(f, d); p.y = camera.position.y - 0.05; sgPlaceHead(p); sgCenterFace(p); };
 
 /* 4. 先生の椅子：入室して少し経つと座面だけが回り、引っ掛かって止まる */
 F2.updChair = function (dt) {
@@ -21703,7 +21705,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.135';
+const VERSION = '1.0.136';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -24344,7 +24346,7 @@ const SMASH = {
         for (const s of [1, -1]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.7), new THREE.MeshBasicMaterial({ map: this.crackTex(), transparent: true, alphaTest: 0.3 })); q.position.copy(h).addScaledVector(o.n, s * 0.035); q.lookAt(q.position.clone().addScaledVector(o.n, s)); scene.add(q); this.decals.push(q); }
         o.ph = 'face'; o.t = 0; world.vhs = Math.max(world.vhs || 0, 0.6); jumpSting('jump_a', 1.1, 2.4);
         { const p0 = DOORS2.hole(d), n = o.n; renderer.localClippingEnabled = true; o.clip = [new THREE.Plane(n.clone().negate(), n.dot(p0) + 0.02), new THREE.Plane(V(0, 1, 0), -(o.face.y - 0.17))];   // 裂け目のこちら側に出るのは顔だけ（体は戸の向こう）
-          for (const m of SG.mats) { m.clippingPlanes = o.clip; m.clipIntersection = true; m.needsUpdate = true; } }
+          for (const m of SG.mats) { if (SG_NEW && SG.strands && m === SG.strands.material) continue;   /* 髪は裂け目から垂らす（切ると、髪のない頭に見えた） */ m.clippingPlanes = o.clip; m.clipIntersection = true; m.needsUpdate = true; } }
       }
     } else if (o.ph === 'face') {   // 裂け目から顔を出したまま、10秒動けない。顔は回さず、小刻みにガタガタ
       sgSetOpacity(1); SG.ovYaw = 0; SG.ovPitch = 0; SG.ovRoll = Math.sin(o.t * 47) * 0.05;
@@ -26229,7 +26231,7 @@ const URPREY = {
       ok: () => SG.ready && world.womanUp && !world.mannRun && !world.phanRun && !world.sealedWoman && !WD.borrowed && !CAP.on && !WARP.on && !WD.scripted && !(typeof PHAN !== 'undefined' && PHAN.on),
       pos: () => V(WD.pos.x, WD.pos.y || 0, WD.pos.z), top: () => (WD.pos.y || 0) + 1.3,
       take() { if (CH.state !== 'off') CH.stop(); WD.prey = true; WD.borrowed = true; WD.path = []; WD.extra = null; WD.glance = null; sgSetOpacity(1); },
-      put(p, yaw, ph, dt) { WD.pos.x = p.x; WD.pos.z = p.z; WD.heading = yaw; SG.root.position.set(p.x, p.y, p.z); SG.root.rotation.set(ph.pitch || 0, yaw, 0); SG.ovRoll = ph.roll || 0; sgSetOpacity(1); sgPlay(ph.walk ? 'Walk' : 'Walk', 0.15); },
+      put(p, yaw, ph, dt) { WD.pos.x = p.x; WD.pos.z = p.z; WD.heading = yaw; SG.root.position.set(p.x, p.y, p.z); SG.root.rotation.set(ph.pitch || 0, yaw, 0); SG.ovRoll = ph.roll || 0; sgSetOpacity(1); if (SG_NEW) SGN.go(ph.walk ? 'Stand_Walk' : 'Idle_Tremble', 0.15, ph.walk ? 1.7 : 2.4); else sgPlay('Walk', 0.15); },   /* 2026-12-24 逃げる時は足で走る・つかまったら震える（毎回最初から流し直していて、動きが止まっていた） */
       scream() { const p = V(WD.pos.x, (WD.pos.y || 0) + 1.5, WD.pos.z); wdScream(0.05, 0.9, 1.1, 1, Object.assign({ pos: p }, URPREY.hear(p))); },   /* 2026-11-18 食べられている逆さ女の頭のあたりから（遠いほど小さく・違う階はこもる・振動なし） */
       give() { WD.prey = false; WD.borrowed = false; },
       gone() { WD.prey = false; SG.root.rotation.set(0, 0, 0); SG.ovRoll = 0; sgSetOpacity(0); WD.release(true); ITEM.banishWoman(); world.sealedWoman = true; },
@@ -30240,7 +30242,9 @@ const CEIL = {
     W.borrowed = true; W.glance = null; SG.ovYaw = SG.ovPitch = SG.ovStretch = SG.ovRoll = 0; try { WARP.spawn(this.from); SND.splat ? SND.splat(this.from) : SND.thud(V(this.from.x, this.from.y + 0.1, this.from.z), 0.35); } catch (e) { }
     if (TEST || DEV) console.log('CEIL start'); },
   ceilY() { return (player.y > LH - 0.6 ? LH : 0) + HT; },
-  pose(p, yaw) { const R = SG.root; R.rotation.order = 'YXZ'; R.rotation.set(Math.PI / 2, yaw + Math.PI, 0); R.position.copy(p); R.updateMatrixWorld(true); const h = sgHead(V()); R.position.x += p.x - h.x; R.position.y += p.y - h.y + 0.1; R.position.z += p.z - h.z; },
+  /* 天井での顔の位置。新しい逆さ女は首を傾けると顔が大きくずれるので、骨ではなく顔の真ん中から逆算する（前のモデルは今まで通り） */
+  H() { const b = SG.bones.Head; if (!SG_NEW || !b) return sgHead(V()); const yw = this.yw ?? player.yaw, c = b.localToWorld(V(0, 0.146, 0.032)); c.x += Math.sin(yw) * 0.146; c.z += Math.cos(yw) * 0.146; c.y += 0.132; return c; },
+  pose(p, yaw) { const R = SG.root; R.rotation.order = 'YXZ'; R.rotation.set(Math.PI / 2, yaw + Math.PI, 0); R.position.copy(p); R.updateMatrixWorld(true); const h = this.H(); R.position.x += p.x - h.x; R.position.y += p.y - h.y + 0.1; R.position.z += p.z - h.z; if (SG_NEW) R.updateMatrixWorld(true); },
   /* 2026-12-24 本人の指摘：頭上に現れる瞬間に明確にかくつく。出る瞬間に髪を作り、顔だけを見せる切り取り用の描画プログラムもその場で作っていた
      → 髪は1つを作って使い回し、切り取り用も遊び始めの準備の時に一度描いておく */
   prep() {
@@ -30264,20 +30268,20 @@ const CEIL = {
   hairAt(h) { const yw = this.yw ?? player.yaw, f = V(-Math.sin(yw), 0, -Math.cos(yw)); this.hair.position.set(h.x + f.x * this.HC, this.top ?? h.y, h.z + f.z * this.HC); this.hair.rotation.y = yw; },
   /* 顔だけを見せる：頭のまわりの箱の外（首・服・体）と、天井より上を消す */
   clip(H, top) { if (!this.cp) this.cp = [0, 1, 2, 3, 4].map(() => new THREE.Plane()); const yw = this.yw ?? player.yaw, f = V(-Math.sin(yw), 0, -Math.cos(yw)), sd = V(Math.cos(yw), 0, -Math.sin(yw)), P = this.cp;
-    P[0].set(V(0, -1, 0), top); P[1].normal.copy(f); P[1].constant = -f.dot(H) - 0.0; P[2].normal.copy(f).negate(); P[2].constant = f.dot(H) + 0.3;   /* 頭の骨から体側（-f）は首なので切る。顔は +f 側 */ P[3].normal.copy(sd); P[3].constant = -sd.dot(H) + 0.115; P[4].normal.copy(sd).negate(); P[4].constant = sd.dot(H) + 0.115;   /* 髪の輪（顔の輪郭）とそろえる */
+    P[0].set(V(0, -1, 0), top); P[1].normal.copy(f); P[1].constant = -f.dot(H) - (SG_NEW ? 0.03 : 0); P[2].normal.copy(f).negate(); P[2].constant = f.dot(H) + (SG_NEW ? 0.46 : 0.3);   /* 頭の骨から体側（-f）は首なので切る。顔は +f 側 */ P[3].normal.copy(sd); P[3].constant = -sd.dot(H) + (SG_NEW ? 0.15 : 0.115); P[4].normal.copy(sd).negate(); P[4].constant = sd.dot(H) + (SG_NEW ? 0.15 : 0.115);   /* 髪の輪（顔の輪郭）とそろえる */
     if (!this.clipOn) { this.clipOn = true; renderer.localClippingEnabled = true; for (const m of SG.mats) { m.clippingPlanes = P; m.needsUpdate = true; } for (const o of SG.meshes || []) { o.userData.cs0 = o.castShadow; o.castShadow = false; } } },   /* 体の影も天井に落とさない */
   unclip() { if (!this.clipOn) return; this.clipOn = false; for (const m of SG.mats) { m.clippingPlanes = null; m.needsUpdate = true; } for (const o of SG.meshes || []) if (o.userData.cs0 !== undefined) o.castShadow = o.userData.cs0; },
   stop() { this.on = false; try { this.unclip(); if (SG.strands) SG.strands.visible = true; if (SG.hairSim) SG.hairSim.uK.value = 1; if (this.hair) { this.hair.visible = false; this.hair = null; } SG.root.rotation.order = 'XYZ'; SG.root.rotation.set(0, SG.root.rotation.y, 0); if (WD.borrowed && !CAP.on && !(typeof OFUDA !== 'undefined' && OFUDA.on)) WD.release(true); } catch (e) { } },
   grab() { this.ph = 'grab'; CAP.ceil = true; CAP.start(); if (CAP.on) { if (TEST || DEV) console.log('CEIL grab'); return; } CAP.ceil = false; if (world.t < (world.invUntil || 0) && !WD.borrowed) { WD.borrowed = true; } if (world.t < (world.invUntil || 0)) { this.ph = 'ceil'; this.see = 0; return; } this.stop(); },
   update(dt) {
     if (!this.on) { if (this.can()) { if (!this.at) this.at = world.t + (WF('ceilwoman') ? 3 : rnd(15, 60)); if (world.t >= this.at) this.start(); } return; }
-    if (CAP.on) { const h = sgHead(V()); if (this.hair) { this.hairAt(h); this.hair.position.y = Math.min(this.top || h.y, h.y + 0.12); } if (this.clipOn) this.clip(h, Math.min(this.top || 99, h.y + 0.14)); if (CAP.done || world.state !== 'play') this.unclip(); return; }
+    if (CAP.on) { const h = this.H(); if (this.hair) { this.hairAt(h); this.hair.position.y = Math.min(this.top || h.y, h.y + 0.12); } if (this.clipOn) this.clip(h, Math.min(this.top || 99, h.y + (SG_NEW ? 0.2 : 0.14))); if (CAP.done || world.state !== 'play') this.unclip(); return; }
     if (world.state !== 'play') return; this.t += dt;
     if (this.ph === 'sink') { const k = smooth(0, 1.4, this.t); SG.root.position.set(this.from.x, this.from.y - 2.1 * k, this.from.z); if (this.t >= 1.4) { this.ph = 'ceil'; sgSetOpacity(1); this.hair = this.mkHair(); } return; }
     if (this.ph !== 'ceil') return;
     const dy = Math.atan2(Math.sin(player.yaw - this.yw), Math.cos(player.yaw - this.yw)); this.yw += dy * Math.min(1, dt * 1.2);   // 体の向きは少し遅れてついてくる（足は後ろ側）
     const tgt = V(player.x, this.ceilY() - 0.14, player.z);   /* 顔が天井からにゅっと出ている高さ */ this.cur = this.cur ? this.cur.lerp(tgt, Math.min(1, dt * 4)) : tgt.clone(); this.cur.y = tgt.y + (this.up || 0); this.pose(this.cur, this.yw);
-    const h = sgHead(V()); this.top = this.ceilY() - 0.005; this.clip(h, this.top); this.hairAt(h);
+    const h = this.H(); this.top = this.ceilY() - 0.005; this.clip(h, this.top); this.hairAt(h);
     /* 見上げて、顔をしっかり画面に入れたら */
     if (!player.hidden && player.pitch > 0.35) this.see += dt; else this.see = Math.max(0, this.see - dt);   /* 2026-12-24 本人：少し上を向いたら（約20度）、そのままカメラが上へ引っぱられて襲われる */
     if (this.see > 0.12 && !(this.up > 0.05)) { this.grab(); return; }
@@ -30555,7 +30559,7 @@ const ENDING = {
         if (k === 'mann') { if (!MANN.ready && !MANN.root) return; if (!this.mOp) { this.mOp = 1; MANN.setOp && MANN.setOp(1); } MANN.root.position.set(x, fy, z); MANN.root.rotation.y = f; MANN.root.visible = true; }
         else { if (!URAH.root) return; URAH.root.position.set(x, fy, z); URAH.root.rotation.y = f; URAH.root.visible = true; }
         this.wave(k, now); }
-      else if (k === 'woman') { if (!SG.ready) return; const u = now - TOUR.t0, [x, z] = back(c.x, c.z, yw, Math.max(2.4, 6.5 - u * 0.65), 1.2); if (!this.wWalk) { this.wWalk = 1; try { sgPlay('Walk'); } catch (e) { } } try { SG.mixer.update(dt); } catch (e) { }
+      else if (k === 'woman') { if (!SG.ready) return; const u = now - TOUR.t0, [x, z] = back(c.x, c.z, yw, Math.max(2.4, 6.5 - u * 0.65), 1.2); if (SG_NEW) { const mv = 6.5 - u * 0.65 > 2.4; SG.ovYaw = SG.ovPitch = SG.ovRoll = 0; SGN.go(mv ? 'Stand_Walk' : 'Idle_Tremble', 0.35, mv ? 0.75 : 1); }   /* 2026-12-24 新しい逆さ女：滑らず、足で歩いて近づく。止まったら佇んで震える */ else if (!this.wWalk) { this.wWalk = 1; try { sgPlay('Walk'); } catch (e) { } } try { SG.mixer.update(dt); } catch (e) { }
         sgSetOpacity(1); SG.root.position.set(x, fy, z); SG.root.rotation.set(0, Math.atan2(c.x - x, c.z - z), 0); SG.root.visible = true; }
       else if (k === 'spider') { if (!SP.ready || !SP.wrap) return; SP.pos = SP.pos || V(); SP.lv = lv; const [sx, sz] = back(c.x, c.z, yw, 3.3, 1.2); SP.pos.set(sx, spCeil(lv), sz); SP.yaw = yw + Math.PI;   /* 2026-11-17 少し遠目（後ろ上の天井）で、顔をカメラに向ける */ SP.apply(); SP.wrap.visible = true; } } catch (e) { } },
   /* 手を振る：片腕をまっすぐ上へ伸ばし、肩（根元）を起点に左右に大きく振る */
@@ -32755,7 +32759,9 @@ const SPH = {
     const head = sgHead(V());
     if (onScreen(head, 0.95) && clearLine(head)) { this.lurk = null; WD.wait = 0; WD.noDetectUntil = 0; CH.start('chase'); CH.grace = 0.5; CH.speedMul = 0.5; try { CHATLOG.add('sph', { p: 'behind' }); } catch (e) { } if (TEST || DEV) console.log('SPH seen -> chase'); return; }
     /* 振り返るまで、背中のすぐ後ろについてくる（見えていない時だけ動く） */
-    const p = this.spot(); if (p && p.distanceTo(V(WD.pos.x, p.y, WD.pos.z)) > 0.9 && !onScreen(head, 1.3)) { WD.pos.copy(p); WD.node = nearestNode(p.x, p.z, undefined, p.y); }
+    const p = this.spot(); if (L.px === undefined) { L.px = player.x; L.pz = player.z; }
+    /* 2026-12-24 その場で振り返ると、女も背中側へ回り込み続けて、いつまでも見えなかった → 主人公が歩いた時だけついてくる */
+    if (p && Math.hypot(player.x - L.px, player.z - L.pz) > 0.5 && p.distanceTo(V(WD.pos.x, p.y, WD.pos.z)) > 0.9 && !onScreen(head, 1.3)) { L.px = player.x; L.pz = player.z; WD.pos.copy(p); WD.node = nearestNode(p.x, p.z, undefined, p.y); }
     WD.heading = Math.atan2(player.x - WD.pos.x, player.z - WD.pos.z); WD.wait = 99; WD.noDetectUntil = world.t + 5;
     if (L.t > 25) { this.lurk = null; WD.wait = 0; WD.noDetectUntil = 0; }   /* 振り返らないまま：ふつうに戻る */
   },
