@@ -934,7 +934,7 @@ body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9
 #veExp .ghL{--s:66px;margin:-6px auto 4px}#veExG{width:min(260px,calc(var(--vw, 1vw) * 70));height:8px;margin:10px auto 0;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#veExG i{display:block;height:100%;width:0;background:#ffd400;border-radius:4px;transition:width .2s linear}
 #vedit:not(.run) #veExp .ghL,#vedit:not(.run) #veExG,#vedit:not(.run) #veTip{display:none}
 /* 2026-12-24 本人：書き出し中は、おばけを小さくして全体を上へ寄せ、中止は右上、下に「TIPS」（遊び方のコツが5秒おきに変わる） */
-#vedit.run #veExp{flex-direction:column;gap:10px}#vedit.run .veExBox{position:relative;padding:14px 18px 16px}#vedit.run #veExp .ghL{--s:42px;margin:0 auto 2px}#vedit.run #veExP{margin-top:0}#vedit.run #veExK{word-break:keep-all}
+#vedit.run #veExp{flex-direction:column;gap:10px}#vedit.run .veExBox{position:relative;padding:14px 18px 16px}#vedit.run #veExp .ghL{--s:42px;margin:0 auto 2px}#vedit.run #veExP{margin-top:0}#vedit.run #veExK{word-break:keep-all;overflow-wrap:anywhere}
 #vedit.run #veExBtns{position:absolute;top:8px;right:8px;margin:0}#vedit.run #veExBtns button{flex:none;min-height:36px;padding:0 14px;border-radius:10px;font-size:13px}
 #veTip{width:min(340px,100%);box-sizing:border-box;padding:12px 16px 13px;border-radius:16px;background:#141416;border:1px solid #3a3834}#veTip b{display:inline-block;padding:2px 9px;border-radius:6px;background:#ffd34d;color:#1a1400;font:800 11px/1.5 system-ui,-apple-system,sans-serif;letter-spacing:.1em}
 #veTip p{margin:8px 0 0;min-height:3.2em;font-size:14px;line-height:1.6;color:#f2ede2;text-align:left;word-break:keep-all;overflow-wrap:anywhere;transition:opacity .25s}#veTip p.out{opacity:0}@media (max-width:350px){#veTip p{font-size:12.5px}#vedit.run #veExK{font-size:12px}}#veTip p span{display:inline-block}
@@ -6538,9 +6538,9 @@ function schoolHairMap(){
   const wave=.58*Math.sin(20*u0+.73*Math.sin(t*4.5+u0))+.42*Math.cos(33*u0+t*2.6);
   const glint=Math.exp(-Math.pow((t-.36-.08*Math.sin(u0*2))/.29,2));
   const tone=52+14*(rough-.5)+10*(paired-.5)+15*(gr-.5)+5*wave+8*glint-6*Math.max(0,.24-t);
-  const edges=Math.min(u,1-u),start=.025+.025*(1-t),end=.962+.026*paired;
-  const fiber=cap?1:Math.min(1,Math.max(0,(edges-start+.034*(rough-.45))/.017))*
-   Math.min(1,Math.max(0,(end-t)/.036));
+  const end=.962+.026*paired;
+  // 2026-12-24 両端を透かすと、筒の合わせ目（後頭部の真ん中）が縦に抜けて地肌が見えていたので、毛先だけ透かす
+  const fiber=cap?1:Math.min(1,Math.max(0,(end-t)/.036));
   const k=(j*w+i)*4;data[k]=tone;data[k+1]=tone*.955;data[k+2]=tone*.950;data[k+3]=255*fiber;
  }
  const tex=schoolHairAtlas=new THREE.DataTexture(data,w,h,THREE.RGBAFormat);
@@ -6617,7 +6617,9 @@ function schoolHairShape(ghost,head,torso){
   row(8,4,o);
  }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));
- g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(J,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W,4));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
+ g.setAttribute('skinIndex',new THREE.Uint16BufferAttribute(J,4));g.setAttribute('skinWeight',new THREE.Float32BufferAttribute(W,4));g.setIndex(I);g.computeVertexNormals();
+ {const N=g.attributes.normal,w=cols+1;for(let i=0;i<=rows;i++){const a=i*w,b=a+cols,x=N.getX(a)+N.getX(b),y=N.getY(a)+N.getY(b),z=N.getZ(a)+N.getZ(b),l=Math.hypot(x,y,z)||1;N.setXYZ(a,x/l,y/l,z/l);N.setXYZ(b,x/l,y/l,z/l);}}   // 合わせ目の陰影をなめらかに
+ g.computeBoundingSphere();g.computeBoundingBox();
  schoolHairGeometries.set(key,g);return g;
 }
 function finishSchoolHair(H,ghost){
@@ -8143,9 +8145,11 @@ touchEl.addEventListener('pointerdown', e => {
     stickEl.style.left = x + 'px'; stickEl.style.top = y + 'px'; stickEl.style.display = 'block'; knob.style.transform = '';
     return;
   }
+  /* 離した知らせが届かず、もうない指が視点の指として残っていると、次の指が反応しない → 0.4秒動いていなくて、触れている指の数とも合わなければ外す */
+  if (touch && zone === 'look' && lookId !== null) { const o = ptrs.get(lookId); if (!o || (ptrs.size > touchN && performance.now() - (o.t || 0) > 400)) { ptrs.delete(lookId); lookId = null; } }
   const role = lookId === null && (!touch || zone === 'look') ? 'look' : 'idle';
   if (role === 'look') lookId = e.pointerId;
-  ptrs.set(e.pointerId, { role, x, y });
+  ptrs.set(e.pointerId, { role, x, y, t: performance.now() });
 }, { passive: false });
 touchEl.addEventListener('pointermove', e => {
   const p = ptrs.get(e.pointerId); if (!p) return; e.preventDefault();
@@ -8155,9 +8159,15 @@ touchEl.addEventListener('pointermove', e => {
     input.sx = vx; input.sy = vy; knob.style.transform = `translate(${vx * 36}px,${vy * 36}px)`;
   } else if (p.role === 'look') {
     const s = CONFIG.lookSens * (typeof opt !== 'undefined' && opt.sens || 1) * SENS_BASE * (e.pointerType === 'touch' ? CONFIG.touchLookMul : 1) / Math.max(0.8, Math.sqrt(zoom));
-    look.yaw -= dx * s; look.pitch = clamp(look.pitch - dy * s, -1.54, 1.54);
+    look.yaw -= dx * s; look.pitch = pitchLim(look.pitch - dy * s); p.t = performance.now();
   }
 }, { passive: false });
+/* 2026-12-24 本人の指摘：指で上げても途中で止まる・動かない時がある
+   画面の上下＝スマホの傾き（gyro.pitch）＋指の分（look.pitch）。前は指の分だけを±1.54で止めていたので、
+   ・下向きに持っていると、指をどれだけ動かしても真上まで届かない
+   ・合計が上限をこえた分がたまり、戻す時にその分だけ画面が動かなかった
+   → 合計が上限に収まるように、指の分を止める */
+function pitchLim(v) { const g = gyro.on && gyro.got ? gyro.pitch : 0; return clamp(v, -1.54 - g, 1.54 - g); }
 function endPtr(e) {
   const p = ptrs.get(e.pointerId); if (!p) return; ptrs.delete(e.pointerId);
   if (p.role === 'stick') { stickId = null; input.sx = input.sy = 0; stickEl.style.display = 'none'; }
@@ -10776,13 +10786,35 @@ const SELF = {
       finally{selfCam.position.copy(sp);selfCam.quaternion.copy(sq);selfCam.updateMatrixWorld(true);F1G.visible=v1;F2G.visible=v2;renderer.setRenderTarget(prt);}
     }
     catch(e){console.warn('校舎の描画を準備できませんでした',e);}
+    this.late.seen(); if (typeof CEIL !== 'undefined') CEIL.prep();
     if(TEST||DEV)console.log('SELF warmAll',renderer.info.programs.length);
+  },
+  /* 2026-12-24 本人の指摘：2階へ上がる時のカクつき。warmAll のあとに届いた2階の物（美術室・棚・楽器など）は準備から漏れて、階段に入った瞬間にまとめて準備していた。
+     → 届いた物を見つけたら、同じ形・同じ材質の写しをカメラの後ろに置いて、1コマに少しずつ描いておく（画面には映らない） */
+  late: {
+    G: new WeakSet(), M: new WeakSet(), q: [], at: 0, grp: null,
+    mats: o => o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [],
+    mark(o) { this.G.add(o.geometry); for (const m of this.mats(o)) this.M.add(m); },
+    seen() { scene.traverse(o => { if (o.isMesh) this.mark(o); }); },
+    clear() { if (this.grp) while (this.grp.children.length) this.grp.remove(this.grp.children[0]); },
+    tick() {
+      if (!this.grp) { this.grp = new THREE.Group(); this.grp.name = 'late-warm'; scene.add(this.grp); }
+      this.clear();
+      if (!this.q.length && !CEIL.hairP && CH.state === 'off' && world.t > 3) CEIL.prep();
+      if (!this.q.length) { if (world.t < this.at) return; this.at = world.t + 1.5; F2G.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isBatchedMesh && o.geometry && o.material && (!this.G.has(o.geometry) || this.mats(o).some(m => !this.M.has(m)))) { this.mark(o); this.q.push(o); } }); if (!this.q.length) return; if (TEST || DEV) console.log('SELF late warm', this.q.length); }
+      let newM = 0; const cp = camera.position;
+      for (let n = 0; n < 5 && this.q.length; n++) {
+        const o = this.q.shift(), key = this.mats(o).some(m => { try { return !renderer.properties.get(m).currentProgram; } catch (e) { return false; } }); if (key && newM > 1) { this.q.unshift(o); break; } if (key) newM++;
+        const c = o.isInstancedMesh ? new THREE.InstancedMesh(o.geometry, o.material, 1) : new THREE.Mesh(o.geometry, o.material); if (o.isInstancedMesh && o.instanceColor) c.setColorAt(0, new THREE.Color(1, 1, 1)); if (o.isInstancedMesh) c.setMatrixAt(0, new THREE.Matrix4());
+        c.frustumCulled = false; c.receiveShadow = o.receiveShadow; c.layers.mask = o.layers.mask; c.scale.setScalar(1e-4); c.position.set(cp.x + Math.sin(player.yaw) * 2, cp.y, cp.z + Math.cos(player.yaw) * 2); this.grp.add(c);
+      }
+    },
   },
   update(dt) {
     // スマホのライトは本体の背面＝顔より前にある。インカメラ中は光源を顔の前へ出し、自分の顔やあごを内側から照らさない
     if (world.selfie) flash.position.set(0.0, -0.08, -0.34); else flash.position.set(0.04, -0.06, 0.02);
     screenGlow.intensity = world.selfie ? 0 : 0.3;   // 手元の画面の光：インカメラ中は顔のすぐ前で白飛びさせるので切る（代わりに減衰なしの柔らかい光）
-    if (!world.selfie) { selfLight.intensity = 0; if (!this.warmed) this.warm(); else if (!this.warmedAll && world.state === 'play' && (typeof URAH === 'undefined' || URAH.ready || world.t > 8)) this.warmAll(); return; }
+    if (!world.selfie) { selfLight.intensity = 0; if (!this.warmed) this.warm(); else if (!this.warmedAll && world.state === 'play' && (typeof URAH === 'undefined' || URAH.ready || world.t > 8)) this.warmAll(); else if (this.warmedAll && world.state === 'play') this.late.tick(); return; }
     if (player.hidden || HIDE.lk || CAP.on || world.dark) { this.set(false); return; }
     selfLight.intensity = PERM.active('light') ? 1.3 : 0.55; selfLight.distance = PERM.active('light') ? 3.6 : 2.2;   // 2026-11-14 リングライト
     // 自撮りのまま振り返った量
@@ -13598,7 +13630,10 @@ SP.updChase = function (dt, fp) {
   const gStair = !!stairZone(G.x, G.z), gLv = G.y > 1.6 ? 1 : 0;
   const direct = !inStair && !gStair && gLv === this.lv && !segBlocked(this.pos.x, this.pos.z, G.x, G.z, this.lv, 0.12, !ret);   // 追跡中は窓ガラスを破ってまっすぐ来る
   let tx = G.x, tz = G.z;
-  if (!direct) {
+  /* 2026-12-24 階段の途中に立っている主人公へ：同じ並びの段まで来たら、そのまま近づく（前は踊り場の点で止まったままだった） */
+  const flight = !ret && inStair && gStair && stairZone(G.x, G.z) === stairZone(this.pos.x, this.pos.z) && Math.abs(G.z - this.pos.z) < 0.6 && Math.abs(G.y - this.gy) < 1.7;
+  if (flight) this.cpath = [];
+  else if (!direct) {
     this.repath -= dt;
     const pn = nearestNode(G.x, G.z, undefined, G.y);
     if (!this.cpath.length || ((pn !== this.pNode || this.repath <= 0) && !oscLocked(this))) {   // 目標の近くの点が変わった時（か2秒ごと）だけ道を引き直す。毎回引き直すと踊り場で行ったり来たりした
@@ -16510,6 +16545,7 @@ const MANN = {
           if (this.hT >= MD.ready) { this.hph = 'run'; this.hT = 0; this.jumpY = 0; this.restPose(); this.play('Run', 1.9); this.step(0.8); }
         } else if (this.hph === 'run') {
           let move = MD.speed * Math.min(1, 0.4 + this.hT * 2) * dt;
+          if (!this.path.length && !player.hidden && Math.abs(player.y - this.pos.y) < 1.7) { const z = stairZone(player.x, player.z); if (z && z === stairZone(this.pos.x, this.pos.z)) this.path.push(V(player.x, player.y, player.z)); }   /* 2026-12-24 階段の途中にいる主人公へも、最後まで近づく（前は踊り場で止まったままだった） */
           while (move > 0 && this.path.length) {
             const t = this.path[0], dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
             if (d > 0.01) this.face(Math.atan2(dx, dz), dt, 7);
@@ -18597,7 +18633,7 @@ function tick(now) {
   // 視点
   if (KB.down('lookL')) look.yaw += 1.8 * dt; if (KB.down('lookR')) look.yaw -= 1.8 * dt; PCLOOK.tick(dt); FIXCAM.tick(dt); LID.tick(dt); UNDER.update(dt); KOK.update(dt); MYNAME.update(dt); NEWEV.update(dt); if(FIRSTHALL.time)FIRSTHALL.tick(dt); POSTER.update(dt); HOMAGE.update(dt); RAP.update(dt); NEWWING.update(dt); CALL.update(dt); FDET.update(dt); CROUCH.tick(dt);
   if (KB.down('lookU')) look.pitch = clamp(look.pitch + 1.2 * dt, -1.54, 1.54); if (KB.down('lookD')) look.pitch = clamp(look.pitch - 1.2 * dt, -1.54, 1.54);
-  if (gyro.on && gyro.got) { player.yaw = look.yaw + (gyro.acc - gyro.ref); player.pitch = clamp(gyro.pitch + look.pitch, -1.55, 1.55); }
+  if (gyro.on && gyro.got) { if (Math.abs(gyro.pitch + look.pitch) > 1.55) look.pitch = pitchLim(look.pitch); player.yaw = look.yaw + (gyro.acc - gyro.ref); player.pitch = clamp(gyro.pitch + look.pitch, -1.55, 1.55); }
   else { player.yaw = look.yaw; player.pitch = look.pitch; }
   if (CAP.on) { player.yaw = CAP.camYaw; player.pitch = CAP.camPitch; }
   if (CALL.lockYaw !== undefined) { player.yaw = CALL.lockYaw; player.pitch = CALL.lockPitch || 0; }   /* 2026-11-17 着信のあと、後ろの顔が迫る間は操作をきかなくする */   // 捕まったら強制的に振り向かされる
@@ -21376,7 +21412,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.121';
+const VERSION = '1.0.122';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -21624,12 +21660,13 @@ const ACH = {
     const d = this.load(), el = document.createElement('div'); el.className = 'achBox'; const L = n => Number(n).toLocaleString('ja-JP');
     const ri = yrankIdx(d.total), nx = YRANK[ri + 1];   // 2026-11-14 ランク → 累計いいね → 撮れ高実績（神回ランキング）の順
     /* 2026-11-14 ランクの枠：左にランク、右上に「ランク一覧」、左下に累計いいね、右下に次のランクまでの進み具合（横幅いっぱいに使う） */
+    const inPlay = world.state === 'play' || world.state === 'paused';   /* 2026-12-24 本人：プレイ中は、いいね数だけ分かればよい（内訳・動画は開けない） */
     const cur = YRANK[ri][2], pr = nx ? clamp((d.total - cur) / (nx[2] - cur), 0, 1) : 1;
     el.innerHTML = `<div class="achTop"><div class="achRow1"><div class="achRk"><span>${TR('ランク')}</span><b>${yrankName(ri)}</b></div><button class="achRkBtn" type="button">${cui('rkList')} ›</button></div>`
       + `<div class="achRow2"><div><div class="achTotH">${cui('subsH')}</div><div class="achTot"><b>${cui('subsN', d.total)}</b></div></div>`
       + `<div class="achNext">${nx ? `<div class="achNxT">${cui('nextName')}<b>${LANG === 'en' ? nx[4] : nx[1]}</b></div><div class="achBar"><i style="width:${(pr * 100).toFixed(1)}%"></i></div><div class="achNxN">${cui('next', nx[2] - d.total)}</div>` : `<div class="achNxN">${cui('top')}</div>`}</div></div></div>` + `<div class="achH">${TR('撮れ高実績')}</div><div class="achSub">${TR('歴代の神回ランキング')}</div>`
-      + (d.best.length ? `<ol class="achList">${d.best.map((b, i) => `<li data-i="${i}"><span class="ar">${i + 1}</span><span class="al"><i class="like"></i>${L(b.n)}</span><span class="atl">${i < 3 && b.v ? '<span></span>' : ''}</span><span class="ad">${b.d}${b.v ? '<i class="achCam">▶</i>' : ''}</span></li>`).join('')}</ol><div class="achHint">${TR('タップで、その回の内訳（上位3位は動画も）を見られます')}</div>` : `<div class="achNone">${TR('まだ記録がありません')}</div>`);
-    for (const li of el.querySelectorAll('.achList li')) li.addEventListener('click', e => { e.stopPropagation(); GOD.open(+li.dataset.i); });
+      + (d.best.length ? `<ol class="achList">${d.best.map((b, i) => `<li data-i="${i}"><span class="ar">${i + 1}</span><span class="al"><i class="like"></i>${L(b.n)}</span><span class="atl">${i < 3 && b.v && !inPlay ? '<span></span>' : ''}</span><span class="ad">${b.d}${b.v && !inPlay ? '<i class="achCam">▶</i>' : ''}</span></li>`).join('')}</ol>${inPlay ? '' : `<div class="achHint">${TR('タップで、その回の内訳（上位3位は動画も）を見られます')}</div>`}` : `<div class="achNone">${TR('まだ記録がありません')}</div>`);
+    if (inPlay) for (const li of el.querySelectorAll('.achList li')) li.style.cursor = 'default'; else for (const li of el.querySelectorAll('.achList li')) li.addEventListener('click', e => { e.stopPropagation(); GOD.open(+li.dataset.i); });
     el.querySelector('.achRkBtn').addEventListener('click', e => { e.stopPropagation(); RKLIST.open(); });
     VTITLE.prune();
     for (const li of el.querySelectorAll('.achList li')) { const sp = li.querySelector('.atl span'); if (!sp) continue; VTITLE.show(sp, d.best[+li.dataset.i].id); }   // 2026-11-14 動画タイトル（1行。編集は開いてから）
@@ -22958,6 +22995,7 @@ const HUB = {
 #start.hub #shopRow>button{width:auto!important;height:58px!important;margin:0!important;padding:0 6px!important;border-radius:14px!important;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;white-space:nowrap}
 #start.hub #bagBtn::after{content:attr(data-l);font-size:12px;font-weight:700;color:inherit}
 #start.hub .opts>*{display:none!important}#start.hub .opts>#startRow{display:flex!important}
+#start.hub.hbEdit .hbPen{background:#ffd34d!important;border:none!important;color:#1a1400!important;font-weight:800!important;opacity:1!important}
 #start.hub.hbEdit .opts>.opt:first-child,#start.hub.hbEdit .opts>#yomiRow{display:flex!important}#start.hub.hbEdit .opts>#nameNg:not([style*="display: none"]):not([style*="display:none"]){display:block!important}
 #start.hub .opts{margin-top:14px}#start.hub.hbEdit .opts{order:2;margin-top:6px}#start.hub.hbEdit #hubHead{margin-bottom:10px}
 #start.hub #goBtn{margin-top:auto;font-size:19px;width:min(92%,380px);padding-top:16px;padding-bottom:16px}
@@ -25497,9 +25535,8 @@ body.footVideo #view{position:fixed;inset:auto;left:50%;top:var(--fv-top);width:
 #footUI.fLeaving{opacity:0}
 #footUI .fPanel{position:absolute;left:50%;width:var(--fv-w);top:var(--fv-top);transform:translateX(-50%);border-radius:12px;box-shadow:0 14px 50px rgba(0,0,0,.48);color:#f4f2ef;font-family:system-ui,"Hiragino Sans",sans-serif}
 #footUI .fHeader{position:absolute;bottom:100%;left:0;right:0;display:flex;justify-content:space-between;align-items:end;gap:8px;padding:0 1px 11px}
-#footUI .fLabel{font-size:10px;color:#aaa9a4;letter-spacing:.14em;line-height:1.3}
-#footName{font-size:clamp(13px,calc(var(--vw)*4),17px);font-weight:650;line-height:1.2;margin-top:4px}
-#footUI .fDate{font:500 clamp(9px,calc(var(--vw)*2.65),11px) ui-monospace,monospace;color:#b9bab9;white-space:nowrap;text-align:right}
+#footName{font-size:min(16px,calc(var(--fv-w)/23));font-weight:700;line-height:1.3;white-space:nowrap;letter-spacing:-.01em}
+#footUI .fLike{display:flex;align-items:center;gap:6px;margin-top:5px;font-size:15px;line-height:1}#footUI .fLike img{width:17px;height:17px;object-fit:contain;display:block}#footUI .fLike b{font-weight:700;font-variant-numeric:tabular-nums}
 #footUI .fPicture{height:var(--fv-h);position:relative;overflow:hidden;border:1px solid rgba(240,243,244,.16);border-bottom:0;border-radius:12px 12px 0 0;background:#090909}
 #footUI.fLive .fPicture{background:none}
 #footUI .fFreeze{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
@@ -25529,10 +25566,10 @@ const FOOT = {
   on:false, phase:'off', len:8.35,
   labels() {
     return LANG==='en' ? {
-      by:'VIDEO ARCHIVE', title:'Last recording', stamp:'2025.10.31  23:47',
+      title:'[INSANE] I broke into a haunted school',
       skip:'Skip playback', ended:'Playback ended', next:'Continue'
     } : {
-      by:'動画アーカイブ', title:'最後の撮影記録', stamp:'2025.10.31  23:47',
+      title:'【激ヤバ】心霊スポットの学校に突撃してみた',
       skip:'映像をスキップ', ended:'再生終了', next:'続ける'
     };
   },
@@ -25561,7 +25598,7 @@ const FOOT = {
     let el=$('#footUI'); if(el)return el;
     el=document.createElement('div'); el.id='footUI';
     el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','footName');
-    el.innerHTML='<div class="fPanel"><header class="fHeader"><div class="fMeta"><div class="fLabel"></div><div id="footName"></div></div><time class="fDate"></time></header><div class="fPicture"><canvas class="fFreeze" aria-hidden="true"></canvas><div class="fShade"></div><div class="fThought" aria-live="polite"></div></div><footer class="fDeck"><div class="fTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="fRow"><span class="fPlay" aria-hidden="true"><svg viewBox="0 0 20 20" width="17" height="17"><path class="fPauseIcon" d="M6 4v12m8-12v12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path class="fEndIcon" d="M7 4.5l9 5.5-9 5.5z" fill="currentColor"/></svg></span><span class="fCounter"></span><span class="fEnd"></span><button type="button" class="fSkip"></button><button type="button" class="fNext" disabled></button></div></footer></div>';
+    el.innerHTML='<div class="fPanel"><header class="fHeader"><div class="fMeta"><div id="footName"></div><div class="fLike"><img alt="" src="'+LIKE_PNG+'"><b>700</b></div></div></header><div class="fPicture"><canvas class="fFreeze" aria-hidden="true"></canvas><div class="fShade"></div><div class="fThought" aria-live="polite"></div></div><footer class="fDeck"><div class="fTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div><div class="fRow"><span class="fPlay" aria-hidden="true"><svg viewBox="0 0 20 20" width="17" height="17"><path class="fPauseIcon" d="M6 4v12m8-12v12" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path class="fEndIcon" d="M7 4.5l9 5.5-9 5.5z" fill="currentColor"/></svg></span><span class="fCounter"></span><span class="fEnd"></span><button type="button" class="fSkip"></button><button type="button" class="fNext" disabled></button></div></footer></div>';
     document.body.appendChild(el);
     const next=el.querySelector('.fNext'), stop=e=>{e.stopPropagation();if(e.cancelable)e.preventDefault();};
     for(const event of ['pointerdown','pointerup','pointercancel','lostpointercapture']) el.addEventListener(event,e=>{
@@ -25598,8 +25635,8 @@ const FOOT = {
     this.gauge=el.querySelector('.fTrack');this.fill=this.gauge.firstElementChild;this.counter=el.querySelector('.fCounter');
     this.freeze=el.querySelector('.fFreeze');
     this.next.textContent=labels.next;this.next.disabled=true;
-    el.querySelector('.fLabel').textContent=labels.by;el.querySelector('#footName').textContent=labels.title;
-    el.querySelector('.fDate').textContent=labels.stamp;el.querySelector('.fSkip').textContent=labels.skip;
+    el.querySelector('#footName').textContent=labels.title;
+    el.querySelector('.fSkip').textContent=labels.skip;
     el.querySelector('.fEnd').textContent=labels.ended;
     el.querySelector('.fPicture').setAttribute('aria-label',labels.title);
     this.gauge.setAttribute('aria-label',LANG==='en'?'Video progress':'映像の再生位置');
@@ -25640,6 +25677,20 @@ const FOOT = {
     this.progress(0);
     this.stepIndex=-1;
   },
+  /* 2026-12-24 本人：再生中は校舎の環境音と歩く音を鳴らし、歩きが止まったら足音も止め、映像が止まったら音もぷつっと切る */
+  sndOn(){
+    if(this.snd||A.ctx?.state!=='running'||!A.buf.horror_loop)return;
+    const c=A.ctx,g=c.createGain(),n=[g],t=c.currentTime;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.05);g.connect(A.master);
+    const s=c.createBufferSource();s.buffer=A.buf.horror_loop;s.loop=true;s.loopStart=.2;s.loopEnd=Math.min(s.buffer.duration,.2+2817206/44100);
+    const ls=c.createBiquadFilter(),sg=c.createGain();ls.type='lowshelf';ls.frequency.value=160;ls.gain.value=5;sg.gain.value=.2*(SFX_GAIN.horror_loop||1);s.connect(ls);ls.connect(sg);sg.connect(g);s.start(0,3);n.push(s,ls,sg);
+    if(A.noise){const r=c.createBufferSource(),lp=c.createBiquadFilter(),rg=c.createGain();r.buffer=A.noise;r.loop=true;lp.type='bandpass';lp.frequency.value=900;lp.Q.value=.4;rg.gain.value=.012;r.connect(lp);lp.connect(rg);rg.connect(g);r.start();n.push(r,lp,rg);}
+    this.snd={g,n};
+  },
+  sndOff(){
+    const o=this.snd;if(!o)return;this.snd=null;const t=A.ctx.currentTime;
+    try{o.g.gain.cancelScheduledValues(t);o.g.gain.setValueAtTime(o.g.gain.value,t);o.g.gain.linearRampToValueAtTime(0,t+.006);}catch(e){}
+    setTimeout(()=>{for(const x of o.n)try{x.stop&&x.stop();x.disconnect();}catch(e){}},60);
+  },
   progress(t){
     const pr=clamp(t/this.len,0,1),whole=Math.floor(Math.min(this.len,t));
     this.fill.style.transform='scaleX('+pr.toFixed(4)+')';
@@ -25676,8 +25727,9 @@ const FOOT = {
     const step=Math.floor(p.travel*10.2);
     if(!this.skip&&step!==this.stepIndex&&p.walk>.32){
       this.stepIndex=step;
-      if(A.ctx?.state==='running')playSfx('player_step_'+(2+step%2),{dest:A.master,gain:step%2?.105:.080,rate:step%2?.98:1.03,lowpass:3600});
+      if(this.snd)playSfx('player_step_'+(2+step%2),{dest:this.snd.g,gain:step%2?.34:.28,rate:step%2?.98:1.03,lowpass:4200});
     }
+    if(t<this.len)this.sndOn();else this.sndOff();
     this.needFreeze=t>=this.len;
     return true;
   },
@@ -25695,7 +25747,7 @@ const FOOT = {
       g.drawImage(view,0,0,this.freeze.width,this.freeze.height);
       this.el.classList.add('fStill');
     }catch(e){console.warn('Video archive still',e);}
-    this.el.classList.add('fEnded');
+    this.el.classList.add('fEnded');this.sndOff();
     this.phase='note';this.holdTime=0;
     if(this.onNote){const f=this.onNote;this.onNote=null;this.noteExt=true;this.next.style.visibility='hidden';try{f();}catch(e){this.noteExt=false;this.next.style.visibility='';}}
     if(!this.skip && A.ctx?.state==='running'){
@@ -29744,8 +29796,19 @@ const CEIL = {
     if (TEST || DEV) console.log('CEIL start'); },
   ceilY() { return (player.y > LH - 0.6 ? LH : 0) + HT; },
   pose(p, yaw) { const R = SG.root; R.rotation.order = 'YXZ'; R.rotation.set(Math.PI / 2, yaw + Math.PI, 0); R.position.copy(p); R.updateMatrixWorld(true); const h = sgHead(V()); R.position.x += p.x - h.x; R.position.y += p.y - h.y + 0.1; R.position.z += p.z - h.z; },
+  /* 2026-12-24 本人の指摘：頭上に現れる瞬間に明確にかくつく。出る瞬間に髪を作り、顔だけを見せる切り取り用の描画プログラムもその場で作っていた
+     → 髪は1つを作って使い回し、切り取り用も遊び始めの準備の時に一度描いておく */
+  prep() {
+    if (this.hairP || !SG.ready || this.on || WD.borrowed || !SG.mats.length) return; const R = SG.root, o0 = SG.opacity ?? 0, st = SG.strands ? SG.strands.visible : false, uk = SG.hairSim ? SG.hairSim.uK.value : 1, pos = R.position.clone(), rot = R.rotation.clone(), prt = renderer.getRenderTarget(), v1 = F1G.visible, v2 = F2G.visible, fc = [], pools = WARP.pools.length;
+    try { renderer.localClippingEnabled = true; this.hair = this.mkHair(); sgSetOpacity(1); R.visible = true; R.traverse(o => { if (o.isMesh && o.frustumCulled) { o.frustumCulled = false; fc.push(o); } });
+      const c = selfCam.position; R.position.set(c.x, c.y - 1.6, c.z + 2); R.updateMatrixWorld(true); const h = sgHead(V()); this.hairAt(h); WARP.spawn(R.position); this.clip(h, h.y + 1); F1G.visible = F2G.visible = false; renderer.setRenderTarget(rt); renderer.render(scene, selfCam); }
+    catch (e) { if (TEST || DEV) console.warn('CEIL prep', e); }
+    finally { this.unclip(); while (WARP.pools.length > pools) { const P = WARP.pools.pop(); scene.remove(P.grp); } F1G.visible = v1; F2G.visible = v2; renderer.setRenderTarget(prt); fc.forEach(o => o.frustumCulled = true); if (this.hair) { this.hair.visible = false; this.hair = null; } if (SG.strands) SG.strands.visible = st; if (SG.hairSim) SG.hairSim.uK.value = uk; R.position.copy(pos); R.rotation.copy(rot); sgSetOpacity(o0); R.updateMatrixWorld(true); this.top = undefined; }
+    if (TEST || DEV) console.log('CEIL prep', !!this.hairP);
+  },
+  mkHair() { if (this.hairP) { const g = this.hairP; g.visible = true; g.userData.sim.ok = false; g.userData.sim.last = -1; if (SG.strands) SG.strands.visible = false; if (SG.hairSim) SG.hairSim.uK.value = 0; return g; } const h = this.mkHair0(); this.hairP = h; return h; },
   /* 髪：顔を取り囲むように、天井から真下へ垂れる（輪の内側から見上げると顔が見える） */
-  mkHair() { const g = new THREE.Group(), n = 21, K = 8, sim = new HairSim(n, K, 1), rest = [], a = V();   /* 顔の輪郭（たて長のだ円）にそって生え際から垂らす。2026-12-23 動きに合わせて揺れて暴れる毛束に */
+  mkHair0() { const g = new THREE.Group(), n = 21, K = 8, sim = new HairSim(n, K, 1), rest = [], a = V();   /* 顔の輪郭（たて長のだ円）にそって生え際から垂らす。2026-12-23 動きに合わせて揺れて暴れる毛束に */
     for (let i = 0; i < n; i++) { const t = i / (n - 1) * Math.PI * 2, L = rnd(0.55, 0.85) * (Math.abs(Math.sin(t)) > 0.7 ? 1.08 : 1); for (let k = 0; k < K; k++) rest.push(V(Math.cos(t) * this.HR[0], -L * k / (K - 1), -Math.sin(t) * this.HR[1])); }
     sim.stiff = 30; sim.up = 1; sim.min = 0.1; sim.fill = r => { for (let i = 0; i < rest.length; i++) { a.copy(rest[i]).applyMatrix4(g.matrixWorld); r[i * 3] = a.x; r[i * 3 + 1] = a.y; r[i * 3 + 2] = a.z; } };
     /* 顔（輪の内側）にかぶさらない */
@@ -29759,7 +29822,7 @@ const CEIL = {
     P[0].set(V(0, -1, 0), top); P[1].normal.copy(f); P[1].constant = -f.dot(H) - 0.0; P[2].normal.copy(f).negate(); P[2].constant = f.dot(H) + 0.3;   /* 頭の骨から体側（-f）は首なので切る。顔は +f 側 */ P[3].normal.copy(sd); P[3].constant = -sd.dot(H) + 0.115; P[4].normal.copy(sd).negate(); P[4].constant = sd.dot(H) + 0.115;   /* 髪の輪（顔の輪郭）とそろえる */
     if (!this.clipOn) { this.clipOn = true; renderer.localClippingEnabled = true; for (const m of SG.mats) { m.clippingPlanes = P; m.needsUpdate = true; } for (const o of SG.meshes || []) { o.userData.cs0 = o.castShadow; o.castShadow = false; } } },   /* 体の影も天井に落とさない */
   unclip() { if (!this.clipOn) return; this.clipOn = false; for (const m of SG.mats) { m.clippingPlanes = null; m.needsUpdate = true; } for (const o of SG.meshes || []) if (o.userData.cs0 !== undefined) o.castShadow = o.userData.cs0; },
-  stop() { this.on = false; try { this.unclip(); if (SG.strands) SG.strands.visible = true; if (SG.hairSim) SG.hairSim.uK.value = 1; if (this.hair) { const h = this.hair; h.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); h.userData.sim.tex.dispose(); scene.remove(h); this.hair = null; } SG.root.rotation.order = 'XYZ'; SG.root.rotation.set(0, SG.root.rotation.y, 0); if (WD.borrowed && !CAP.on && !(typeof OFUDA !== 'undefined' && OFUDA.on)) WD.release(true); } catch (e) { } },
+  stop() { this.on = false; try { this.unclip(); if (SG.strands) SG.strands.visible = true; if (SG.hairSim) SG.hairSim.uK.value = 1; if (this.hair) { this.hair.visible = false; this.hair = null; } SG.root.rotation.order = 'XYZ'; SG.root.rotation.set(0, SG.root.rotation.y, 0); if (WD.borrowed && !CAP.on && !(typeof OFUDA !== 'undefined' && OFUDA.on)) WD.release(true); } catch (e) { } },
   grab() { this.ph = 'grab'; CAP.ceil = true; CAP.start(); if (CAP.on) { if (TEST || DEV) console.log('CEIL grab'); return; } CAP.ceil = false; if (world.t < (world.invUntil || 0) && !WD.borrowed) { WD.borrowed = true; } if (world.t < (world.invUntil || 0)) { this.ph = 'ceil'; this.see = 0; return; } this.stop(); },
   update(dt) {
     if (!this.on) { if (this.can()) { if (!this.at) this.at = world.t + (WF('ceilwoman') ? 3 : rnd(15, 60)); if (world.t >= this.at) this.start(); } return; }
@@ -29771,8 +29834,8 @@ const CEIL = {
     const tgt = V(player.x, this.ceilY() - 0.14, player.z);   /* 顔が天井からにゅっと出ている高さ */ this.cur = this.cur ? this.cur.lerp(tgt, Math.min(1, dt * 4)) : tgt.clone(); this.cur.y = tgt.y + (this.up || 0); this.pose(this.cur, this.yw);
     const h = sgHead(V()); this.top = this.ceilY() - 0.005; this.clip(h, this.top); this.hairAt(h);
     /* 見上げて、顔をしっかり画面に入れたら */
-    if (!player.hidden && camera.rotation.x > 0.3) { const q = h.clone().project(camera); if (q.z < 1 && Math.abs(q.x) < 0.8 && q.y < 1.08 && q.y > -0.9) this.see += dt; else this.see = Math.max(0, this.see - dt); } else this.see = Math.max(0, this.see - dt);   /* 2026-11-17 画面の上の方に顔が入っただけでも */
-    if (this.see > 0.3 && !(this.up > 0.05)) { this.grab(); return; }
+    if (!player.hidden && player.pitch > 0.35) this.see += dt; else this.see = Math.max(0, this.see - dt);   /* 2026-12-24 本人：少し上を向いたら（約20度）、そのままカメラが上へ引っぱられて襲われる */
+    if (this.see > 0.12 && !(this.up > 0.05)) { this.grab(); return; }
     /* 声が続くと、コメントが少しずつ触れ始める */
     this.vt += dt; if (this.vt > 20 && world.t >= (this.cnT || 0)) { this.cnT = world.t + rnd(8, 14); this.cn++; try { XCHAT.log(this.vt > 45 ? 'ceil2' : 'ceil1'); } catch (e) { } }
   },
@@ -32366,6 +32429,7 @@ const SPH = {
     if (!any) return; renderer.setRenderTarget(null); const ac = renderer.autoClear; renderer.autoClear = false; renderer.render(this.ov, this.ovCam); renderer.autoClear = ac;
   },
 };
+if (TEST && window.__G) Object.assign(window.__G, { SPH });
 { const R0 = ITEM.reset.bind(ITEM); ITEM.reset = function () { R0(); try { SPH.reset(); } catch (e) { console.warn(e); } }; }
 { const U0 = SHOPFX.update.bind(SHOPFX); SHOPFX.update = function (dt) { U0(dt); try { SPH.update(dt); } catch (e) { console.warn('SPH', e); } }; }
 { const A0 = CALL.after.bind(CALL); CALL.after = function () { A0(); try { SPH.after(); } catch (e) { } }; }
