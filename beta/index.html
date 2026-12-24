@@ -7074,11 +7074,9 @@ function setupSGN(g) {
     /* 透けた物を裏と表で2回描かない（forceSinglePass）。前のモデルは2回描いていた */
     const m = new THREE.MeshLambertMaterial(hair ? { vertexColors: true, color: new THREE.Color().setRGB(1 / 28 * 1.15, 1 / 28 * 1.15, 1 / 28 * 1.15), side: THREE.DoubleSide, transparent: true, forceSinglePass: true, emissiveIntensity: 0 } : { map: src.map, emissiveMap: src.map, side: THREE.DoubleSide, transparent: true, forceSinglePass: true, emissive: 0x2a1010 });
     if (!hair) { m.onBeforeCompile = sh => { Object.assign(sh.uniforms, SGU);
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSat, uBright, uFootK;varying float vLY;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, ' + (cloth ? 'uSat*.8) * uBright*1.35' : 'uSat*.52) * uBright*1.1') + ';');   /* 新しい絵に合わせて、鮮やかさは控えめ・布は少し明るく */
-        /* 体は透けさせず、裾だけ薄くする */
-        if (cloth) { sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vLY;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvLY = position.y;'); sh.fragmentShader = sh.fragmentShader.replace('#include <dithering_fragment>', '#include <dithering_fragment>\ngl_FragColor.a *= mix(1.0, smoothstep(-0.04, 0.34, vLY), uFootK);'); }
-        else sh.fragmentShader = sh.fragmentShader.replace('varying float vLY;', ''); };
-      m.customProgramCacheKey = () => cloth ? 'sgn-cloth-v1' : 'sgn-face-v1'; }
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uSat, uBright;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114))), diffuseColor.rgb, ' + (cloth ? 'uSat*.8) * uBright*1.35' : 'uSat*.52) * uBright*1.1') + ';');   /* 新しい絵に合わせて、鮮やかさは控えめ・布は少し明るく */
+        /* 2026-12-24 本人の決定：透けさせない（裾も薄くしない）。足元まではっきり見せる */ };
+      m.customProgramCacheKey = () => cloth ? 'sgn-cloth-v2' : 'sgn-face-v2'; }
     o.userData.srcMat = src.name; o.material = m; o.castShadow = !hair; o.boundingSphere = new THREE.Sphere(V(0, 0.95, 0), 1.5); gm.boundingSphere = o.boundingSphere.clone(); o.frustumCulled = true;   /* 画面の外では描かない */
     SG.mats.push(m); if (hair) SG.strands = o; else SG.meshes.push(o); if (cloth) { SG.mat = m; SG.mesh = o; }
   });
@@ -21667,7 +21665,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.131';
+const VERSION = '1.0.132';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
