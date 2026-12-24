@@ -21016,6 +21016,8 @@ const AFIX = {
     if (!A.ctx || !A.gate) return; this.muted = false; clearTimeout(this.sT); const t = A.ctx.currentTime;
     try { A.gate.gain.cancelScheduledValues(t); A.gate.gain.setValueAtTime(0, t); A.gate.gain.linearRampToValueAtTime(1, t + 0.2); } catch (e) { }
   },
+  /* 音の動かし直しが終わるまで待つ（最長3秒） */
+  async ready() { const t0 = performance.now(); while (A.ctx && performance.now() - t0 < 3000 && (this.busy || A.ctx.state !== 'running')) await new Promise(ok => setTimeout(ok, 50)); },
   async kick() {
     if (!this.need || !A.ctx || this.busy) return; this.need = false; this.busy = true; const c = A.ctx, lim = (p, ms) => Promise.race([Promise.resolve(p).catch(() => { }), new Promise(ok => setTimeout(ok, ms))]), left = this.left; this.left = false;
     try {
@@ -21024,9 +21026,11 @@ const AFIX = {
       try { const b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); s.start(); } catch (e) { }
       if (c.state !== 'running') { this.need = true; this.left = left; this.note('音を動かせない ' + c.state); }   /* 次に触った時に、もう一度 */
       else { this.unmute(); this.note('音を動かした');
-        const t = rec.mic && rec.mic.getAudioTracks()[0];
-        if (opt.mic && (rec.mic || left) && (left && (RECA.WK || !t) || t && t.readyState === 'ended')) { MICW.fresh(); micOff(); await lim(micOn(true), 3000); this.note(rec.mic ? 'マイクをつなぎ直した' : 'マイクはまだ'); await lim(null, 0); if (c.state !== 'running') await lim(c.resume(), 1000); await new Promise(ok => setTimeout(ok, 200)); }
-        if (left) RECA.renew(); }   /* 裏から戻った時は、iPhoneではマイクを必ず取り直す（つながって見えても無音のことがある） */
+        const t = rec.mic && rec.mic.getAudioTracks()[0], run = rec.active || /^(play|paused)$/.test(world.state);
+        /* 2026-12-25 撮影が終わった後（保存・シェアの画面など）は、マイクを取り直さない（保存中の動画の音が2秒ほど抜けていた）。切っておけば、次に撮る時につなぎ直る */
+        if (!run) { if (rec.mic && (left && RECA.WK || t && t.readyState === 'ended')) micOff(); }
+        else if (opt.mic && (rec.mic || left) && (left && (RECA.WK || !t) || t && t.readyState === 'ended')) { MICW.fresh(); micOff(); await lim(micOn(true), 3000); this.note(rec.mic ? 'マイクをつなぎ直した' : 'マイクはまだ'); await lim(null, 0); if (c.state !== 'running') await lim(c.resume(), 1000); await new Promise(ok => setTimeout(ok, 200)); }
+        if (left && run) RECA.renew(); }   /* 裏から戻った時は、iPhoneではマイクを必ず取り直す（つながって見えても無音のことがある） */
     } catch (e) { console.warn('音の再開', e); }
     this.busy = false;
     setTimeout(() => { if (A.ctx && A.ctx.state !== 'running' && !document.hidden) toast(TR('音が出ないときは、画面をもう一度タップしてください'), 3000); }, 600);
@@ -21825,7 +21829,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.144';
+const VERSION = '1.0.145';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23300,6 +23304,7 @@ const VED = {
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'sec'; cancel.textContent = vt('cancel'); cancel.onclick = e => { e.stopPropagation(); this.cancel = true; }; $('#veExBtns').appendChild(cancel); this.tips.start();
     const ec = document.createElement('canvas'); ec.width = this.W; ec.height = this.H; const eg = ec.getContext('2d'); eg.fillStyle = '#000'; eg.fillRect(0, 0, this.W, this.H);
     try { A.ctx && A.ctx.state !== 'running' && A.ctx.resume().catch(() => { }); } catch (e) { }
+    await AFIX.ready();   /* ほかのページから戻ってすぐ保存した時、音が動き出す前に録り始めない */
     if (resultBlobs.length > 1 && MP4FIX.state(resultBlobs) === 'busy') { $('#veExP').textContent = LANG === 'en' ? 'Getting ready…' : '準備中'; await Promise.race([MP4FIX.get(resultBlobs), new Promise(ok => { const f = () => this.cancel ? ok() : setTimeout(f, 200); f(); }), new Promise(ok => setTimeout(ok, 90000))]); $('#veExP').textContent = ''; }   /* 2026-12-25 重い作り直しと同時に走らせない（0%で止まる） */
     if (this.cancel) { el.classList.remove('run', 'exp'); this.ex = false; this.busy = false; return; }
     let mr = null; const chunks = [];
