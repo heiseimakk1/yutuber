@@ -373,7 +373,7 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 /* 2026-12-22 初回の操作案内（黄色） */
 #guide{position:absolute;inset:0;pointer-events:none;opacity:0;visibility:hidden;transition:opacity .5s,visibility 0s .5s;color:#ffd60a;font-family:system-ui,-apple-system,"Hiragino Sans",sans-serif}
 #guide.on{opacity:1;visibility:visible;transition:opacity .4s}
-#gdCap{position:absolute;left:50%;top:calc(var(--sat) + 90px);transform:translateX(-50%);margin:0;padding:7px 10px;box-sizing:border-box;width:max-content;max-width:calc(100 * var(--vw) - 128px);border-radius:10px;background:rgba(0,0,0,.62);font-size:15.5px;line-height:1.35;font-weight:800;text-wrap:balance;word-break:auto-phrase;text-align:center}
+#gdCap{position:absolute;left:50%;top:calc(var(--sat) + 90px);transform:translateX(-50%);margin:0;padding:7px 10px;box-sizing:border-box;width:max-content;max-width:calc(100 * var(--vw) - 128px);border-radius:10px;background:rgba(0,0,0,.62);font-size:15.5px;line-height:1.45;font-weight:800;white-space:pre-line;text-wrap:balance;word-break:auto-phrase;text-align:center}
 #guide.on~#toast{top:calc(var(--sat) + 148px)}
 #guide .gdL,#guide .gdR{position:absolute;top:calc(44 * var(--vh));display:flex;flex-direction:column;align-items:center;gap:8px;transform:translateX(-50%);transition:opacity .25s}
 #guide .gdL{left:19%}#guide .gdR{left:63%}#guide .busy{opacity:.25}
@@ -932,7 +932,12 @@ body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9
 @keyframes ghL{from{transform:translate3d(0,0,0)}to{transform:translate3d(-100%,0,0)}}
 @media(prefers-reduced-motion:reduce){.ghL::before{animation:none;will-change:auto}.lytTrack i{transition:none}}
 #veExp .ghL{--s:66px;margin:-6px auto 4px}#veExG{width:min(260px,calc(var(--vw, 1vw) * 70));height:8px;margin:10px auto 0;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#veExG i{display:block;height:100%;width:0;background:#ffd400;border-radius:4px;transition:width .2s linear}
-#vedit:not(.run) #veExp .ghL,#vedit:not(.run) #veExG{display:none}
+#vedit:not(.run) #veExp .ghL,#vedit:not(.run) #veExG,#vedit:not(.run) #veTip{display:none}
+/* 2026-12-24 本人：書き出し中は、おばけを小さくして全体を上へ寄せ、中止は右上、下に「TIPS」（遊び方のコツが5秒おきに変わる） */
+#vedit.run #veExp{flex-direction:column;gap:10px}#vedit.run .veExBox{position:relative;padding:14px 18px 16px}#vedit.run #veExp .ghL{--s:42px;margin:0 auto 2px}#vedit.run #veExP{margin-top:0}#vedit.run #veExK{word-break:keep-all}
+#vedit.run #veExBtns{position:absolute;top:8px;right:8px;margin:0}#vedit.run #veExBtns button{flex:none;min-height:36px;padding:0 14px;border-radius:10px;font-size:13px}
+#veTip{width:min(340px,100%);box-sizing:border-box;padding:12px 16px 13px;border-radius:16px;background:#141416;border:1px solid #3a3834}#veTip b{display:inline-block;padding:2px 9px;border-radius:6px;background:#ffd34d;color:#1a1400;font:800 11px/1.5 system-ui,-apple-system,sans-serif;letter-spacing:.1em}
+#veTip p{margin:8px 0 0;min-height:3.2em;font-size:14px;line-height:1.6;color:#f2ede2;text-align:left;word-break:keep-all;overflow-wrap:anywhere;transition:opacity .25s}#veTip p.out{opacity:0}@media (max-width:350px){#veTip p{font-size:12.5px}#vedit.run #veExK{font-size:12px}}#veTip p span{display:inline-block}
 #dev{position:fixed;left:6px;top:calc(var(--sat) + 52px);z-index:30;display:none;flex-wrap:wrap;gap:4px;max-width:calc(70 * var(--vw));pointer-events:auto}
 #dev.show{display:flex}
 #dev button{font-size:10px;padding:5px 6px;border-radius:6px;border:1px solid #555;background:rgba(0,0,0,.7);color:#ccc}
@@ -1313,7 +1318,7 @@ body>.heroSp{position:fixed;z-index:70}
   <div id="veShare"><div id="vsBox" role="button" tabindex="0"><small></small><p></p><span id="vsEd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a1.8 1.8 0 0 1 2.6 0l.6.6a1.8 1.8 0 0 1 0 2.6L8.2 19z"/><path d="M14.4 6.4l3.2 3.2"/></svg><b></b></span></div><button id="vsSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11.5"/><path d="M7 10.5l5 5 5-5"/><path d="M4 16v3a1.8 1.8 0 0 0 1.8 1.8h12.4A1.8 1.8 0 0 0 20 19v-3"/></svg><b></b></button><button id="vsX" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.2"/><path d="M7 8l5-5 5 5"/><path d="M7.8 13H5.8A1.8 1.8 0 0 0 4 14.8V19a1.8 1.8 0 0 0 1.8 1.8h12.4A1.8 1.8 0 0 0 20 19v-4.2a1.8 1.8 0 0 0-1.8-1.8h-2"/></svg><b></b></button><div id="vsN" aria-live="polite"></div><div id="vsH"></div><button id="vsO" type="button"></button></div>
   <div id="veList"><div class="veLH"><b id="veListT"></b><button id="veListDone" type="button"></button></div><div id="veListBox"></div></div>
   <div id="txPop"><div id="txBox"><h3></h3><textarea id="txIn" maxlength="500"></textarea><div id="txU"></div><div id="txC"></div><div id="txB"><button id="txRe" type="button"></button><button id="txNo" type="button"></button><button id="txOk" type="button"></button></div></div></div>
-  <div id="veExp"><div class="veExBox"><div class="ghL" aria-hidden="true"></div><div id="veExT"></div><div id="veExP"></div><div id="veExG"><i></i></div><div id="veExK"></div><div id="veExBtns"></div><div id="veExMsg"></div></div></div>
+  <div id="veExp"><div class="veExBox"><div class="ghL" aria-hidden="true"></div><div id="veExT"></div><div id="veExP"></div><div id="veExG"><i></i></div><div id="veExK"></div><div id="veExBtns"></div><div id="veExMsg"></div></div><div id="veTip"><b>TIPS</b><p></p></div></div>
 </div>
 <div id="chipPop"><div id="chipBox"><button id="chipX" class="mX" type="button" aria-label="閉じる">×</button><div id="chipRk"></div><div id="chipT"></div><p id="chipD"></p><button id="chipOk" type="button">閉じる</button></div></div>
 <div id="ttlPop"><div id="ttlBox"><div id="ttlH">動画タイトルを編集</div><input id="ttlIn" type="text" maxlength="80" placeholder="動画タイトルを入力" enterkeyhint="done"><div id="ttlCnt"></div><div class="ttlBtns"><button id="ttlNo" type="button">キャンセル</button><button id="ttlOk" class="go" type="button">保存</button></div></div></div>
@@ -9155,7 +9160,7 @@ const WD = {
        何秒で必ず、ではなく、油断させる間をおいて抽選。急に振り返るか、ゆっくり振り返るかも抽選。向き直ったら追ってくる */
     this.tailUpdate(dt);
     // 女がプレイヤーを見つけたか（見え方とは別に判定）
-    if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && world.t > this.noDetectUntil) {   // 追跡は見えるようになってから
+    if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && (world.t > this.noDetectUntil || CH.nearAgain())) {   // 追跡は見えるようになってから
       const dd = distTo(this.pos.x, this.pos.z) + (Math.abs(this.pos.y - player.y) > 1.0 ? 30 : 0);
       let ok = false;
       if (dd < (world.bneko ? 12 : 9.5) && enemySees(head)) {
@@ -9211,13 +9216,20 @@ const CH = {
     WD.glance = null; SG.ovYaw = 0; if (DIR.active) DIR.end(DIR.active);
     if (mode === 'chase') { SND.breath(pick([-0.6, 0.6]), 1.0); tensionStart(3, 0.04); const L = DIM.lightNear(WD.pos); if (L) DIM.dimAt(L, 2.5); this.grace = Math.max(this.grace, 1.2); }   // 見つかった瞬間は姿を見せ、少しだけ間を置く
   },
-  stop() { this.state = 'off'; WD.path = []; WD.extra = null; WD.wait = rnd(2, 4); WD.noDetectUntil = world.t + 12; tensionCut(true); },
-  sees() { if (player.hidden || Math.abs(WD.pos.y - player.y) > 1.2) return false; const head = sgHead(V()); return camera.position.distanceTo(head) < (world.bneko ? 18 : 15) && enemySees(head); },   // 2026-11-15 しゃがむと体の真ん中で判定
+  stop() { this.state = 'off'; WD.path = []; WD.extra = null; WD.wait = rnd(2, 4); this.loseT = world.t; this.loseND = WD.noDetectUntil = world.t + 12; tensionCut(true); },
+  /* 2026-12-24 本人の指摘：階段で追われて踊り場にいると、逆さ女が下で見失い、そのあとすぐ横を素通りして2階へ行った。
+     ・高さが1.2mちがうと、見通せていても「見えない」扱いだった → 主人公が階段にいて、逆さ女も同じ階段かその近くにいる時は、2.6mまで見る（壁や床ごしには見えない）
+     ・階段へ入った直後（4秒）は、姿が隠れても階段の中を追う
+     ・見失ったあと12秒は目の前でも気づかなかった → すぐ近く（2.2m以内・見通せる）なら気づく */
+  onStair() { const z = stairZone(player.x, player.z); return !!z && (stairZone(WD.pos.x, WD.pos.z) === z || distTo(WD.pos.x, WD.pos.z) < 7); },
+  nearAgain() { return WD.noDetectUntil === this.loseND && world.t - this.loseT > 1.5 && distTo(WD.pos.x, WD.pos.z) < 2.2 && Math.abs(WD.pos.y - player.y) < 1.2; },
+  sees() { if (player.hidden || Math.abs(WD.pos.y - player.y) > (this.onStair() ? 2.6 : 1.2)) return false; const head = sgHead(V()); return camera.position.distanceTo(head) < (world.bneko ? 18 : 15) && enemySees(head); },   // 2026-11-15 しゃがむと体の真ん中で判定
   update(dt) {
     if (this.state === 'off' || WD.borrowed || !SG.ready) return;
     if (this.grace > 0) { this.grace -= dt; return; }
     const los = this.sees();
     if (los) { this.lastSeen.set(player.x, player.y, player.z); this.seenAt = world.t; if (this.state === 'search') this.state = 'chase'; }
+    else if (this.state === 'chase' && !player.hidden && world.t - this.seenAt < 4 && this.onStair()) this.lastSeen.set(player.x, player.y, player.z);   /* 階段へ逃げ込むのを見ていた */
     const base = this.state === 'hunt' ? CONFIG.stalker : null;
     let speed;
     if (base) { this.speedMul = Math.min(base.maxSpeed, (this.speedMul || base.startSpeed) + base.accel * dt); speed = this.speedMul; }
@@ -20818,7 +20830,7 @@ const ENTRYVIEW = {
 const GUIDE = { SEC: 10, on: false, left: 0, last: 0,
   start() {
     const el = $('#guide'), en = LANG === 'en', pc = FRAME.on, pad = PAD.using; el.classList.toggle('pc', pc && !pad); el.classList.toggle('pad', pad);
-    $('#gdCap').textContent = en ? 'Watch your storage as you record!' : '残容量に気をつけて録画しよう！';
+    $('#gdCap').textContent = en ? 'Watch your storage as you record!\nEscape through the entrance!' : '残容量に気をつけて録画しよう！\n出入り口から脱出できます！';
     el.querySelector('.gdL>b').textContent = en ? 'Move' : '移動'; el.querySelector('.gdR>b').textContent = en ? 'Look around' : 'カメラ操作';
     if (pc) { const k = el.querySelectorAll('.gdKeys kbd'); ['up', 'left', 'down', 'right'].forEach((a, i) => { k[i].textContent = KB.of(a); }); }
     try { localStorage.setItem('yt_tut', '1'); } catch (e) { }
@@ -21364,7 +21376,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.120';
+const VERSION = '1.0.121';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -22383,7 +22395,7 @@ const VE_T = {
   cm: ['表示', 'Show'], pos: ['位置', 'Position'], top: ['上', 'Top'], bot: ['下', 'Bottom'], op: ['濃さ', 'Opacity'], size: ['大きさ', 'Size'],
   s: ['小', 'Small'], m: ['中', 'Medium'], l: ['大', 'Large'], pick: ['コメントを選ぶ', 'Choose comments'], hide: ['非表示', 'Hide'], show: ['再表示', 'Show'], hiddenN: ['{n}件を非表示中', '{n} hidden'],
   card: ['結果カード', 'Results card'], cardH: ['今回のプレイ全体の結果', 'Results for the full run'], cardNote: ['動画の最後に、いいね数と評価のカードを付けます', 'Adds the results for the full run at the end (not just the trimmed part).'],
-  go: ['この内容でシェア', 'Share this edit'], goSave: ['保存する', 'Save'], goShare: ['シェアする', 'Share'], saveNow: ['保存する', 'Save'], shareNow: ['シェアする', 'Share'], making: ['動画を書き出しています…', 'Exporting your video…'], keep: ['書き出し中は、\nこの画面を開いたままにしてください。', 'Keep this screen open while it is being made.'],
+  go: ['この内容でシェア', 'Share this edit'], goSave: ['保存する', 'Save'], goShare: ['シェアする', 'Share'], saveNow: ['保存する', 'Save'], shareNow: ['シェアする', 'Share'], making: ['動画を書き出しています…', 'Exporting your video…'], keep: ['この画面を開いたままにしてください。', 'Keep this screen open while it is being made.'],
   cancel: ['中止', 'Cancel'], ready: ['動画ができました！', 'Your video is ready'], share: ['シェアする', 'Share'], save: ['動画を保存', 'Save video'],
   fail: ['動画を作れませんでした。設定はそのままです。もう一度お試しください', "Couldn't create the video. Your settings are kept — please try again."], retry: ['もう一度作る', 'Try again'],
   nosync: ['この動画には同期コメントがありません', "Synced chat isn't available for this video."], load: ['読み込み中…', 'Loading…'], done: ['完了', 'Done'], on: ['オン', 'On'], off: ['オフ', 'Off'],
@@ -22700,6 +22712,14 @@ const VED = {
     }
     $('#vedit').classList.add('list');
   },
+  /* 2026-12-24 書き出し中のコツ（本人が選んだ50個）。5秒おきに順番をまぜて出し、全部出るまで同じ物は出さない。書き出しが終わると自分で止まる */
+  tips: {
+    L: [["撮れ高は、録画中にしか入りません。あやしいと思ったら、すぐ録画！","Highlights only count while recording. If something feels off, hit record!"],["録画できるのは、全部で2分。ここぞという時に回しましょう。","You only get 2 minutes of recording. Save it for the good moments."],["怪異の近くで撮るほど、いいねが増えます。ただし、近づきすぎには注意。","Filming spirits up close earns more likes. Just don\u0027t get too close."],["遠くの怪異は、ズームで大きく撮りましょう。","Zoom in to get a good shot of distant spirits."],["インカメラにすると、後ろに何かが映ることがあります。","Switch to the selfie camera. Something may show up behind you."],["追われている間も、録画を続けてみて。逃げる映像も撮れ高になります。","Keep recording while you\u0027re chased. The escape counts too."],["目を離したすきに動くものがあります。もう一度見てみましょう。","Some things move when you look away. Look again."],["じっと見ていると、動き出すものがあります。","Some things start to move if you keep watching."],["天井も見上げてみて。何かがいるかもしれません。","Look up at the ceiling. Something might be there."],["帰る時も、カメラを回してみて。生きて帰る瞬間も撮れ高です。","Record your way out. Making it back alive is a highlight too."],["しゃがむと、怪異に見つかりにくくなります。","Crouching makes you harder to spot."],["しゃがむと足音は小さくなり、歩く速さは半分になります。","Crouching softens your footsteps, but you move at half speed."],["机やピアノの陰でしゃがむと、身を隠せます。","Crouch behind a desk or the piano to stay out of sight."],["窓のそばは、しゃがんで通りましょう。外から見られているかもしれません。","Crouch past windows. Something outside may be watching."],["ロッカーやベッドの下に隠れられます。入る所を見られないように。","You can hide in lockers and under beds. Don\u0027t be seen going in."],["怪異がすぐ近くにいる時は、隠れても見つかります。まず距離をとりましょう。","Hiding won\u0027t work if a spirit is right there. Get some distance first."],["隠れている時に大きな声を出すと、見つかることがあります。","Being loud while hiding can give you away."],["隠れたら、あわてて出ないで。足音が遠ざかるまで待ちましょう。","Don\u0027t rush out of hiding. Wait for the footsteps to fade."],["リコーダーの音は、怪異を呼び寄せます。吹く場所に気をつけて。","The recorder\u0027s sound draws spirits. Be careful where you play it."],["イヤホンをつけると、怪異の近づく音が分かりやすくなります。","Headphones make it easier to hear spirits coming."],["引き戸を閉めると、怪異を少し足止めできます。","Closing a sliding door slows spirits down a little."],["遠くまで離れると、怪異はあなたを見失います。","Get far enough away and spirits will lose you."],["怪異は、階段も追いかけてきます。別の階でも油断しないで。","Spirits can follow you up and down stairs. No floor is safe."],["後ろ歩きは、少し遅くなります。逃げる時は前を向いて。","Walking backward is slower. Face forward when you run."],["追いつかれそうな時は、防犯ブザーを投げて気をそらしましょう。","About to be caught? Throw a safety alarm to distract them."],["盛り塩を部屋の入口に置くと、怪異が入ってこられなくなります。","Place a salt pile at a doorway to keep spirits out of the room."],["おまもりがあると、襲われても1度だけ助かります。","A lucky charm will save you once if you\u0027re attacked."],["封印のお札を持って怪異に触れると、封印できます。","Touch a spirit while holding a sealing talisman to seal it."],["石膏のお面をつけると、6秒間だけ怪異に見つかりません。","Wear the plaster mask and spirits can\u0027t see you for 6 seconds."],["逃げ道を先に見ておくと、いざという時にあわてません。","Plan your escape route early, so you won\u0027t panic later."],["録画中は、電池が早く減ります。回しっぱなしに注意。","Recording drains your battery faster. Don\u0027t leave it running."],["電池が切れると真っ暗になり、怪異が近づいてきます。早めに帰りましょう。","When the battery dies, it goes dark and spirits close in. Leave early."],["モバイルバッテリーを使うと、電池が30%回復します。","A power bank restores 30% battery."],["メモリーカードを使うと、録画できる時間が15秒増えます。","A memory card adds 15 seconds of recording time."],["ロッカーの中には、道具が入っていることがあります。","Lockers sometimes have items inside."],["トイレのフタも開けてみて。何か入っているかもしれません。","Try lifting the toilet lids. There may be something inside."],["保健室の布団もめくってみて。道具か、それとも……。","Pull back the infirmary covers. An item, or maybe..."],["持ち物を開いている間は、ゲームが止まります。落ち着いて選びましょう。","The game pauses while your bag is open. Take your time."],["ショップの道具を持ち込むと、撮影が楽になります。","Bring items from the shop to make filming easier."],["栄養ドリンクを飲むと、1分間だけ歩くのが速くなります。","An energy drink makes you walk faster for 1 minute."],["いいねが1,000をこえると評価S。1,500をこえると評価SSです。","1,000 likes earns rank S. 1,500 earns rank SS."],["欲ばりすぎは禁物。捕まると、収益が半分になります。","Don\u0027t get greedy. Getting caught cuts your earnings in half."],["コメントが増えると、収益も増えます。","More comments mean more earnings."],["ランクが上がると、もらえる収益も増えます。","Your earnings grow as your channel rank goes up."],["同じ撮れ高は、いいねが減ることも。新しい現象を探しましょう。","Repeating the same highlights can earn fewer likes. Look for new ones."],["入ってすぐは静かでも、時間がたつと怪奇現象が起きやすくなります。","It\u0027s quiet at first, but strange things happen more as time passes."],["かすれたメモには、撮れ高のヒントが書かれています。","Faded notes contain hints about highlights."],["音楽室のピアノは、弾けます。曲によっては、何かが起きるかも。","You can play the music room piano. Some songs may trigger something."],["名前を入れて遊ぶと、誰かに呼ばれることがあります。","Enter your name before playing, and someone may call it."],["難易度をハードにすると、怪異は手ごわくなりますが、収益が増えます。","On Hard, spirits are tougher but you earn more."]],
+    q: [], tm: 0, last: -1,
+    next() { if (!this.q.length) { this.q = shuffle(this.L.map((_, i) => i)); if (this.q[this.q.length - 1] === this.last) this.q.reverse(); } return this.last = this.q.pop(); },
+    put() { const p = $('#veTip p'), t = this.L[this.next()][LANG === 'en' ? 1 : 0]; p.textContent = ''; for (const x of LANG === 'en' ? [t] : jpPhrases(t)) { if (LANG === 'en') p.append(x); else { const e = document.createElement('span'); e.textContent = x; p.appendChild(e); } } p.classList.remove('out'); },
+    start() { clearInterval(this.tm); this.put(); this.tm = setInterval(() => { if (!$('#vedit').classList.contains('run')) { clearInterval(this.tm); return; } $('#veTip p').classList.add('out'); setTimeout(() => this.put(), 260); }, 5000); },
+  },
   // ---- 書き出し（実時間で再生しながら、動画の絵にコメントを描き込んで録る。フレームを溜めこまない）
   async exportRun() {
     if (this.busy || !this.vids.length) return;
@@ -22707,7 +22727,7 @@ const VED = {
     this.pause(); this.busy = true; this.ex = true; this.file = null; this.cancel = false; this.drawA = a;
     const VS = Object.assign({}, this.vset); this.applyVol(VS); this.exTot = tot; this.exType = '';   // 2026-11-14 音量も開始時の値で固定
     const el = $('#vedit'); el.classList.add('exp', 'run'); $('#veExG i').style.width = '0%'; $('#veExT').textContent = vt('making'); $('#veExK').textContent = vt('keep') + (this.a <= 0.05 && this.b >= this.gEnd - 0.05 ? '\n' + (lang === 'en' ? 'Trim to just the best part and it saves faster.' : '見せたい所だけ切り抜くと、早く保存できます。') : '');   /* 2026-12-24 本人：2分まるごと作る人が多いので、切り抜きをすすめる（もう切り取っている時は出さない） */ $('#veExP').textContent = ''; $('#veExBtns').innerHTML = ''; $('#veExMsg').textContent = '';
-    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'sec'; cancel.textContent = vt('cancel'); cancel.onclick = e => { e.stopPropagation(); this.cancel = true; }; $('#veExBtns').appendChild(cancel);
+    const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'sec'; cancel.textContent = vt('cancel'); cancel.onclick = e => { e.stopPropagation(); this.cancel = true; }; $('#veExBtns').appendChild(cancel); this.tips.start();
     const ec = document.createElement('canvas'); ec.width = this.W; ec.height = this.H; const eg = ec.getContext('2d'); eg.fillStyle = '#000'; eg.fillRect(0, 0, this.W, this.H);
     let mr = null; const chunks = [];
     const fin = (ok) => { el.classList.remove('run'); this.ex = false; this.busy = false; for (const v of this.vids) try { v.pause(); } catch (e) { } this.seek(a); return ok; };
