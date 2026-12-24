@@ -15001,7 +15001,7 @@ const UWA = {
    ・ピアノの椅子の前で「ピアノを弾く」。画面下の鍵盤をタッチして弾ける（複数の指・なぞり弾きも可）
    ・録画中に始めれば録画したまま。UIは残容量・電池・「やめる」だけ
    ・弾いている間は時間が止まる（女子高生・クモ女・イベントは動かない）。追跡中でも弾ける
-   ・ドビュッシー「月の光」冒頭の主旋律を1フレーズ弾けたら、拍手と歓声
+   ・ドビュッシー「月の光」冒頭の主旋律を1フレーズ弾けた時（拍手と歓声は 2026-11-17 になくした）
      録画中に鍵盤を鳴らすと「ピアノを弾く」10
      録画中なら「月の光を演奏する」30、追跡中なら「怪異に捧げるレクイエム」50（SS）
    ========================================================= */
@@ -17029,6 +17029,36 @@ const METRO = { root: new THREE.Group(), arm: new THREE.Group() };
 }
 METRO.pos = METRO.root.localToWorld ? V(-7.9, LH + 0.86, -18.48) : V(-7.9, LH + 0.86, -18.48);
 
+/* 2026-12-24 ぜんまい式メトロノームの音（合成）。歯車の歯が外れる小さな音 → 金具どうしが当たる → 木箱が響く → わずかに跳ね返る、の順に重ねる。
+   「チッ」と「コッ」（左右）で木箱の響きを変え、毎回少しずつ違う音を4種ずつ用意して使い回す。音は、いちどに1つずつ先に作っておく（引っかかり防止） */
+const METSND = {
+  LEAD: 0.012, N: 8, buf: [], last: -1,
+  make(i, sr) {
+    const side = i % 2, len = (sr * 0.34) | 0, out = new Float32Array(len), R = () => Math.random() * 2 - 1, jit = a => 1 + R() * a;
+    const hit = (t, amp, w) => { const x = new Float32Array(len), n0 = (t * sr) | 0, L = Math.max(4, (w * sr) | 0); let lp = 0; for (let k = 0; k < L; k++) { lp += (R() - lp) * 0.6; x[n0 + k] = amp * (0.55 * lp + 0.45) * Math.sin(Math.PI * (k + 0.5) / L); } return x; };
+    const res = (x, f, d, g) => { f = Math.min(f, sr * 0.45); const r = Math.exp(-1 / (d * sr)), c = 2 * r * Math.cos(2 * Math.PI * f / sr), q = r * r, k = g * Math.sin(2 * Math.PI * f / sr); let a = 0, b = 0; const n0 = ((this.LEAD - 0.011) * sr) | 0, n1 = Math.min(len, ((this.LEAD + 0.022 + d * 8) * sr) | 0); for (let n = n0; n < n1; n++) { const y = c * a - q * b + x[n] * k; b = a; a = y; out[n] += y; } };
+    const T = this.LEAD, bounce = 0.0075 * jit(0.18);
+    /* 当たり方：木箱へは少しやわらかく（E）、金具はごく短く硬く（K）。強さの合計を1にそろえる */
+    const E = new Float32Array(len), K = new Float32Array(len), tb = [T - 0.0085 * jit(0.15), T, T + bounce, T + bounce * 2.3], add = (o, t, a, w) => { const h = hit(t, 1, w * jit(0.1)); let q = 0; const n0 = (t * sr) | 0, n1 = n0 + ((w * 1.2 * sr) | 0) + 5; for (let n = n0; n < n1; n++) q += Math.abs(h[n]); for (let n = n0; n < n1; n++) o[n] += h[n] / q * a; };
+    [0.12, 1, 0.28 * jit(0.25), 0.09 * jit(0.3)].forEach((a, i) => add(E, tb[i], a, 0.00024)); [0.32, 1, 0.42 * jit(0.25), 0.12 * jit(0.3)].forEach((a, i) => add(K, tb[i], a, 0.00009));
+    /* 木箱と机の響き（低いほど長く残る） */
+    const W = side ? [[205, .016, .10], [430, .022, .20], [705, .020, .38], [1010, .017, .66], [1480, .013, .90], [2130, .009, .80], [2900, .0065, .55]]
+                   : [[230, .014, .07], [490, .019, .13], [830, .017, .26], [1230, .015, .52], [1790, .012, .92], [2520, .009, .90], [3380, .0065, .66]];
+    for (const [f, d, g] of W) res(E, f * jit(0.008), d * jit(0.08), g * jit(0.12) * 0.42);
+    /* 金具（歯車とつめ）：高くて短い。最後の2つは真ちゅうの板がごくかすかに鳴る余韻 */
+    for (const [f, d, g] of [[3900, .0048, .95], [5450, .0036, .85], [7400, .0026, .62], [9800, .0017, .40], [4560, .042, .030], [6480, .034, .018]]) res(K, f * (side ? 0.955 : 1) * jit(0.01), d * jit(0.1), g * jit(0.15) * 0.5);
+    let m = 0; for (let n = 0; n < len; n++) m = Math.max(m, Math.abs(out[n])); const fo = (sr * 0.03) | 0; for (let n = 0; n < len; n++) out[n] = out[n] / m * Math.min(1, (len - n) / fo);
+    return out;
+  },
+  prep() { if (!A.ctx || this.buf.length >= this.N) return; const x = this.make(this.buf.length, A.ctx.sampleRate), b = A.ctx.createBuffer(1, x.length, A.ctx.sampleRate); b.getChannelData(0).set(x); this.buf.push(b); },
+  play(side, wait, vol, rate = 1) {
+    if (!A.ctx) return; while (this.buf.length < 2) this.prep();
+    const L = []; for (let i = side; i < this.buf.length; i += 2) if (i !== this.last || this.buf.length <= 2) L.push(i);
+    const i = L[(Math.random() * L.length) | 0]; this.last = i; const c = A.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf[i]; s.playbackRate.value = rate; g.gain.value = vol * rnd(0.92, 1.04);
+    s.connect(g); g.connect(panAt(METRO.pos.clone(), 0.6, 1.3, undefined, 2)); s.start(c.currentTime + Math.max(0, wait - this.LEAD)); freeLater(2, g);
+  },
+};
+
 /* 保健室の体重計（誰も乗っていないのに針が振れる） */
 const SCALE = { root: new THREE.Group(), needle: new THREE.Group() };
 { const x = -4.6, z = -16.55;
@@ -17077,14 +17107,15 @@ Object.assign(MINOR, {
     if (this.metOn > 0) {
       this.metOn += dt; const k = Math.min(1, this.metOn / 0.8);
       const ph = this.metOn * Math.PI * (96 / 60); METRO.arm.rotation.z = Math.sin(ph) * 0.42 * k;
-      const beat = Math.floor(ph / Math.PI - 0.5);   // 2026-11-15 振り子が端まで振り切った瞬間にカチ（揺れ1回につき1回）
-      if (beat !== this.metBeat && A.ctx) { this.metBeat = beat; const p = METRO.pos.clone(); tn(panAt(p, 0.6, 1.3, undefined, 1), { f0: 2300, f1: 1700, dur: 0.016, peak: 0.32 }); nb(panAt(p, 0.6, 1.3, undefined, 1), { f: 3800, q: 3, peak: 0.12, d: 0.02 }); }
+      /* 振り子が端まで振り切った瞬間に鳴らす（揺れ1回につき1回）。2026-12-24 画面のコマに合わせず、少し先の時刻を予約して、間隔をぴったりそろえる */
+      METSND.prep(); let wait = (this.metBeat + 1.5) / 1.6 - this.metOn; if (wait < -0.2) { this.metBeat = Math.floor(this.metOn * 1.6 - 0.5); wait = (this.metBeat + 1.5) / 1.6 - this.metOn; }
+      if (wait <= 0.05 && A.ctx) { this.metBeat++; METSND.play(this.metBeat & 1, wait, this.metBeat ? 0.34 : 0.25); }
       if (!this.metSeen && seen(METRO.pos, { maxD: 9 })) { this.metSeen = true; award('metronome', 'ひとりでに動き出すメトロノーム', 20); this.metStopAt = this.metOn + 1.6; }
-      if ((this.metStopAt && this.metOn > this.metStopAt) || this.metOn > 40 || playerZone() !== 'MUS' && this.metOn > 12) { this.metOn = 0; this.metDone = true; METRO.arm.rotation.z = 0; if (A.ctx) SND.kata(METRO.pos, 0.2); }
+      if ((this.metStopAt && this.metOn > this.metStopAt) || this.metOn > 40 || playerZone() !== 'MUS' && this.metOn > 12) { this.metOn = 0; this.metDone = true; METRO.arm.rotation.z = 0; METSND.play(1, 0, 0.13, 0.8); }
       return;
     }
     if (!this.metPlan || this.metDone || playerZone() !== 'MUS' || !this.quiet()) { this.metT = 0; return; }
-    this.metT += dt;
+    this.metT += dt; METSND.prep();
     if (this.metT > 4 && !onScreen(METRO.pos, 1.0)) { this.metOn = 0.001; this.metBeat = -1; this.metStopAt = 0; }   // 見ていない時に鳴り始める
   },
 
@@ -17655,7 +17686,7 @@ Object.assign(MINOR, {
     this.updMetro(dt); this.updScale(dt); this.updBc(dt); this.updLockers(dt); this.updFeet(dt); this.updEyes(dt); this.updTrio(dt);
   },
 });
-MINOR.clocks = clocks; MINOR.curtains = curtains; MINOR.METRO = METRO; MINOR.SCALE = SCALE; MINOR.FEET = FEET; MINOR.WEYE = WEYE; MINOR.reset();
+MINOR.clocks = clocks; MINOR.curtains = curtains; MINOR.METRO = METRO; MINOR.METSND = METSND; MINOR.SCALE = SCALE; MINOR.FEET = FEET; MINOR.WEYE = WEYE; MINOR.reset();
 
 
 /* =========================================================
@@ -21412,7 +21443,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.122';
+const VERSION = '1.0.123';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
