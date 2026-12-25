@@ -22655,7 +22655,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.184';
+const VERSION = '1.0.185';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -35398,7 +35398,7 @@ const STAKE = {
     if (this.run !== world.runId) { this.run = world.runId; this.reset(); }
     if (world.state !== 'play') return;
     if (this.curtOK && world.t > this.curtOK) this.curtOK = 0;
-    SENKO.update(dt); GBOX.update(dt);
+    SENKO.update(dt); GBOX.update(dt); GECHO.update();
   },
 };
 /* 部屋のしかけ：起きる準備をさせた物は、その周のくじ・解禁の待ち時間・静かな時間を飛ばす */
@@ -35444,6 +35444,88 @@ const SENKO = {
   },
 };
 
+/* ── ゴーストボックスから出る声は、全部この小さいスピーカーを通す（2026-12-25 本人の指示：機械から出ている加工感・ラジオのようなノイズ）
+   帯域をせまく → 真ん中を持ち上げ → 音を荒く割る → ときどき途切れる。声の間だけ、ザザッという雑音とプツプツを足す */
+const GBSPK = {
+  curve() { if (this.c) return this.c; const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1, y = Math.tanh(x * 3) / Math.tanh(3); c[i] = Math.round(y * 14) / 14 * 0.75 + y * 0.25; } return (this.c = c); },
+  make(ctx, dest, t, len, o = {}) {
+    const F = (type, f, q, g) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; if (q) b.Q.value = q; if (g) b.gain.value = g; return b; };
+    const inp = ctx.createGain(), hp = F('highpass', o.low || 420, 0.8), pk = F('peaking', 1250, 1.1, 7), lp = F('lowpass', 2600, 1.1), ws = ctx.createWaveShaper(), lp2 = F('lowpass', 3000), gate = ctx.createGain(), out = ctx.createGain(); ws.curve = this.curve(); out.gain.value = o.gain ?? 0.42;
+    inp.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(ws); ws.connect(lp2); lp2.connect(gate); gate.connect(out); out.connect(dest); gate.gain.setValueAtTime(1, t);
+    for (let u = rnd(0.05, 0.2); u < len; u += rnd(0.1, 0.34)) if (Math.random() < (o.cut ?? 0.3)) { gate.gain.setValueAtTime(0.1, t + u); gate.gain.setValueAtTime(1, t + u + rnd(0.018, 0.05)); }
+    if (A.noise) { const n = ctx.createBufferSource(); n.buffer = A.noise; n.loop = true; const bp = F('bandpass', 1900, 0.7), g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.05, t + 0.03);
+      for (let u = 0.06; u < len; u += rnd(0.05, 0.16)) { g.gain.setValueAtTime(Math.random() < 0.16 ? rnd(0.12, 0.2) : rnd(0.03, 0.075), t + u); bp.frequency.setValueAtTime(rnd(900, 3000), t + u); } g.gain.setValueAtTime(0.05, t + len); g.gain.linearRampToValueAtTime(0, t + len + 0.12);
+      n.connect(bp); bp.connect(g); g.connect(out); n.start(t, Math.random()); n.stop(t + len + 0.2); }
+    return { inp, end() { try { out.disconnect(); inp.disconnect(); } catch (e) { } } }; },
+};
+/* ── ゴーストボックスがしゃべる言葉（2026-12-25 本人の案）：かなの声を1音ずつ、間をあけて・高さを乱高下させて並べる
+   ・名前は呼び捨てで「ア……イウエ………オ」。ほかに「許さない」「撮れ高あった？」（最後だけ高く）「帰れ」「帰るな」「友達になろう」「おこ、おこ……おこている」
+   ・確認用：?gboxline（声は毎回これ）／?gboxline=name・yuru・tore・kaere・kaeruna・tomo・oko（決まった1つ） */
+const GLINE = {
+  P: 0.45, last: '', q: (BETA || TEST) ? (location.search.match(/[?&]gboxline(?:=(\w+))?/) || null) : null,
+  /* [音のかたまり, その前の間（秒）, 高さの目安（なければ乱高下）] */
+  L: { yuru: [['ゆ', 0], ['るさ', 0.34], ['な', 0.12], ['い', 0.55, 0.62]], tore: [['と', 0], ['れだか', 0.3], ['あ', 0.45, 0.88], ['た', 0.2, 1.5]], kaere: [['か', 0], ['え', 0.14], ['れ', 0.6, 0.6]], kaeruna: [['か', 0], ['える', 0.26], ['な', 0.62, 0.58]],
+    tomo: [['と', 0], ['もだち', 0.32], ['に', 0.14], ['なろ', 0.58], ['う', 0.2, 1.3]], oko: [['お', 0, 0.8], ['こ', 0.05, 0.86], ['お', 0.42, 0.9], ['こ', 0.03, 1.02], ['お', 0.22, 0.98], ['こ', 0.02, 1.16], ['おこ', 0.7], ['て', 0.12], ['い', 0.1], ['る', 0.34, 0.6]] },   /* oko：「おこ、おこ、おこ……おこている」（言いよどんで連呼。小さい「っ」は言わない） */
+  W: { name: 0.3, yuru: 0.11, tore: 0.13, kaere: 0.11, kaeruna: 0.12, tomo: 0.12, oko: 0.11 },
+  name() { const k = NUI.chName(); if (!k) return null; const cut = PACALL.toHira(k).replace(/\s/g, '').replace(/ちゃんねる$/, ''), M = KANA.parse(cut || k).filter(m => m.id); const n = M.length; if (!n) return null;
+    if (n === 1) return [[M, 0, 0.7]]; if (n === 2) return [[[M[0]], 0], [[M[1]], 0.6]]; return [[[M[0]], 0], [M.slice(1, -1), rnd(0.4, 0.5)], [[M[n - 1]], rnd(0.65, 0.85)]]; },
+  /* 高さを決めて、音の並びにする */
+  seq(k) { const G = k === 'name' ? this.name() : this.L[k]; if (!G) return null; const out = []; let r = pick([0.72, 0.95]);
+    for (const [x, gap, fix] of G) { const M = typeof x === 'string' ? KANA.parse(x).filter(m => m.id) : x; if (gap) out.push({ gap }); for (const m of M) { if (fix) r = fix * rnd(0.96, 1.04); else { let q; do q = rnd(0.62, 1.22); while (Math.abs(q - r) < 0.17); r = q; } out.push({ id: m.id, long: m.long, r }); } } return out; },
+  load(k) { try { for (const w of k ? [k] : Object.keys(this.W)) for (const m of this.seq(w) || []) if (m.id && !A.buf[m.id]) sfxDecode(m.id).catch(() => { }); } catch (e) { } },
+  ready(q) { return q && q.every(m => !m.id || A.buf[m.id]); },
+  pick() { if (this.q && this.q[1]) return this.q[1]; const W = Object.entries(this.W).filter(([k]) => k !== this.last && (k !== 'name' || NUI.chName())); let x = Math.random() * W.reduce((a, w) => a + w[1], 0); for (const [k, w] of W) if ((x -= w) <= 0) return k; return W[0][0]; },
+  /* 鳴らす（ctx と出口を渡す。長さを返す） */
+  play(ctx, q, dest, t0) { let t = t0; const one = (m, t, rate, gain) => { const e = KANA.edge(m.id), len = m.long ? Math.min(e.len, 0.22) : e.len, dur = len / rate, s = ctx.createBufferSource(), g = ctx.createGain(), pk = gain * (SFX_GAIN[m.id] || 1); s.buffer = A.buf[m.id]; s.playbackRate.setValueAtTime(rate, t); s.playbackRate.linearRampToValueAtTime(rate * (m.r > 1.35 ? 1.12 : rnd(0.9, 1.06)), t + dur);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(pk, t + 0.008); g.gain.setValueAtTime(pk, t + Math.max(0.01, dur - 0.03)); g.gain.linearRampToValueAtTime(0, t + dur); s.connect(g); g.connect(dest); s.start(t, e.off + (m.long ? e.len * 0.45 : 0)); s.stop(t + dur + 0.02); return dur; };
+    for (const m of q) { if (m.gap) { t += m.gap; continue; } const d = one(m, t, m.r, 1); one(m, t + 0.014, m.r * 0.94, 0.4); t += d * 0.93; } return t - t0; },
+  len(q) { return q.reduce((a, m) => a + (m.gap || KANA.edge(m.id).len / m.r * 0.93), 0) + 0.15; },
+  try() { if (!A.ctx || !KANA.ok()) return ''; if (!this.q && !chance(this.P)) return ''; const k = this.pick(), q = this.seq(k); if (!this.ready(q)) { this.load(k); return ''; }
+    const ctx = A.ctx, t = ctx.currentTime + 0.05, L = this.len(q), sp = GBSPK.make(ctx, A.master, t, L, { low: 330, cut: 0.18, gain: 0.5 }); this.play(ctx, q, sp.inp, t); setTimeout(() => sp.end(), (L + 1.2) * 1000); this.last = k; GBOX.vCool = Math.max(GBOX.vCool, L + 6); GECHO.busyTo = Math.max(GECHO.busyTo, t + L);
+    if (rec.active) CHATLOG.add('yItem', { c: 'gbox_voice', p: 0.5 }); STAKE.log('ゴーストボックスの言葉 ' + k); return k; },
+};
+/* ── ゴーストボックス：話しかけた自分の声が、低く気持ち悪い声になって返ってくる（2026-12-25 本人の案）
+   ・声が返ってくる時（3〜4回話しかけて1回）のうち、P の割合でこれになる。実況マイクがオンの時だけ
+   ・録り方はぬいぐるみの声マネ（NUI）と同じ。ゴーストボックスがついている間だけ聞き、返したら捨てる（保存しない・送らない）
+   ・確認用：?gboxecho（返事は毎回これ・話しかけるたびに返す） */
+const GECHO = {
+  P: 0.35, HZ: 78, MAX: 2.4, w: 0, fb: 'one', busyTo: 0, tm: 0,
+  force: (BETA || TEST) && /[?&]gboxecho\b/.test(location.search),
+  ok() { return !!(A.ctx && GBOX.on && GBOX.n && MIC.src && VOICE.ok); },
+  want() { if (!this.proc || this.w || !(this.force || chance(this.P))) return false; this.w = world.t + 7; return true; },
+  reset() { this.w = 0; clearTimeout(this.tm); this.unhook(); },
+  unhook() { if (this.proc) { try { this.src.disconnect(this.proc); } catch (e) { } try { this.proc.disconnect(); this.z.disconnect(); } catch (e) { } this.proc.onaudioprocess = null; } this.proc = this.src = this.seg = this.prev = null; },
+  update() {
+    const on = this.ok() && world.state === 'play'; if (!on || (this.proc && this.src !== MIC.src)) { if (this.proc) this.unhook(); if (!on) { this.w = 0; return; } }
+    if (!this.proc) try { const ctx = A.ctx, p = ctx.createScriptProcessor(2048, 1, 1), z = ctx.createGain(); z.gain.value = 0; MIC.src.connect(p); p.connect(z); z.connect(ctx.destination); p.onaudioprocess = e => { try { this.block(e.inputBuffer.getChannelData(0), ctx.sampleRate); } catch (er) { } }; this.proc = p; this.z = z; this.src = MIC.src; this.fl = -60; } catch (e) { this.proc = null; }
+    if (this.w && world.t > this.w) { this.w = 0; GBOX.say(this.fb); }   /* うまく聞き取れなかった時は、いつもの声 */
+  },
+  block(d, sr) {   /* 声のひと区切りを切り出す（NUI.onBlock と同じ考え方） */
+    const n = d.length; let s = 0; for (let i = 0; i < n; i++) s += d[i] * d[i]; const lv = 10 * Math.log10(s / n + 1e-12), blk = new Float32Array(d);
+    if (A.ctx.currentTime < this.busyTo + 0.4) { this.seg = null; this.prev = blk; return; }   /* 自分の返事を拾わない */
+    if (!this.seg) this.fl = lv < this.fl ? this.fl * 0.6 + lv * 0.4 : Math.min(this.fl + 0.015, -30); const hot = lv > Math.max(-46, this.fl + 13);
+    if (!this.seg) { if (hot) this.seg = { b: this.prev ? [this.prev, blk] : [blk], last: this.prev ? 2 : 1 }; this.prev = blk; return; }
+    const S = this.seg; S.b.push(blk); if (hot) S.last = S.b.length; const quiet = (S.b.length - S.last) * n / sr;
+    if (quiet > 0.18 || S.b.length * n > this.MAX * sr) { this.seg = null; this.prev = blk; this.finish(S, n, sr); } },
+  finish(S, n, sr) {
+    if (!this.w) return; const end = Math.min(S.last * n, Math.round(this.MAX * sr)); if (end < sr * 0.25) return;
+    const x = new Float32Array(end); let o = 0; for (const b of S.b) { if (o >= end) break; const k = Math.min(b.length, end - o); x.set(b.subarray(0, k), o); o += k; }
+    this.w = 0; clearTimeout(this.tm); this.tm = setTimeout(() => { if (this.ok()) this.play(x, sr); }, rnd(600, 1300)); },
+  rate(f) { return clamp(this.HZ / (f || 160), 0.4, 0.62); },   /* 高い声ほど大きく下げる。遅さも一緒に変わる */
+  /* 声を作る。ctx と出口を渡す（確認用に、別の所でも鳴らせる） */
+  build(ctx, x, sr, dest, t) {
+    const len = x.length, b = ctx.createBuffer(1, len, sr), c = b.getChannelData(0); c.set(x); const f = Math.min(len >> 1, Math.round(sr * 0.015)); let pk = 0; for (let i = 0; i < f; i++) { c[i] *= i / f; c[len - 1 - i] *= i / f; } for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(c[i]));
+    const rate = this.rate(NUI.pitch(x, sr)), dur = len / sr / rate;
+    const inp = ctx.createGain(); inp.gain.value = clamp(0.6 / (pk || 1), 0.5, 8); const am = ctx.createGain(); am.gain.value = 0.8; const lf = ctx.createOscillator(), lg = ctx.createGain(); lf.type = 'triangle'; lf.frequency.value = 19; lg.gain.value = 0.2; lf.connect(lg); lg.connect(am.gain); lf.start(t); lf.stop(t + dur + 0.6);   /* のどの奥がふるえる感じ */
+    const sp = GBSPK.make(ctx, dest, t, dur * 1.1, { low: 150, cut: 0.22, gain: 0.5 }); inp.connect(am); am.connect(sp.inp);
+    for (const [k, g, dl] of [[1, 1, 0], [0.93, 0.6, 0.03]]) { const s = ctx.createBufferSource(); s.buffer = b; s.playbackRate.setValueAtTime(rate * k, t + dl); s.playbackRate.linearRampToValueAtTime(rate * k * 0.86, t + dl + dur); const v = ctx.createGain(); v.gain.value = g; s.connect(v); v.connect(inp); s.start(t + dl); }   /* 2人が重なっているように、少しずらした声を足す。終わりは下がる */
+    return { dur: dur * 1.16 + 0.1, end: () => { sp.end(); try { inp.disconnect(); am.disconnect(); } catch (e) { } } }; },
+  play(x, sr) {
+    const ctx = A.ctx, t = ctx.currentTime + 0.02, r = this.build(ctx, x, sr, A.master, t); this.busyTo = t + r.dur; GBOX.vCool = Math.max(GBOX.vCool, r.dur + 6);
+    try { const g = GBOX.n.o.gain; g.setTargetAtTime(0.45, t, 0.05); g.setTargetAtTime(1, t + r.dur, 0.2); } catch (e) { }   /* 返ってくる間、雑音を少し下げる */
+    setTimeout(r.end, (r.dur + 1) * 1000);
+    if (rec.active) CHATLOG.add('yItem', { c: 'gbox_voice', p: 0.85 }); try { CALLAW.voice('echo'); } catch (e) { } STAKE.log('ゴーストボックス：自分の声'); },   /* 録った声はここで手放す */
+};
 /* ── ゴーストボックス */
 const GBOX = {
   on: false,
@@ -35463,19 +35545,16 @@ const GBOX = {
       this.n = { s, bp, g, o, ws }; g.gain.setTargetAtTime(0.05, ctx.currentTime, 0.05); }
     if (!on && this.n) { const n = this.n; this.n = null; try { n.g.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => { try { n.s.stop(); n.o.disconnect(); } catch (e) { } }, 250); } catch (e) { } } },
   setOn(v) { v = !!v; if (this.on === v && (!v || this.n)) return; this.on = v; try { if (ensureAudio()) this.audio(v); } catch (e) { } if (this.scr) this.scr.material.color.setHex(v ? 0x9dffa8 : 0x2a3a2a);
-    if (v) { this.stayP = null; this.stayT = 0; if (rec.active && rec.time - (this.cmT ?? -99) > 60) { this.cmT = rec.time; CHATLOG.add('yItem', { c: 'gbox_on', p: 0.9 }); } } },
+    if (v) { GLINE.load(); this.stayP = null; this.stayT = 0; if (rec.active && rec.time - (this.cmT ?? -99) > 60) { this.cmT = rec.time; CHATLOG.add('yItem', { c: 'gbox_on', p: 0.9 }); } } },
   /* 雑音に混ぜる声（こもらせて途切れさせる） */
-  radio(len) { const ctx = A.ctx, t = ctx.currentTime, inp = ctx.createGain(), hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), gate = ctx.createGain(), out = ctx.createGain();
-    hp.type = 'highpass'; hp.frequency.value = 480; lp.type = 'lowpass'; lp.frequency.value = 2300; gate.gain.value = 1; out.gain.value = 0.55;
-    for (let x = 0; x < len; x += rnd(0.04, 0.11)) gate.gain.setValueAtTime(Math.random() < 0.72 ? 1 : 0.08, t + x);
-    inp.connect(hp); hp.connect(lp); lp.connect(gate); gate.connect(out); out.connect(A.master); setTimeout(() => { try { out.disconnect(); } catch (e) { } }, (len + 2) * 1000); return inp; },
+  radio(len) { const sp = GBSPK.make(A.ctx, A.master, A.ctx.currentTime, len * 0.6, { gain: 0.5 }); setTimeout(() => sp.end(), (len + 2) * 1000); return sp.inp; },
   PH: ['a', 'i', 'u', 'e', 'o', 'n', 'm'],
-  say(kind) { if (!A.ctx || !this.n) return; const dst = this.radio(2.2), f0 = rnd(150, 260);
+  say(kind) { if (!A.ctx || !this.n) return; const ln = GLINE.try(); if (ln) return ln; const dst = this.radio(2.2), f0 = rnd(150, 260);
     let seq; if (kind === 'one') seq = [[pick(['a', 'o', 'u']), rnd(0.12, 0.22)]];
     else { seq = []; const n = 3 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) { if (i && Math.random() < 0.35) seq.push(['-', rnd(0.08, 0.2)]); seq.push([pick(this.PH), rnd(0.07, 0.15)]); } }
     try { speak(dst, seq, { f0, whisper: Math.random() < 0.4, gain: kind === 'one' ? 0.22 : 0.3, breath: 0.4 }); } catch (e) { }
     /* 雑音も一瞬ゆがむ */ try { const t = A.ctx.currentTime; this.n.bp.frequency.setValueAtTime(rnd(700, 1400), t); } catch (e) { }
-    if (rec.active) CHATLOG.add('yItem', { c: 'gbox_voice', p: kind === 'one' ? 0.45 : 0.85 }); STAKE.log('ゴーストボックスの声 ' + kind); },
+    if (rec.active) CHATLOG.add('yItem', { c: 'gbox_voice', p: kind === 'one' ? 0.45 : 0.85 }); STAKE.log('ゴーストボックスの声 ' + kind); return kind; },
   /* 近くの怪異の声・霊の笑い声がまざる */
   sayFrom(id, o) { if (!this.n) return; const dst = this.radio(3); const go = () => playSfx(id, Object.assign({ dest: dst, gain: 0.5 }, o || {})); try { if (!(hasSfx(id) && go())) sfxDecode(id).then(go).catch(() => { }); } catch (e) { }
     if (rec.active) CHATLOG.add('yItem', { c: 'gbox_voice', p: 0.8 }); STAKE.log('ゴーストボックスに声 ' + id); },
@@ -35497,7 +35576,7 @@ const GBOX = {
     else { this.stayT += dt; if (this.stayT >= C.stay) { this.stayT = 0; const L = STAKE.cands(src, C.reach, C.reach + 1); const z = zoneOf(src.x, src.z, src.y + 1); const all = L.length ? L : STAKE.pts().filter(T => !T.done() && Math.abs(T.p.y - src.y) < 2.2 && T.p.distanceTo(src) < C.reach && zoneOf(T.p.x, T.p.z, T.p.y) === z); if (all.length) STAKE.fire(pick(all), '粘った'); else STAKE.log('粘った（近くに起きる物がない）'); } }
     /* 声：話しかけると返ってくる（3〜4回に1回・続けては返さない）。怪しい場所の近くでは途切れ途切れの言葉 */
     this.vCool -= dt; const sp = !!(VOICE.ok && VOICE.sp);
-    if (sp && !this.sp0) { this.talkN++; if (this.talkN >= this.nextN && this.vCool <= 0) { this.talkN = 0; this.nextN = 3 + (Math.random() < 0.5 ? 1 : 0); this.vCool = 8; const k = nr.k; setTimeout(() => { if (this.on) this.say(k > 0.5 ? 'word' : 'one'); }, rnd(700, 1500)); } }
+    if (sp && !this.sp0) { this.talkN++; if ((this.talkN >= this.nextN || GECHO.force) && this.vCool <= 0) { this.talkN = 0; this.nextN = 3 + (Math.random() < 0.5 ? 1 : 0); this.vCool = 8; const k = nr.k; if (GECHO.want()) GECHO.fb = k > 0.5 ? 'word' : 'one'; else setTimeout(() => { if (this.on) this.say(k > 0.5 ? 'word' : 'one'); }, rnd(700, 1500)); } }
     this.sp0 = sp;
     /* マイクがなくても：怪しい場所・怪異が近い時は、ときどき声がまざる */
     this.amb -= dt; if (this.amb <= 0) { this.amb = rnd(14, 26); const m = this.monster();
@@ -36694,19 +36773,28 @@ const CALLAW = { R: 6, T: 0, S: null, vT: 0,
   reset() { this.T = this.vT = 0; this.S = null; },
   near(p) { if (!rec.active || this.T || awarded.has('senkoCall')) return; const S = SENKO.list.find(S => !S.out && Math.abs(S.p.y - p.y) < 2.8 && Math.hypot(S.p.x - p.x, S.p.z - p.z) <= this.R); if (S) { this.S = S; this.T = 1.2; } },
   /* 声の種類：talk＝話しかけたら返ってきた／laugh＝笑い声／word＝勝手に入った言葉。コメントを変える */
-  voice(k, id) { if (rec.active && !this.vT && !awarded.has('gboxVoice')) { this.vT = 0.7; this.vk = /laugh|giggle|chuckle/.test(id || '') ? 'laugh' : k === 'one' || world.t - (this.spT ?? -99) < 2.5 ? 'talk' : 'word'; } },
+  SP: new Set(['echo', 'name', 'yuru', 'tore', 'kaere', 'kaeruna', 'tomo', 'oko']),
+  voice(k, id) { if (this.SP.has(k) && awarded.has('gboxVoice')) { setTimeout(() => CMX.log('gbx_' + k), 900); return; } if (rec.active && !this.vT && !awarded.has('gboxVoice')) { this.vT = 0.7; this.vk = this.SP.has(k) ? k : /laugh|giggle|chuckle/.test(id || '') ? 'laugh' : k === 'one' || world.t - (this.spT ?? -99) < 2.5 ? 'talk' : 'word'; } },
   update(dt) { if (world.state !== 'play') return;
     if (rec.active) for (const S of SENKO.list) if (!S.out && !S.sr && seen(S.p.clone().add(V(0, 0.1, 0)), { maxD: 8 })) S.sr = true;
     if (this.vT && (this.vT -= dt) <= 0) { this.vT = 0; if (rec.active) { award('gboxVoice', '霊からの返事', 60); XCHAT.log('gbx_' + this.vk); } }
     if (GBOX.on && VOICE.ok && VOICE.sp) this.spT = world.t;
     if (this.T && (this.T -= dt) <= 0) { this.T = 0; if (rec.active) { award('senkoCall', '線香に呼ばれて', 40); if (this.S && this.S.sr) XCHAT.log('senkoCall'); } this.S = null; } } };
 { const A0 = award; award = function (key, label, pts) { const had = awarded.has(key), r = A0(key, label, pts); try { if (!had && awarded.has(key) && CALLAW.KEYS.has(awBase(key))) CALLAW.near(seenAt === world.t && seenPos ? seenPos : camera.position); } catch (e) { } return r; }; }
-for (const k of ['say', 'sayFrom']) { const F0 = GBOX[k].bind(GBOX); GBOX[k] = function () { const ok = !!(A.ctx && this.n), r = F0.apply(this, arguments); if (ok) CALLAW.voice(k === 'say' ? arguments[0] : 'from', k === 'say' ? '' : arguments[0]); return r; }; }
+for (const k of ['say', 'sayFrom']) { const F0 = GBOX[k].bind(GBOX); GBOX[k] = function () { const ok = !!(A.ctx && this.n), r = F0.apply(this, arguments); if (ok) CALLAW.voice(k === 'say' ? r || arguments[0] : 'from', k === 'say' ? '' : arguments[0]); return r; }; }
 { const R0 = STAKE.reset.bind(STAKE); STAKE.reset = function () { R0(); CALLAW.reset(); }; const u = CMX.update.bind(CMX); CMX.update = function (dt) { u(dt); try { CALLAW.update(dt); } catch (e) { if (TEST || DEV) console.warn('CALLAW', e); } }; }
 XCHAT.LIST.mstandEv = ['nv.std.01', 'nv.std.02', 'nv.std.03'];
 { const J = {
   gbx_talk: [['会話成立してる…？', 'are they having a conversation...?'], ['もう話しかけるのやめよ', "let's stop talking to it"], ['返事の間が人間なんよ', 'that pause was way too human'], ['誰と話してるの', 'who are you talking to']],
   gbx_word: [['何て言ってるか分からないのが怖い', "not knowing what it said is the worst part"], ['日本語っぽく聞こえた', 'it almost sounded like words'], ['もう一回聞きたくない', "don't want to hear that again"], ['誰も話しかけてないのに', 'nobody even asked it anything']],
+  gbx_name: [['今、名前呼ばれなかった？', 'did it just say your name?'], ['しかも呼び捨て', 'and on a first-name basis too'], ['区切り方が怖すぎる', 'the way it paused is terrifying'], ['なんで名前知ってるの', 'how does it know the name'], ['知り合い？', 'friend of yours?']],
+  gbx_yuru: [['許さないって言った…？', 'did it say "I won\'t forgive you"...?'], ['何したの', 'what did you do'], ['謝ったほうがいい', 'you should apologize'], ['誰に怒ってるの', 'who is it angry at']],
+  gbx_tore: [['撮れ高あった？って聞かれてて草', 'it asked if you got good footage lol'], ['霊も撮れ高気にするんだ', 'even ghosts care about footage'], ['今のが撮れ高だよ', 'THAT was the footage'], ['スタッフの霊いるって', 'there\'s a ghost crew member'], ['語尾上がってるの怖い', 'the way it went up at the end']],
+  gbx_kaere: [['帰れって言われてる', 'it told you to go home'], ['言われなくても帰ろう', 'no need to tell us twice'], ['素直に帰ろう？', 'let\'s just do what it says'], ['怒ってるじゃん', 'it\'s mad']],
+  gbx_kaeruna: [['帰るなって言った…？', 'did it say "don\'t leave"...?'], ['帰してもらえないやつ', 'it\'s not letting you go'], ['さみしいのかな', 'maybe it\'s lonely'], ['それ一番言われたくない', 'the last thing I want to hear']],
+  gbx_tomo: [['友達になろうって言ってる？', 'did it say "let\'s be friends"?'], ['断っていいからね', 'you can say no, you know'], ['友達は選んで', 'choose your friends wisely'], ['一生離れてくれなさそう', 'it would never leave you alone']],
+  gbx_oko: [['おこ、おこ、って何', 'why does it keep repeating that'], ['怒ってるって言ってない？', 'is it saying it\'s angry?'], ['言いよどむのやめて', 'please stop stuttering like that'], ['怒ってるのに片言なの余計怖い', 'angry AND broken speech, even scarier']],
+  gbx_echo: [['今の、さっき言ったやつじゃない？', "isn't that what you just said?"], ['声マネされてて草', "it's copying you lol"], ['自分の声がそれで返ってくるの無理', "hearing your own voice like that, no thanks"], ['低すぎて人の声じゃない', "too deep to be human"], ['覚えられてるじゃん', "it's learned your voice"]],
   gbx_laugh: [['笑われてるって', "it's laughing at you"], ['今の笑い声だよね', 'that was a laugh, right?'], ['笑うところじゃない', 'nothing is funny here'], ['スイッチ切って', 'turn it off']] };
   for (const w in J) { XCHAT.LIST[w] = J[w].map((x, i) => w + '.' + i); J[w].forEach((x, i) => { CHAT_DICT.t[w + '.' + i] = x; }); } }
 XCHAT.LIST.senkoCall = ['snc.0', 'snc.1', 'snc.2', 'snc.3', 'snc.4', 'snc.5']; Object.assign(CHAT_DICT.t, { 'snc.0': ['線香で寄ってきた？', 'did the incense draw it in?'], 'snc.1': ['供養のつもりが呼んでて草', 'meant to calm it, ended up calling it lol'], 'snc.2': ['線香ってそういう使い方だっけ', 'is that how incense works?'], 'snc.3': ['火消したほうがよくない？', 'maybe put that out?'], 'snc.4': ['お線香、仕事しすぎ', 'that incense is working overtime'], 'snc.5': ['たいた人が悪い', 'you lit it, this is on you'] });
