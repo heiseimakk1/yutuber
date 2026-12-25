@@ -7512,7 +7512,7 @@ function nearMonster(p) {   // その位置が怪異（逆さ女・クモ女・�
 /* 2026-11-19 怪異の音（足音・声など）の届き方：遠くほど早く小さくする（近くはそのまま）。違う階の怪異の音は、さらに小さくこもらせる（階段のあたりは除く）。数字は MONSND */
 const MONSND = { roll: 1.6, floorG: 0.3, floorLP: 700 };
 function monOtherFloor(pos) { try { if (stairZone(player.x, player.z) || stairZone(pos.x, pos.z)) return false; return (pos.y > 2.6 ? 1 : 0) !== (player.y > 1.6 ? 1 : 0); } catch (e) { return false; } }
-function panAt(pos, ref = 1.2, roll = 1.3, dest, life = 12) { const mon = !!pos && nearMonster(pos); if (mon) roll *= MONSND.roll; if (pos && PERM.active('gunmic') && mon) { ref *= 1.45; roll *= 0.8; }   /* 2026-11-14 ガンマイク：怪異の足音や声だけ少し遠くまで（環境音・BGMはそのまま） */ const p = A.ctx.createPanner(); if (life > 0) freeLater(life, p); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = Math.max(ref, 1) * A.distRef; p.rolloffFactor = roll * A.distRoll; p.maxDistance = 80; setP(p, pos); const out = dest || A.ambDest || A.bus; if (mon && monOtherFloor(pos)) { const f = A.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = MONSND.floorLP; const g = A.ctx.createGain(); g.gain.value = MONSND.floorG; p.connect(f); f.connect(g); g.connect(out); if (life > 0) { freeLater(life, f); freeLater(life, g); } } else p.connect(out); return p; }
+function panAt(pos, ref = 1.2, roll = 1.3, dest, life = 12) { const mon = !!pos && nearMonster(pos); if (mon) roll *= MONSND.roll; if (pos && PERM.active('gunmic') && mon) { ref *= 1.45; roll *= 0.8; }   /* 2026-11-14 ガンマイク：怪異の足音や声だけ少し遠くまで（環境音・BGMはそのまま） */ const p = A.ctx.createPanner(); if (life > 0) freeLater(life, p); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = Math.max(ref, 1) * A.distRef; p.rolloffFactor = roll * A.distRoll; p.maxDistance = 80; setP(p, pos); const out = dest || A.ambDest || A.bus; if (pos && OMEN.anySil() && OMEN.mute(pos)) return p;   /* 無音で近づいている怪異の音は、どこにもつながない */ if (mon && monOtherFloor(pos)) { const f = A.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = MONSND.floorLP; const g = A.ctx.createGain(); g.gain.value = MONSND.floorG; p.connect(f); f.connect(g); g.connect(out); if (life > 0) { freeLater(life, f); freeLater(life, g); } } else p.connect(out); return p; }
 function envG(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 function nb(dest, { t, f = 1000, q = 1, type = 'bandpass', a = 0.002, peak = 0.5, d = 0.08, rate = 1, f1 }) {
   const ctx = A.ctx; t = t ?? ctx.currentTime;
@@ -8160,7 +8160,7 @@ function raspStop() { if (!RASP.on) return; try { RASP.g.gain.setTargetAtTime(0,
 function raspPos(out = V()) { return WD.borrowed && SG.root.visible ? sgHead(out) : out.set(WD.pos.x, WD.pos.y + 1.5, WD.pos.z); }
 function raspUpdate(dt) {
   if (!A.ctx) return;
-  if (world.state !== 'play' || CAP.on) { raspStop(); return; }
+  if (world.state !== 'play' || CAP.on || OMEN.silent('woman')) { raspStop(); return; }
   if (CH.state === 'off' && !womanOn()) { raspStop(); return; }   // 2026-11-13 逆さ女の息は、姿がはっきり見えるようになってから（または追われている時）だけ
   if (!RASP.on) raspStart(); if (!RASP.on) return;
   const t = A.ctx.currentTime, p = raspPos(V());
@@ -8246,7 +8246,7 @@ const CHFX = {
     if (on && !this.was && !hid && world.t - this.last > C.gap) this.hit(); this.was = on; if (world.t < this.last) this.last = -99;
     if (t) { near = this.d / 100; lock = 1; const T = 60 / (95 + 75 * near); pulse = Math.exp(-((performance.now() / 1000 % T) / T) * 5); }
     const tn = hid && !t ? 0 : near; this.n += (tn - this.n) * Math.min(1, dt / (tn > this.n ? 0.5 : hid ? 0.15 : 1.1)); const tk = hid && !t ? 0 : lock; this.k += (tk - this.k) * Math.min(1, dt / (hid ? 0.15 : 0.25));
-    U.chK.value = this.k < 0.004 ? 0 : this.k * C.s; U.chN.value = this.n; U.chP.value = pulse * Math.min(1, this.k); U.chR.value = C.red;
+    const om = world.state === 'play' && !CAP.on ? OMEN.p * OMEN.CFG.edge : 0; U.chK.value = Math.max(this.k < 0.004 ? 0 : this.k * C.s, om); U.chN.value = om > this.k * C.s ? Math.max(this.n, 0.85) : this.n; U.chP.value = pulse * Math.min(1, this.k);   /* om：予感の、うすいふち（OMEN） */ U.chR.value = C.red;
     this.h += dt; const x = this.h / C.hitT; if (x < 1 && world.state === 'play' && !CAP.on) { const e = 1 - x * x; U.chB.value = e; U.chS.value = Math.sin(x * C.hitN * Math.PI * 2) * C.hitA * e; } else { U.chB.value = 0; U.chS.value = 0; }
   },
   ui() {   /* 微調整（?kowa。試し版だけ） */
@@ -8259,7 +8259,77 @@ const CHFX = {
     q('[data-a=h]').onclick = () => this.hit(); q('[data-a=t]').onclick = () => { this.tst = !this.tst; sync(); }; q('[data-a=c]').onclick = () => el.classList.add('cl'); q('.kwO').onclick = () => el.classList.remove('cl'); sync();
   },
 };
+/* 2026-12-25 「予感」と、見つかった瞬間（本人の指示）。逆さ女・クモ女・内田くん・オフタリサマが主人公に気づいても、すぐには追わない
+   ・気づく → 静かに近づく → 追跡の直前に心臓の音を1秒だけ（ドッドッド）＋画面のふちがうっすら赤暗く → 姿が見えた瞬間か、すぐ近くまで来た瞬間に、大きな音と一緒に追跡
+   ・離れていったら、心臓の音もふちも消えて、追跡にならない
+   ・5回に1回くらいは、その怪異の声・足音・物音も、心臓の音もなしで近づく（続けては起きない）
+   ・ナカヨシ・真っ暗になったあと・ほかの怪異に追われている最中は、今まで通り
+   ・試し版だけ：?omen=秒（予感の長さ。0で出さない）／?omenvol=倍率（心臓とふちの強さ）／?silent=割合（0〜1。1で毎回） */
+const OMEN = {
+  CFG: { T: 1.0, beat: 0.34, vol: 1.6, edge: 0.55, silent: 0.2, fast: 2.3, slow: 1.3,   /* T 予感の秒／beat 拍の間／vol 心臓の音（追跡中の鼓動の、山で5分の1くらい）／edge ふちの濃さ（追跡中は0.9）／fast・slow 近づく速さ（主人公から見えない時・見える時。m/秒） */
+    see: 7, seeS: 4.5, face: 3, away: 3.5, lost: 5, max: 14, cool: 5, near: { woman: 2.4, spider: 2.8, mann: 2.6, urah: 3.6 } },   /* see 姿を見て「見つかった」になる距離・seeS 無音の時／face これより近くで向き合ったら予感なしで即／away これだけ離れたら取りやめ／lost 見失って取りやめる秒／max 長くてもこの秒数／cool 取りやめたあと気づかない秒／near すぐ近くとみなす距離 */
+  S: {}, last: false, e: 0, p: 0, g: null, n: { normal: 0, silent: 0, cancel: 0, burst: 0 },
+  M: {
+    woman: { pos: () => WD.pos, y: () => WD.pos.y, head: () => sgHead(V()), vis: () => (SG.opacity ?? 1) > 0.25, sees: h => enemySees(h), ok: () => !WD.borrowed && !WD.scripted && !WD.turn && !WARP.on && CH.state === 'off' && !world.sealedWoman,
+      go() { WD.wait = 0; WD.goTo(V(player.x, player.y, player.z)); }, burst() { CH.start(); }, cancel() { WD.detect = 0; WD.noDetectUntil = Math.max(WD.noDetectUntil, world.t + OMEN.CFG.cool); } },
+    spider: { pos: () => SP.pos, y: () => SP.lv ? LH : 0, head: () => spFacePos(V()), vis: () => true, sees: h => enemySees(h, [SP.wrap]), ok: () => ['crawl', 'hang', 'inv', 'fcrawl'].includes(SP.st) && !SP.hiddenNow(),
+      go() { if (SP.st === 'fcrawl') { SP.tgt = null; SP.floorFor = Math.max(SP.floorFor, SP.t + 1); return; } if (SP.st !== 'inv') { SP.st = 'inv'; SP.t = 0; SP.gy = SP.lv ? LH : 0; SP.cpath = []; SP.repath = 0; SP.armDrop = false; } SP.goF = true; SP.invGoal = V(player.x, SP.lv ? LH : 0, player.z); SP.invT = 0; SP.invWait = 0; },
+      burst() { SP.noChaseUntil = 0; if (SP.st === 'fcrawl') SP.startJump(true); else { SP.startChase(); SP.omHold = world.t + 0.6; } }, cancel() { SP.goF = false; SP.noChaseUntil = Math.max(SP.noChaseUntil || 0, world.t + OMEN.CFG.cool); } },
+    mann: { pos: () => MANN.pos, y: () => MANN.pos.y, head: () => MANN.head(), vis: () => true, sees: h => enemySees(h), ok: () => MANN.st === 'walk' && world.t >= (MANN.fleeUntil || 0),
+      go() { MANN.walkTo(V(player.x, player.y, player.z)); }, burst() { MANN.spot(); }, cancel() { MANN.seeT = 0; MANN.omCool = world.t + OMEN.CFG.cool; } },
+    urah: { pos: () => URAH.pos, y: () => URAH.pos.y, head: () => URAH.head(), vis: () => true, sees: h => clearLine(camera.position, [], h), ok: () => URAH.st === 'walk' && !URAH.stallP(),
+      go() { URAH.goTo(V(player.x, player.y, player.z)); }, burst() { URAH.toChase(); URAH.omHold = world.t + 0.6; URAH.capAfter = Math.max(URAH.capAfter || 0, world.t + 1.1); }, cancel() { URAH.seeT = 0; URAH.giveUntil = Math.max(URAH.giveUntil || 0, world.t + OMEN.CFG.cool); } },
+  },
+  chasing() { return CH.state !== 'off' || ['chase', 'drop', 'latch'].includes(SP.st) || (world.mannRun && ['spot', 'windup', 'dash', 'skid', 'hunt', 'stun', 'turn'].includes(MANN.st)) || (URAH.on && URAH.chasing()); },
+  see(k, D) { const m = this.M[k], h = m.head(), c = camera; if (!m.vis() || c.position.distanceTo(h) > D) return false; if (world.selfie) { _v.copy(h).project(selfCam); return _v.z < 1 && _v.z > -1 && Math.abs(_v.x) < 0.9 && Math.abs(_v.y) < 0.95 && clearLine(h, k === 'spider' ? [SP.wrap] : [], selfCam.position); } return onScreen(h, 0.92) && clearLine(h, k === 'spider' ? [SP.wrap] : []); },   /* 主人公の画面に姿が入っているか（インカメなら、その画面） */
+  dist(k) { const m = this.M[k], p = m.pos(); return Math.hypot(p.x - player.x, p.z - player.z) + (Math.abs(m.y() - player.y) > 1.2 ? 30 : 0); },
+  /* 気づいた時に、追跡の代わりに呼ぶ */
+  notice(k) {
+    const m = this.M[k]; if (this.S[k]) return; if (world.dark || this.chasing() || (k === 'woman' && PHAN.on)) { m.burst(); return; }
+    const d = this.dist(k), see = this.see(k, this.CFG.see); if (d <= this.CFG.near[k] || (see && d <= this.CFG.face)) { this.burst(k); return; }   /* 角での鉢合わせなど */
+    const p = this.CFG.silent, sil = !see && !(k === 'spider' && SP.st === 'fcrawl') && !this.last && Math.random() < (p >= 1 ? 1 : p / (1 - Math.min(0.5, p))); this.last = sil && p < 1;   /* 続けては起きないので、その分くじを上げて全体で割合どおりに */
+    this.S[k] = { k, ph: 'stalk', t: 0, o: 0, b: 0, sil, dMin: d, seenAt: world.t, at: world.t, goT: 0, see0: false }; this.n[sil ? 'silent' : 'normal']++; if (sil) this.quiet(k);
+    if (TEST || DEV) console.log('OMEN', k, sil ? 'silent' : 'normal', d.toFixed(1));
+  },
+  quiet(k) { try { if (k === 'woman') raspStop(); else if (k === 'spider') SP.stepStop(true); else if (k === 'mann') MANN.rattleStop(); else { URASP.stop(); if (URAHV.stop) URAHV.stop(); } } catch (e) { } },   /* 鳴り続けている音を止める（次に鳴る時は作り直される） */
+  silent(k) { const s = this.S[k]; return !!(s && s.sil); },
+  anySil() { for (const k in this.S) if (this.S[k].sil) return true; return false; },
+  mute(p) { for (const k in this.S) if (this.S[k].sil) { const q = this.M[k].pos(); if (Math.hypot(q.x - p.x, q.z - p.z) < (k === 'urah' ? 3.2 : 1.9) && Math.abs((k === 'spider' ? this.M[k].y() : q.y) + 1.3 - p.y) < 2.2) return true; } return false; },
+  spd(k, v) { const s = this.S[k]; return !s ? v : s.vis ? this.CFG.slow : this.CFG.fast; },
+  end(k, why) { const s = this.S[k]; if (!s) return; delete this.S[k]; if (s.sil) this.quiet(k); if (why) { this.n.cancel++; try { this.M[k].cancel(); } catch (e) { } if (TEST || DEV) console.log('OMEN off', k, why); } },
+  burst(k) {
+    this.end(k); this.n.burst++; this.e = 0; if (this.g) try { this.g.gain.setTargetAtTime(0, A.ctx.currentTime, 0.02); this.g = null; } catch (e) { }
+    this.M[k].burst(); jumpSting('jump_b', 1.25, 3.2); CBGM.lock = Math.max(CBGM.lock, 0.85); CHFX.k = 1; CHFX.n = Math.max(CHFX.n, 0.55); if (TEST || DEV) console.log('OMEN burst', k, this.dist(k).toFixed(1));
+  },
+  tick(k, dt) {
+    const s = this.S[k]; if (!s) return; const C = this.CFG, m = this.M[k]; s.t += dt; s.at = world.t;
+    if (!m.ok()) { this.end(k, 'ほかの動き'); return; } if (player.hidden || world.maskOn || CAP.on || world.outro > 0) { this.end(k, '隠れた'); return; } if (world.dark || this.chasing()) { this.end(k); return; }
+    const d = this.dist(k), h = m.head(); if (d < 16 && m.sees(h)) s.seenAt = world.t; s.dMin = Math.min(s.dMin, d); s.vis = this.see(k, 12);
+    if (d > s.dMin + C.away) { this.end(k, '離れた'); return; } if (world.t - s.seenAt > C.lost || s.t > C.max) { this.end(k, '見失った'); return; }
+    s.goT -= dt; if (s.goT <= 0 && world.t - s.seenAt < 2) { s.goT = 0.6; m.go(); }
+    const see = s.vis && d <= (s.sil ? C.seeS : C.see), near = d <= C.near[k];
+    if (s.sil || !(C.T > 0)) { if (near || see) this.burst(k); return; }
+    if (s.ph === 'stalk') { if (near || see || d <= C.near[k] + (s.vis ? C.slow : C.fast) * C.T + 0.5) { s.ph = 'omen'; s.o = 0; s.b = 0; s.see0 = see; } return; }
+    if (s.ph === 'omen') { s.o += dt; if (s.o >= C.T) { s.ph = 'wait'; if (near || see) this.burst(k); } else if (see && !s.see0) this.burst(k); return; }   /* 予感の途中で急に姿が見えたら、その場で */
+    if (near || see) this.burst(k);
+  },
+  /* 音とふち（毎コマ） */
+  fx(dt) {
+    for (const k in this.S) if (world.t - this.S[k].at > 0.4 || world.state !== 'play') this.end(k, '止まった');
+    let on = false; for (const k in this.S) { const s = this.S[k]; if (s.ph !== 'omen') continue; on = true; if (s.o >= s.b * this.CFG.beat && s.b * this.CFG.beat < this.CFG.T) { s.b++; this.e = 1; this.thump(); } }
+    if (!on && this.g) { try { this.g.gain.setTargetAtTime(0, A.ctx.currentTime, 0.06); } catch (e) { } this.g = null; }
+    this.e = Math.max(0, this.e - dt * 2.4); this.p = this.e * this.e;
+  },
+  thump() {
+    if (!A.ctx) return; try { const c = A.ctx, t = c.currentTime + 0.01; if (!this.g) { this.g = c.createGain(); this.g.gain.value = this.CFG.vol; this.g.connect(A.master); freeLater(this.CFG.T + 2, this.g); }
+      if (hasSfx('heartbeat')) playSfx('heartbeat', { dest: this.g, gain: 0.9, dur: 0.24 });
+      for (const [m, v] of [[1, 0.24], [2.1, 0.1]]) { const o = c.createOscillator(), g = c.createGain(); o.frequency.setValueAtTime(58 * m * 1.7, t); o.frequency.exponentialRampToValueAtTime(58 * m, t + 0.05); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.17); o.connect(g); g.connect(this.g); o.start(t); o.stop(t + 0.2); o.onended = () => { try { o.disconnect(); g.disconnect(); } catch (e) { } }; } } catch (e) { }
+  },
+  reset() { this.S = {}; this.last = !!FRESH.is(); this.e = this.p = 0; this.n = { normal: 0, silent: 0, cancel: 0, burst: 0 }; if (this.g) { try { this.g.disconnect(); } catch (e) { } this.g = null; } },   /* 初めてのプレイの1回目は、無音にしない */
+};
+if (TEST || BETA) { const q = new URLSearchParams(location.search), N = (k, a, b) => { const v = q.get(k); return v !== null && v !== '' && +v >= a && +v <= b ? +v : null; }; { const v = N('omen', 0, 6); if (v !== null) OMEN.CFG.T = v; } { const v = N('omenvol', 0, 4); if (v !== null) { OMEN.CFG.vol *= v; OMEN.CFG.edge = Math.min(0.8, OMEN.CFG.edge * v); } } { const v = N('silent', 0, 1); if (v !== null) OMEN.CFG.silent = v; } }
 function cbgmUpdate(dt) {
+  OMEN.fx(dt);
   const U = postMat.uniforms;
   if (CH.state === 'off') CBGM.selfSeen = false;   // 追跡ごとに一度だけ、インカメラに映った瞬間の効果音
   const spCh = typeof SP !== 'undefined' && (SP.st === 'chase' || SP.st === 'drop' || SP.st === 'latch');
@@ -9578,7 +9648,7 @@ const WD = {
     if (CH.state === 'off' && !this.scripted && !this.turn && !WARP.on) {
       this.avT = (this.avT || 0) - dt; if (this.avT <= 0) { this.avT = 1; if (URAV.near(this.pos) && URAV.flee(this)) { const d = URAV.farthest(this.dests, k => nodePos(k)); this.path = navSkip(this.pos, navPath(nearestNode(this.pos.x, this.pos.z, undefined, this.pos.y), d)); this.extra = null; this.wait = 0; } }   /* 2026-11-16 オフタリサマが近づいたら離れる */
       if (this.wait > 0) { this.wait -= dt; if (this.wait <= 0) this.pickDest(); }
-      else if (this.stepAlong(dt, CONFIG.wanderSpeed * (NEYE.callP ? NEYE.CFG.walk : 1))) { this.wait = chance(0.5) ? rnd(2, 6) : 0.01; if (NEYE.callP) NEYE.arrive(); }
+      else if (this.stepAlong(dt, OMEN.spd('woman', CONFIG.wanderSpeed * (NEYE.callP ? NEYE.CFG.walk : 1)))) { this.wait = chance(0.5) ? rnd(2, 6) : 0.01; if (NEYE.callP) NEYE.arrive(); }
       stuckWatch(this, this.pos, this.wait <= 0 && !this.freeze && !doorStallBusy(this), dt, () => { if (SG.root && SG.root.visible && onScreen(sgHead(V()), 1.1) && clearLine(sgHead(V()))) { this.path = []; this.extra = null; this.pickDest(); return; }   /* 2026-11-16 見えている時はワープせず道を選び直す */ const q = nodePos(nearestNode(this.pos.x, this.pos.z, undefined, this.pos.y)); this.pos.set(q.x, q.y || 0, q.z); this.path = []; this.extra = null; this.pickDest(); });
     }
     const warping = WARP.tick(this, dt);   // 2026-11-14 残り30%を切ったら、ときどきワープ
@@ -9629,7 +9699,8 @@ const WD = {
        何秒で必ず、ではなく、油断させる間をおいて抽選。急に振り返るか、ゆっくり振り返るかも抽選。向き直ったら追ってくる */
     this.tailUpdate(dt);
     // 女がプレイヤーを見つけたか（見え方とは別に判定）
-    if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && (world.t > this.noDetectUntil || CH.nearAgain())) {   // 追跡は見えるようになってから
+    if (OMEN.S.woman) OMEN.tick('woman', dt);
+    else if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && (world.t > this.noDetectUntil || CH.nearAgain())) {   // 追跡は見えるようになってから
       const dd = distTo(this.pos.x, this.pos.z) + (Math.abs(this.pos.y - player.y) > 1.0 ? 30 : 0);
       let ok = false;
       if (dd < (ENEMY.wGo ? 13 : world.bneko ? 12 : 9.5) && enemySees(head)) {   /* 2026-12-25 出てきて近づいている間は、13mまで気づく（前の自動の追跡の代わり） */
@@ -9637,7 +9708,7 @@ const WD = {
         ok = fwd.dot(to) > Math.cos(world.bneko ? 1.15 : 0.95) || dd < 1.6 || (NOISE.own && NOISE.fresh(this.pos)) || (PHAN.on && -fwd.dot(to) > Math.cos(0.95));   // 2026-11-15 ナカヨシは背中の頭（人体模型）でも見る   // 2026-11-14 鈴や笛の音が聞こえたら、向きに関係なく気づく（見通せる時だけ）
       } else if (!NOISE.used && NOISE.fresh(this.pos, 0.8) && !this.scripted && !this.borrowed && this.wait <= 0) { NOISE.used = true; if (chance(0.35)) this.goTo(V(NOISE.x, NOISE.y, NOISE.z)); }   // 見えない所の音：ときどき様子を見に来る
       this.detect = ok ? this.detect + dt * TORCH.k(head) * (world.t < (world.herbUntil || 0) ? 0.8 : 1) : Math.max(0, this.detect - dt * 0.5);   /* 2026-11-20 162番：緑のハーブ（約1分、見つかるまで少し長く） */   /* 109番：懐中電灯の光が当たっていると早く気づく */
-      if (this.detect > 0.6) { this.detect = 0; CH.start(); }
+      if (this.detect > 0.6) { this.detect = 0; OMEN.notice('woman'); }
     }
   },
   tailUpdate(dt) {
@@ -13719,7 +13790,7 @@ SP.stepStop = function (hard) {
   this.step = null;
 };
 SP.stepUpdate = function (dt, walking) {
-  if (!A.ctx || !hasSfx('spider_steps')) return;
+  if (!A.ctx || !hasSfx('spider_steps')) return; if (OMEN.silent('spider')) { if (this.step) this.stepStop(true); return; }
   const fp = spFacePos(V()).setY(this.pos.y - 0.05);
   if (walking && !this.step && world.t >= (this.stepGap || 0)) {
     const ctx = A.ctx; const s = ctx.createBufferSource(); s.buffer = A.buf.spider_steps;
@@ -13825,7 +13896,7 @@ SP.update = function (dt) {
     // 頭上の顔
     if (this.lv === player.lv && fp.y > cp.y - 0.3 && seen(fp, { maxD: 6 })) award('spHead', '天井から逆さに見下ろすクモ女の顔', 60);
     // 見つかったら追ってくる（同じ階・近い・天井から主人公が見通せる）
-    if (this.spotted(dH)) { this.startChase(); return; }
+    if (OMEN.S.spider) { OMEN.tick('spider', dt); if (!['crawl', 'hang'].includes(this.st)) return; } else if (this.spotted(dH)) { OMEN.notice('spider'); return; }
     if (this.st === 'crawl') {
       if (!this.tgt) this.newTarget();
       const d = V(this.tgt.x - this.pos.x, 0, this.tgt.z - this.pos.z); const L = d.length();
@@ -13859,7 +13930,7 @@ SP.update = function (dt) {
   } else if (this.st === 'descend' || this.st === 'land' || this.st === 'fcrawl' || this.st === 'jump') {
     this.updFloor(dt, fp);
   } else if (this.st === 'chase' || this.st === 'ret' || this.st === 'inv') {
-    if (this.st === 'inv') { const dH = Math.hypot(player.x - this.pos.x, player.z - this.pos.z); if (this.spotted(dH)) { this.startChase(); return; } }   /* 様子を見に来る途中で見つかったら追う */
+    if (this.st === 'inv') { const dH = Math.hypot(player.x - this.pos.x, player.z - this.pos.z); if (OMEN.S.spider) { OMEN.tick('spider', dt); if (this.st !== 'inv') return; } else if (this.spotted(dH)) { OMEN.notice('spider'); return; } }   /* 様子を見に来る途中で見つかったら追う */
     this.updChase(dt, fp);
     stuckWatch(this, this.pos, !CAP.on && !doorStallBusy(this), dt, () => { this.cpath = []; { const hp = V(this.pos.x, (this.lv ? LH : 0) + 2.5, this.pos.z); if (onScreen(hp, 1.1) && clearLine(hp)) return; }   /* 2026-11-16 見えている時はワープしない */   /* 2026-11-15 逆さ女に捕まっている間・閉まった戸で足止めの間は計測しない */ const q = nodePos(nearestNode(this.pos.x, this.pos.z, undefined, this.lv ? LH : 0)); this.pos.x = q.x; this.pos.z = q.z; });
   } else if (this.st === 'drop') {
@@ -13950,7 +14021,7 @@ SP.updFloor = function (dt, fp) {
     const p = V(this.pos.x, this.pos.y + 0.4, this.pos.z);
     const fR = (world.bneko ? 10 : 8) * (world.t < (world.herbUntil || 0) ? 0.85 : 1);   /* 2026-11-20 本人の希望：床でも天井と同じ距離で気づく（5.5m → 8m。招き猫・ハーブも同じ） */
     const spot = this.lv === player.lv && world.t >= (this.noChaseUntil || 0) && !this.hiddenNow() && !CAP.on && world.outro <= 0 && !stairZone(player.x, player.z) && this.seeHold(dH < fR && enemySees(p, [this.wrap]));
-    if (spot && !world.chkNoChase) { this.startJump(true); return; }   /* 2026-11-20 本人の希望：床で気づく距離 3.2m → 5.5m */   // 近くで見つかると跳び上がって天井から追ってくる
+    if (OMEN.S.spider) { OMEN.tick('spider', dt); if (this.st !== 'fcrawl') return; } else if (spot && !world.chkNoChase) { OMEN.notice('spider'); return; }   /* 2026-11-20 本人の希望：床で気づく距離 3.2m → 5.5m */   // 近くで見つかると跳び上がって天井から追ってくる
     if (this.t > this.floorFor) { this.startJump(false); return; }
     if (!this.tgt) { const R = this.web.def.rect; this.tgt = V(rnd(R[0], R[1]), 0, rnd(R[2], R[3])); }
     const d = V(this.tgt.x - this.pos.x, 0, this.tgt.z - this.pos.z), L = d.length();
@@ -14099,6 +14170,7 @@ SP.updChase = function (dt, fp) {
   const hid = this.hiddenNow();
   const dH = Math.hypot(player.x - this.pos.x, player.z - this.pos.z);
   if (CAP.on) { this.apply(); return; }   // 逆さ女に捕まっている間は待つ
+  if (!ret && world.t < (this.omHold || 0)) { this.apply(); this.stepUpdate(dt, true); return; }   /* 2026-12-25 見つかった瞬間は、姿を見せてから動く */
   if (inv) {   /* 着いたら3秒ほど様子をうかがい、何もなければ巣へ戻る */
     this.invT = (this.invT || 0) + dt; const dG = Math.hypot(G.x - this.pos.x, G.z - this.pos.z);
     if ((dG < 0.9 && Math.abs(G.y - this.gy) < 0.7) || this.invT > 30) { this.invWait += dt; spPlay('HangListen'); this.apply(); this.stepUpdate(dt, false); if (this.invWait > 3) { this.lv = this.gy > 1.6 ? 1 : 0; this.endChase(); this.noChaseUntil = 0; } return; }
@@ -14143,7 +14215,7 @@ SP.updChase = function (dt, fp) {
   this.yaw += clamp(dh, -4.5 * dt, 4.5 * dt);
   const turnSlow = Math.abs(dh) > 0.9 ? 0.4 : Math.abs(dh) > 0.45 ? 0.75 : 1;   // 曲がる時は大きく減速
   const mul = inv ? 0.9 * lerp(CONFIG.spiderChaseMul, CONFIG.spiderChaseMax, rampK(this.appearUsed)) : ret ? 0.6 : lerp(CONFIG.spiderChaseMul, CONFIG.spiderChaseMax, rampK(this.appearUsed));
-  const sp = CONFIG.walkSpeed * mul * (ret ? 1 : RUNX.chase()) * turnSlow * (inStair ? 0.85 : 1) * (typeof SALTK === 'function' ? SALTK(this.pos) : 1);
+  const sp = (inv ? OMEN.spd('spider', CONFIG.walkSpeed * mul) : CONFIG.walkSpeed * mul * (ret ? 1 : RUNX.chase())) * turnSlow * (inStair ? 0.85 : 1) * (typeof SALTK === 'function' ? SALTK(this.pos) : 1);
   const stepLen = Math.min(dist, sp * dt);
   const nx = dist > 1e-3 ? this.pos.x + ddx / dist * stepLen : this.pos.x, nz = dist > 1e-3 ? this.pos.z + ddz / dist * stepLen : this.pos.z;
   const toStair = !!stairZone(nx, nz);
@@ -16960,7 +17032,7 @@ const MANN = {
     switch (this.st) {
       case 'walk': {
         if (URAV.near(this.pos) && world.t > (this.fleeUntil || 0) && URAV.flee(this)) { this.fleeUntil = world.t + 6; this.walkTo(URAV.farthest(WD.dests, k => nodePos(k))); }   /* 2026-11-16 オフタリサマから走って逃げる */
-        let move = (world.t < (this.fleeUntil || 0) ? 1.6 : 0.95) * dt * (globalThis.PKH && globalThis.PKH(this) ? 0 : 1);   /* 2026-11-17 部屋をのぞいている間は止まる */
+        let move = (world.t < (this.fleeUntil || 0) ? 1.6 : OMEN.spd('mann', 0.95)) * dt * (globalThis.PKH && globalThis.PKH(this) ? 0 : 1);   /* 2026-11-17 部屋をのぞいている間は止まる */
         while (move > 0 && this.path.length) {
           const t = this.path[0], dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
           if (d > 0.01) this.face(Math.atan2(dx, dz), dt, 4);
@@ -16969,8 +17041,9 @@ const MANN = {
         }
         if (!this.path.length) { const ds0 = URAV.far(WD.dests.filter(k => NAV[k]), k => nodePos(k)), ds1 = ds0.filter(k => !saltNear(nodePos(k))); this.walkTo(pick(ds1.length ? ds1 : ds0)); }
         this.stepTick(dt, 1.7); this.apply();
-        this.seeT = this.seesPlayer((world.dark ? 20 : 14) * (world.bneko ? 1.25 : 1) * (world.t < (world.herbUntil || 0) ? 0.85 : 1)) ?   /* 2026-11-20 160番：黒い招き猫で見つかりやすい */ (this.seeT || 0) + dt * TORCH.k(this.head()) : 0;
-        if (this.seeT > 0.4) { this.seeT = 0; this.spot(); }
+        if (OMEN.S.mann) { OMEN.tick('mann', dt); break; }
+        this.seeT = world.t >= (this.omCool || 0) && this.seesPlayer((world.dark ? 20 : 14) * (world.bneko ? 1.25 : 1) * (world.t < (world.herbUntil || 0) ? 0.85 : 1)) ?   /* 2026-11-20 160番：黒い招き猫で見つかりやすい */ (this.seeT || 0) + dt * TORCH.k(this.head()) : 0;
+        if (this.seeT > 0.4) { this.seeT = 0; OMEN.notice('mann'); }
         break;
       }
       case 'spot': {   // 2026-11-14 見つけた：首を3周高速で回し、腕を1周させて奇声
@@ -21482,7 +21555,7 @@ $('#goBtn').addEventListener('click', async () => {
   world.chRaw = ($('#chName').value || '').trim(); world.yomi = LANG === 'en' ? 'ゆうこ' : world.chRaw ? ($('#chYomi').value || '').trim() : '';   /* 2026-11-19 英語版：よみがなの欄はなし。名前を呼ぶ声は共通で「ユウコ」 */
   CHATLOG.reset(); world.chatRk = yrankIdx(ACH.load().total); world.chatM = YRANK[world.chatRk][3]; world.chatName = chatCallName(); world.chatNick = NICK.of(world.chRaw, world.yomi); try { world.chatNick3 = ENDCM.nick3(world.chRaw, world.yomi, world.chatNick); } catch (e) { world.chatNick3 = null; } world.chatLang = LANG;   // 2026-11-14 チャット：撮影開始時のランク倍率と呼び名をこの動画に固定
   await LOADFLOW.step(transfer,46,'校舎の状態を整えています','Setting up the school');
-  NEWEV.decide(); TDOOR.reset(); PUDX.reset(); try { if (EV.puddle) EV.puddle.began = false; } catch (e) { } PHAN.begin(); ENEMY.decide(); OUMA.decide(); MANN.reset(); WD.init(); WARP.reset(); VO.stopAll(); FIXCAM.reset(); CROUCH.reset(); RUNX.reset(); UNDER.reset(); CALL.reset(); FDET.reset(); if (LID.list.length) LID.reset(); DIR.planRun(); OUMA.plan(); MINOR.reset(); SELF.reset(); MD.reset(); DOORS2.reset(); TAP.reset(); F2.reset(); SP.reset(); NEKO.reset(); OFUDA.reset();
+  NEWEV.decide(); TDOOR.reset(); PUDX.reset(); try { if (EV.puddle) EV.puddle.began = false; } catch (e) { } PHAN.begin(); ENEMY.decide(); OUMA.decide(); MANN.reset(); WD.init(); WARP.reset(); VO.stopAll(); FIXCAM.reset(); CROUCH.reset(); RUNX.reset(); OMEN.reset(); UNDER.reset(); CALL.reset(); FDET.reset(); if (LID.list.length) LID.reset(); DIR.planRun(); OUMA.plan(); MINOR.reset(); SELF.reset(); MD.reset(); DOORS2.reset(); TAP.reset(); F2.reset(); SP.reset(); NEKO.reset(); OFUDA.reset();
   await LOADFLOW.step(transfer,62,'持ち物と仕掛けを準備中','Preparing items and events');
   ITEM.reset(); MAZE.after(); SNAKE.reset(); UWA.reset(); TEN.reset(); SHOP.beginRun(); GG.reset(); POLT.reset(); MF.reset(); STREETFIG.reset(); try { KAGE.reset(); } catch (e) { } EXITF.reset(); STAY.reset(); RED.reset(); MG.reset();
   if (MIC30) CONFIG.recMaxSec = 30;   // 2026-11-14 開発用の30秒テスト（本番の120秒は変えない）
@@ -22109,7 +22182,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.158';
+const VERSION = '1.0.159';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -27217,7 +27290,7 @@ const URAH = {
   ready: false, on: false, root: new THREE.Group(), mixer: null, act: {}, bones: {}, rest: {}, rp: {}, glow: { noh: [], hannya: [] }, fly: [], broken: [],
   TIGHT: { T: 1, S1: 1, S2: 1, LIB: 1, MUS: 1, '2A': 1, '2B': 1 },   /* 入口が狭い：般若はつっかえてからねじ込む、能面はいきなりねじ込む */
   EXTRA: { ue0: [24.2, -30.6, 'B', 0], ue1: [23.1, -28.7, 'ES', 0], ue2: [23.1, -28.7, 'EU', LH], ue3: [23.1, -30.9, '2D', LH] },
-  sp(kind) { const C = URAH_CFG, W = CONFIG.walkSpeed, k = clamp((world.t - (this.chaseAt ?? world.t)) / C.rampT, 0, 1), r = C[kind + 'K']; return W * (kind === 'walk' ? (this.wk ?? r[0]) : lerp(r[0], r[1], k) * (this.st === 'alert' ? 1 : RUNX.chase())) * (this.eatMul || 1); },   /* 2026-11-16 ほかの怪異を食べるたびに1.08倍 */
+  sp(kind) { const C = URAH_CFG, W = CONFIG.walkSpeed, k = clamp((world.t - (this.chaseAt ?? world.t)) / C.rampT, 0, 1), r = C[kind + 'K']; if (kind === 'walk' && OMEN.S.urah) return OMEN.spd('urah', 0); return W * (kind === 'walk' ? (this.wk ?? r[0]) : lerp(r[0], r[1], k) * (this.st === 'alert' ? 1 : RUNX.chase())) * (this.eatMul || 1); },   /* 2026-11-16 ほかの怪異を食べるたびに1.08倍 */
   sc() { const q = (TEST || BETA || DEV) ? +new URLSearchParams(location.search).get('urahscale') : 0; return q > 0.5 && q < 2 ? q : URAH_CFG.scale; },
   async load() {
     try {
@@ -27600,7 +27673,7 @@ const URAH = {
     if (this.sees()) this.lastSeen = world.t;
     this.gDt = this.frozen ? 0.0001 : dt;
     if (!this.frozen) { this.mixer.update(dt); if (!this.gaitOn()) this.feet(this.st === 'walk' ? 0.5 : this.face === 'noh' ? 0.6 : 0.8); }
-    this.headTick(dt); this.glowTick(dt); URAHV.tick(dt); URASP.update(dt);
+    this.headTick(dt); this.glowTick(dt); if (!OMEN.S.urah) URAHV.tick(dt); URASP.update(dt);
     /* 帯の下の口：追う時はガブガブ */
     { const ch = this.chasing() && !this.frozen; this.mouthK = ch ? 0.35 + 0.65 * Math.abs(Math.sin(world.t * (this.face === 'noh' ? 11 : 8))) : 0.12 + 0.05 * Math.sin(world.t * 1.3); this.mouthSet(this.mouthK); if (ch && Math.sin(world.t * (this.face === 'noh' ? 11 : 8)) > 0.97 && Math.random() < 0.3) SND.knock(this.pos.clone().setY(this.pos.y + 0.5), 0.3); }
     if (this.st === 'climb') { this.climbTick(dt); this.apply(); return; }
@@ -27608,10 +27681,11 @@ const URAH = {
     switch (this.st) {
       case 'walk': {
         if (!this.route.length) { this.wk = rnd(URAH_CFG.walkK[0], URAH_CFG.walkK[1]); } if (!this.route.length) { const ks0 = Object.keys(this.N).filter(k => !/^ue/.test(k) && !(this.TIGHT[this.N[k][2]] && !/^S/.test(this.N[k][2]))), ks1 = ks0.filter(k => !saltNear(this.npos(k))); this.goTo(this.npos(pick(ks1.length ? ks1 : ks0))); }   /* 2026-11-16 盛り塩のまわりは選ばない */   /* 徘徊の行き先：狭い部屋（階段以外）は選ばない */
-        { const ws = this.sp('walk'); if (this.lookTick(dt) || this.fswTick(dt)) this.play('Idle', 0.6); else { this.play('Noh_Walk', ws / 0.85 * 0.8); this.move(dt, ws * (URGAIT.on ? URGAIT.surge || 1 : 1)); } }
+        { const ws = this.sp('walk'); if (!OMEN.S.urah && (this.lookTick(dt) || this.fswTick(dt))) this.play('Idle', 0.6); else { this.play('Noh_Walk', ws / 0.85 * 0.8); this.move(dt, ws * (URGAIT.on ? URGAIT.surge || 1 : 1)); } }
+        if (OMEN.S.urah) { OMEN.tick('urah', dt); break; }
         if (world.t > this.swapAt && !this.fsw && !this.lk) { this.swapAt = world.t + rnd(URAH_CFG.swapMin, URAH_CFG.swapMax); this.faceTurn(this.face === 'noh' ? 'hannya' : 'noh'); }   /* ふとした時に顔が入れ替わる（2026-11-20 150番：音 → 1秒止まる → 回す） */
         this.seeT = this.sees() && world.t >= (this.giveUntil || 0) ? this.seeT + dt * TORCH.k(this.head(this.face)) : 0;
-        if (this.seeT > 0.3) { this.seeT = 0; this.toChase(); }
+        if (this.seeT > 0.3) { this.seeT = 0; OMEN.notice('urah'); }
         break;
       }
       case 'chase': this.updChase(dt, dist); break;
@@ -27628,6 +27702,7 @@ const URAH = {
     stuckWatch(this, this.pos, (this.st === 'walk' || this.st === 'chase') && !this.frozen && !this.lk, dt, () => { if (onScreen(this.head(), 1.1)) return false; const k = this.near(this.pos.x, this.pos.z, this.pos.y); this.pos.copy(this.npos(k)); this.route = []; });
   },
   updChase(dt, dist) {
+    if (world.t < (this.omHold || 0)) return;   /* 2026-12-25 見つかった瞬間は、姿を見せてから動く */
     const C = URAH_CFG, noh = this.face === 'noh', sees = this.sees() || this.frozen; this.lostT = sees ? 0 : this.lostT + dt; this.rep -= dt;
     /* 能面：見られたら勢いで2mほど進んで、ピタッと止まる（目の光もじわっと消える） */
     const nohMax = this.sp('noh'); let want = (noh ? nohMax : this.sp('hannya')) * (typeof SALTK === 'function' ? SALTK(this.pos) : 1);
@@ -27811,7 +27886,7 @@ const URASP = {
     const p = c.createPanner(); p.panningModel = 'HRTF'; p.distanceModel = 'inverse'; p.refDistance = 0.9; p.rolloffFactor = 1.6; p.maxDistance = 60; s.connect(lp); lp.connect(g); g.connect(p); p.connect(A.bus); s.start(0, rnd(0, 10)); Object.assign(this, { on: true, src: s, lp, g, p }); },
   stop() { if (!this.on) return; try { this.g.gain.setTargetAtTime(0, A.ctx.currentTime, 0.05); this.src.stop(A.ctx.currentTime + 0.3); } catch (e) { } freeLater(0.5, this.p, this.lp); this.on = false; },
   update(dt) {
-    if (!A.ctx) return; if (!URAH.ready || !URAH.on || world.state !== 'play' || URAH.st === 'cap' || URAH.st === 'wait' || URAH.st === 'off' || !URAH.root.visible) { this.stop(); return; }
+    if (!A.ctx) return; if (!URAH.ready || !URAH.on || OMEN.silent('urah') || world.state !== 'play' || URAH.st === 'cap' || URAH.st === 'wait' || URAH.st === 'off' || !URAH.root.visible) { this.stop(); return; }
     if (!this.on) this.start(); if (!this.on) return;
     const t = A.ctx.currentTime, pos = URAH.head(URAH.face === 'noh' ? 'hannya' : 'noh'); setP(this.p, pos);   /* 2026-11-16 叫んでいるのは後ろ側の顔 */
     const other = Math.abs(pos.y - camera.position.y) > 2.2 && !stairZone(camera.position.x, camera.position.z), clear = !other && clearLine(pos), chase = URAH.chasing();
@@ -28006,6 +28081,7 @@ const KEHAI = {
     if ($('#hud').classList.contains('piano') || (typeof KOK !== 'undefined' && KOK.on) || (typeof DUCT !== 'undefined' && DUCT.on)) return '場面';
     if (world.t < (world.scareT ?? -99) + KEHAI_CFG.scareQuiet) return '驚かしの前後';
     if (this.chasing() && reason !== 'dodge' && reason !== 'escaped') return '追跡中';
+    for (const k in OMEN.S) return '予感';   /* 近づいている間は、ほかの気配の音を重ねない */
     return '';
   },
   chasing() { return (CBGM.lock || 0) > 0.02 || (world.mannRun && ['spot', 'windup', 'dash', 'skid', 'hunt'].includes(MANN.st)) || (URAH.on && URAH.chasing()); },
