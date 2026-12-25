@@ -939,9 +939,11 @@ body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9
 .lytPct{margin-top:6px;color:#d8d4cd;min-height:18px;font:500 11px/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums;letter-spacing:.08em}
 .lytScreen button{margin-top:15px;min-height:44px;padding:0 14px;border:1px solid #918e88;border-radius:10px;background:#131212;color:#f5f2eb;font:650 13px system-ui,sans-serif}
 .ghL{--s:54px;width:var(--s);height:calc(var(--s) * 7 / 6);position:relative;overflow:hidden;isolation:isolate}
-.ghL::before{content:"";position:absolute;top:0;left:0;width:calc(var(--s) * 18);height:100%;background:url(data:image/png;base64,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) 0 0/100% 100% no-repeat;image-rendering:pixelated;will-change:transform;animation:ghL 1.8s steps(18) infinite}
-@keyframes ghL{from{transform:translate3d(0,0,0)}to{transform:translate3d(-100%,0,0)}}
-@media(prefers-reduced-motion:reduce){.ghL::before{animation:none;will-change:auto}.lytTrack i{transition:none}}
+.ghL::before{content:"";position:absolute;top:0;left:0;width:calc(var(--s) * 18);height:100%;background:url(data:image/png;base64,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) 0 0/100% 100% no-repeat;image-rendering:pixelated;will-change:transform;animation:ghL 1.8s linear infinite}
+/* 2026-12-26 本人の指示：読み込みで処理が重い間も、おばけは動き続ける。iPhoneでは steps() のコマ送りだと、処理が重い間は一緒に止まるので、同じ18コマを「止まる→次のコマ」の並びで書いて、描画の担当だけで動くようにした */
+@keyframes ghL{0%,5.546%{transform:translate3d(0%,0,0)}5.556%,11.101%{transform:translate3d(-5.5556%,0,0)}11.111%,16.657%{transform:translate3d(-11.1111%,0,0)}16.667%,22.212%{transform:translate3d(-16.6667%,0,0)}22.222%,27.768%{transform:translate3d(-22.2222%,0,0)}27.778%,33.323%{transform:translate3d(-27.7778%,0,0)}33.333%,38.879%{transform:translate3d(-33.3333%,0,0)}38.889%,44.434%{transform:translate3d(-38.8889%,0,0)}44.444%,49.99%{transform:translate3d(-44.4444%,0,0)}50%,55.546%{transform:translate3d(-50%,0,0)}55.556%,61.101%{transform:translate3d(-55.5556%,0,0)}61.111%,66.657%{transform:translate3d(-61.1111%,0,0)}66.667%,72.212%{transform:translate3d(-66.6667%,0,0)}72.222%,77.768%{transform:translate3d(-72.2222%,0,0)}77.778%,83.323%{transform:translate3d(-77.7778%,0,0)}83.333%,88.879%{transform:translate3d(-83.3333%,0,0)}88.889%,94.434%{transform:translate3d(-88.8889%,0,0)}94.444%,100%{transform:translate3d(-94.4444%,0,0)}}
+@keyframes ghB{from{opacity:.4}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ghL::before{animation:none;will-change:auto}.ghL{animation:ghB 1.2s ease-in-out infinite alternate}.lytTrack i{transition:none}}
 #veExp .ghL{--s:66px;margin:-6px auto 4px}#veExG{width:min(260px,calc(var(--vw, 1vw) * 70));height:8px;margin:10px auto 0;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#veExG i{display:block;height:100%;width:0;background:#ffd400;border-radius:4px;transition:width .2s linear}
 #vedit:not(.run) #veExp .ghL,#vedit:not(.run) #veExG,#vedit:not(.run) #veTip{display:none}
 /* 2026-12-24 本人：書き出し中は、おばけを小さくして全体を上へ寄せ、中止は右上、下に「TIPS」（遊び方のコツが5秒おきに変わる） */
@@ -1114,6 +1116,10 @@ body>.heroSp{position:fixed;z-index:70}
 .lpop .sp{position:absolute;left:50%;top:50%;font-size:9px;line-height:1;color:var(--rc);opacity:0;text-shadow:0 0 6px var(--rc);animation:lpSp .62s ease-out .3s forwards}
 @keyframes lpSp{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1)}}
 </style>
+<style>/* 2026-12-26 本人の指示：どのボタンも、押した瞬間に反応が見えるように（灰色がかって、少し縮む）。印は下の PRESS が付ける */
+.prs{scale:.965;box-shadow:inset 0 0 0 99px rgba(128,128,128,.34)!important;transition:none!important}
+@media(prefers-reduced-motion:reduce){.prs{scale:none}}
+</style>
 <style>/* 2026-11-19 127番：PC（マウス）だけ、押せる所にマウスを乗せると少し光る。押した瞬間は少し暗く。押せないボタンは光らない */
 @media (hover: hover) and (pointer: fine) {
   button, [role="button"], .achList li, label.opt, .seg button { transition: filter .12s ease, box-shadow .12s ease; }
@@ -1126,6 +1132,19 @@ body>.heroSp{position:fixed;z-index:70}
 </style>
 </head>
 <body>
+<script>
+/* 2026-12-26 押した反応（PRESS）：指が触れた瞬間に印を付け、離して少ししたら消す。
+   「はじめに」「マイクとジャイロ」「旧校舎に入る」は、押したのにブラウザが「押した」の合図を出さなかった時、0.35秒後に代わりに押す */
+(function () {
+  var cur = null, t0 = 0, x0 = 0, y0 = 0, SEL = 'button,[role="button"],.nTg,.achList li,label.opt', got = null;
+  var off = function (b) { setTimeout(function () { b.classList.remove('prs'); }, Math.max(0, 130 - (performance.now() - t0))); };
+  addEventListener('pointerdown', function (e) { var b = e.target && e.target.closest && e.target.closest(SEL); if (!b || b.disabled || b.classList.contains('lock') || b.classList.contains('dLock')) return; if (cur && cur !== b) cur.classList.remove('prs'); cur = b; t0 = performance.now(); x0 = e.clientX; y0 = e.clientY; b.classList.add('prs'); }, { capture: true, passive: true });
+  addEventListener('click', function (e) { got = e.target; }, true);
+  addEventListener('pointerup', function (e) { var b = cur; cur = null; if (!b) return; off(b); if (e.pointerType === 'mouse' || !b.closest('#notice,#goBtn') || b.closest('.langTop') || Math.hypot(e.clientX - x0, e.clientY - y0) > 24) return;
+    got = null; setTimeout(function () { if (got || !b.isConnected || !b.getClientRects().length) return; b.click(); }, 350); }, { capture: true, passive: true });
+  addEventListener('pointercancel', function () { if (cur) { off(cur); cur = null; } }, { capture: true, passive: true });
+})();
+</script>
 <script>
 /* 2026-11-20 185番：タイトルに戻る時などの読み込み直しで、LOADING の画面が一瞬大きさを変えて見えるのを防ぐ。
    PC の縦長の枠（430×932 に拡大・縮小）や、スマホを横にした時の回転は、ゲーム本体（module）が読み込まれてからかかっていた。
@@ -1621,6 +1640,7 @@ const ROOMX = {
    ========================================================= */
 const canvas = $('#view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, preserveDrawingBuffer: false, powerPreference: 'high-performance' });   /* 2026-12-21 軽量化：true → false。画面の写しは毎回描いた直後に取っている（録画・サムネ）ので不要。スマホでは毎フレームの画面の複製がなくなる */
+if (!/[?&]test\b/.test(location.search)) renderer.debug.checkShaderErrors = false;   /* 2026-12-26 絵の具（シェーダー）の検査待ちで止まる時間をなくす。確認モードでは今まで通り調べる */
 renderer.setPixelRatio(1);
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -8297,7 +8317,9 @@ const SFXLAZY = {
   },
 };
 function loadSfx() {
-  for (const id of Object.keys(SFX_B64)) if (!SFXLAZY.test(id)) sfxDecode(id);
+  /* 2026-12-26 全部を一度に広げると、最初にボタンを押した直後に固まっていた。画面が切り替わってから、少しずつ広げる（タイトルの音を先に） */
+  { const L = Object.keys(SFX_B64).filter(id => !SFXLAZY.test(id)).sort((a, b) => (b === 'title_se') - (a === 'title_se')); let i = 0; const ctx0 = A.ctx;
+    const go = () => { if (A.ctx !== ctx0) return; const t = performance.now(); while (i < L.length && performance.now() - t < 6) { const id = L[i++]; if (!A.buf[id]) sfxDecode(id); } if (i < L.length) setTimeout(go, 4); }; setTimeout(go, 60); }
   setInterval(() => { try { SFXLAZY.tick(); } catch (e) { } }, 1000);
 }
 /* 2026-11-14 検証版から合流：逆さ女の叫び（ElevenLabs_女性の叫び／女性が叫ぶ）と心臓の鼓動（heartbeat_slowing_medium の最初の一拍）。どれも提供素材 */
@@ -19943,7 +19965,7 @@ function tick(now) {
   { const low = world.state === 'title' && !world.tutPreview; if (low !== !!resize.low) { resize.low = low; resize(); } }   // 2026-11-15 タイトルの背景は解像度を下げる
   if (TOUR.amb && TOUR.amb.intensity && (world.state !== 'title' || world.tutPreview)) TOUR.amb.intensity = 0;
   if (world.state === 'paused' && ((typeof SMEMO !== 'undefined' && SMEMO.hold) || (typeof SPH !== 'undefined' && SPH.hold))) { render(); return; }   /* 2026-11-18 受け取った写真を見ている間も */   /* 2026-11-17 殴り書きのメモを読んでいる間は時間を止めて、画面（録画）だけ描く */
-  if (world.state !== 'play') { if (world.state === 'title') { if (document.hidden) return; if (!world.tutPreview && now - (TOUR.lastR || 0) < 32) return; TOUR.lastR = now; if(FOOT.on){if(FOOT.update(now)){render();FOOT.present();}}else{idleCam(now);render();} } return; }   // タイトルは1秒に30回くらい
+  if (world.state !== 'play') { if (world.state === 'title') { if (document.hidden || world.prolog || NOTICE.cover()) return;   /* 2026-12-26 「はじめに」やプロローグの黒い画面の裏で描き続けていて、ボタンの反応が遅れていた */ if (!world.tutPreview && now - (TOUR.lastR || 0) < 32) return; TOUR.lastR = now; if(FOOT.on){if(FOOT.update(now)){render();FOOT.present();}}else{idleCam(now);render();} } return; }   // タイトルは1秒に30回くらい
   world.t += dt; if (world.tutLive) world.t -= dt;   // 遊び方の説明で動かしている間は、時間を進めない
   // ズーム（倍率ボタンのみ）
   zoom = lerp(zoom, zoomTarget, 1 - Math.exp(-14 * dt)); if (Math.abs(zoom - zoomTarget) < 0.003) zoom = zoomTarget;
@@ -22280,8 +22302,9 @@ const NOTICE = {
   KEY: 'yt_notice1', ASK: 'yt_permAsk1',
   FIRST: /[?&]first\b/.test(location.search) || (BETA && /[?&]fresh\b/.test(location.search)),   // 2026-11-15 ?first：何度でも「初めて遊ぶ時」の流れ（注意書き→マイク・ジャイロの説明）を見られる
   seen() { if (this.FIRST) return false; if (TEST && !/[?&]notice/.test(location.search)) return true; try { return !!localStorage.getItem(this.KEY); } catch (e) { return true; } },   // 確認モードでは ?notice の時だけ出す
+  cover() { const n = this.nEl; return !!n && n.classList.contains('show'); },
   mobile() { return !FRAME.on; },
-  el() { let el = $('#notice'); if (!el) { el = document.createElement('div'); el.id = 'notice'; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation()); } return el; },
+  el() { let el = $('#notice'); if (!el) { el = document.createElement('div'); el.id = 'notice'; this.nEl = el; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation()); } return el; },
   lines() {
     const en = LANG === 'en';
     return [
@@ -22300,7 +22323,7 @@ const NOTICE = {
     const el = this.el(), en = LANG === 'en';
     el.innerHTML = `${LANGTOP.html()}<div class="nBox"><h2>${en ? 'Before you play' : 'はじめに'}</h2>${this.html()}<div class="nBtns"><button class="pri" id="nOk">${en ? 'Got it, start' : 'わかった、はじめる'}</button></div></div>`;
     el.classList.add('show'); LANGTOP.bind(el);
-    $('#nOk').onclick = () => { try { localStorage.setItem(this.KEY, '1'); } catch (e) { } try { ensureAudio(); PACALL.unlock(); } catch (e) { } el.classList.remove('show'); next(); };   // ここで音の準備（スマホは押した瞬間でないと音が出せない）
+    $('#nOk').onclick = () => { try { localStorage.setItem(this.KEY, '1'); } catch (e) { } el.classList.remove('show'); try { ensureAudio(); PACALL.unlock(); } catch (e) { } LOADFLOW.paint().then(next); };   /* 先に画面を切り替える */   // ここで音の準備（スマホは押した瞬間でないと音が出せない）
   },
   // 「旧校舎に入る」を初めて押した時：マイク・ジャイロの説明（選んだものだけ許可を求める）
   needAsk() { if (this.answered) return false; if (this.FIRST) return true;   /* 2026-11-20 175番の1：このページでもう答えたら、もう聞かない（?first・保存できない環境でも始められる） */ if (TEST && !/[?&]notice/.test(location.search)) return false; try { return !localStorage.getItem(this.ASK); } catch (e) { return false; } },
@@ -22813,6 +22836,9 @@ const schoolTitleReady=Promise.all([schoolVisualReady,(async()=>{
 /* 裏の読み込み：1つずつ。録画中は間をあける */
 let alateOn=false;async function ALATEGO(){if(alateOn)return;alateOn=true;await new Promise(z=>setTimeout(z,8000));for(const h of __ALATE){for(let n=0;n<8&&rec.active;n++)await new Promise(z=>setTimeout(z,250));try{await __AF(h);}catch(e){}await new Promise(z=>setTimeout(z,150));}}
 const schoolAssetsReady=schoolTitleReady.then(async()=>{
+  await LOADFLOW.boot(98,'準備完了','Ready');
+  /* 2026-12-26 タイトルの最初の1枚（いちばん重い）は、読み込み画面の間に描いておく。前は「はじめに」が出た直後に1秒ほど固まっていた */
+  try{resize.low=true;resize();idleCam(performance.now());render();}catch(e){console.warn('最初の1枚',e);}
   await LOADFLOW.boot(100,'準備完了','Ready');LOADFLOW.bootDone();
   NOTICE.gate(()=>{LOGOANIM.play();setTimeout(()=>RANKPOP.check(),700);
     try{ensureAudio();if(A.ctx&&A.ctx.state==='running')titleSeKick();}catch(e){}
@@ -22825,6 +22851,8 @@ const schoolAssetsReady=schoolTitleReady.then(async()=>{
     else await LOADFLOW.paint();
     await jobs[i]();
   }
+  /* 2026-12-26 「はじめに」が出ている間に、後から読んだ怪異の分の準備も済ませておく（閉じた瞬間に固まらないように） */
+  if(world.state==='title'&&NOTICE.cover()){await LOADFLOW.paint();if(NOTICE.cover())try{idleCam(performance.now());render();}catch(e){}}
 });
 schoolAssetsReady.catch(e=>{console.error('起動に失敗しました',e);try{window.__ytBootFail&&window.__ytBootFail();}catch(x){}});
 
@@ -23001,7 +23029,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.202';
+const VERSION = '1.0.203';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
