@@ -946,6 +946,14 @@ body:has(#result.show) #betaTag{top:var(--rsat,var(--sat))!important;font-size:9
 #vedit.run #veExBtns{position:absolute;top:8px;right:8px;margin:0}#vedit.run #veExBtns button{flex:none;min-height:36px;padding:0 14px;border-radius:10px;font-size:13px}
 #veTip{width:min(340px,100%);box-sizing:border-box;padding:12px 16px 13px;border-radius:16px;background:#141416;border:1px solid #3a3834}#veTip b{display:inline-block;padding:2px 9px;border-radius:6px;background:#ffd34d;color:#1a1400;font:800 11px/1.5 system-ui,-apple-system,sans-serif;letter-spacing:.1em}
 #veTip p{margin:8px 0 0;min-height:3.2em;font-size:14px;line-height:1.6;color:#f2ede2;text-align:left;word-break:keep-all;overflow-wrap:anywhere;transition:opacity .25s}#veTip p.out{opacity:0}@media (max-width:350px){#veTip p{font-size:12.5px}#vedit.run #veExK{font-size:12px}}#veTip p span{display:inline-block}
+/* 2026-12-25 本人の指示：保存している間、作っている動画をコメント付きで上に流す。動画は縦横の比のまま（つぶさない・切らない）。画面が低い時は、動画の大きさを残して、説明は「この画面を開いたままに」の1行だけ残し、TIPSを消す */
+#veExV{display:none}#vedit.run #veExp{background:#0b0b0c;justify-content:flex-start;gap:8px;padding:calc(var(--sat,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 10px)}
+#vedit.run #veExV{display:block;flex:1 1 0;min-height:0;width:100%;position:relative}#veExCv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#vedit.run .veExBox{flex:none;width:min(420px,100%);padding:10px 14px 11px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;column-gap:10px;row-gap:8px;text-align:left}
+#vedit.run #veExp .ghL{--s:30px;margin:0}#vedit.run #veExT{font-size:15px;line-height:1.3;white-space:nowrap}#vedit.run #veExBtns{position:static;margin:0}
+#vedit.run #veExG{grid-column:1/3;width:100%;margin:0}#vedit.run #veExP{grid-column:3;font-size:16px;line-height:1.2;margin:0;text-align:right;min-width:3em;white-space:nowrap}#vedit.run #veExP:empty{display:block}#vedit.run #veExG{order:1}#vedit.run #veExP{order:2}#vedit.run #veExK{order:3;grid-column:1/-1;margin:0;font-size:12px;line-height:1.5}#vedit.run #veExMsg{order:4;grid-column:1/-1}
+#vedit.run #veTip{flex:none;width:min(420px,100%);padding:9px 14px 10px}#vedit.run #veTip p{margin-top:5px;font-size:13px;line-height:1.5;min-height:3em}
+@media (max-height:700px){#vedit.run #veExK{max-height:1.5em;overflow:hidden}}@media (max-width:350px){#vedit.run #veExT{font-size:13px}}@media (max-height:480px){#vedit.run #veTip{display:none}}
 #dev{position:fixed;left:6px;top:calc(var(--sat) + 52px);z-index:30;display:none;flex-wrap:wrap;gap:4px;max-width:calc(70 * var(--vw));pointer-events:auto}
 #dev.show{display:flex}
 #dev button{font-size:10px;padding:5px 6px;border-radius:6px;border:1px solid #555;background:rgba(0,0,0,.7);color:#ccc}
@@ -1327,7 +1335,7 @@ body>.heroSp{position:fixed;z-index:70}
   <div id="veShare"><div id="vsBox" role="button" tabindex="0" aria-label="投稿する文章を編集"><p></p><span id="vsEd"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-4.2L16.2 4.6a1.8 1.8 0 0 1 2.6 0l.6.6a1.8 1.8 0 0 1 0 2.6L8.2 19z"/><path d="M14.4 6.4l3.2 3.2"/></svg><b></b></span></div><button id="vsSave" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11.5"/><path d="M7 10.5l5 5 5-5"/><path d="M4 16v3a1.8 1.8 0 0 0 1.8 1.8h12.4A1.8 1.8 0 0 0 20 19v-3"/></svg><b></b></button><button id="vsX" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3.2"/><path d="M7 8l5-5 5 5"/><path d="M7.8 13H5.8A1.8 1.8 0 0 0 4 14.8V19a1.8 1.8 0 0 0 1.8 1.8h12.4A1.8 1.8 0 0 0 20 19v-4.2a1.8 1.8 0 0 0-1.8-1.8h-2"/></svg><b></b></button><div id="vsN" aria-live="polite"></div><div id="vsH"></div><button id="vsO" type="button"></button></div>
   <div id="veList"><div class="veLH"><b id="veListT"></b><button id="veListDone" type="button"></button></div><div id="veListBox"></div></div>
   <div id="txPop"><div id="txBox"><h3></h3><textarea id="txIn" maxlength="500"></textarea><div id="txU"></div><div id="txC"></div><div id="txB"><button id="txRe" type="button"></button><button id="txNo" type="button"></button><button id="txOk" type="button"></button></div></div></div>
-  <div id="veExp"><div class="veExBox"><div class="ghL" aria-hidden="true"></div><div id="veExT"></div><div id="veExP"></div><div id="veExG"><i></i></div><div id="veExK"></div><div id="veExBtns"></div><div id="veExMsg"></div></div><div id="veTip"><b>TIPS</b><p></p></div></div>
+  <div id="veExp"><div id="veExV" aria-hidden="true"><canvas id="veExCv" width="2" height="2"></canvas></div><div class="veExBox"><div class="ghL" aria-hidden="true"></div><div id="veExT"></div><div id="veExP"></div><div id="veExG"><i></i></div><div id="veExK"></div><div id="veExBtns"></div><div id="veExMsg"></div></div><div id="veTip"><b>TIPS</b><p></p></div></div>
 </div>
 <div id="chipPop"><div id="chipBox"><button id="chipX" class="mX" type="button" aria-label="閉じる">×</button><div id="chipRk"></div><div id="chipT"></div><p id="chipD"></p><button id="chipOk" type="button">閉じる</button></div></div>
 <div id="ttlPop"><div id="ttlBox"><div id="ttlH">動画タイトルを編集</div><input id="ttlIn" type="text" maxlength="80" placeholder="動画タイトルを入力" enterkeyhint="done"><div id="ttlCnt"></div><div class="ttlBtns"><button id="ttlNo" type="button">キャンセル</button><button id="ttlOk" class="go" type="button">保存</button></div></div></div>
@@ -1840,7 +1848,7 @@ const KARU = {
   L: [1, 0.88, 0.78, 0.7], i: 0, i0: 0, n: 0, sum: 0, last: 0, was: 0, end: false, wait: 0,
   init() { try { this.i = clamp(+sessionStorage.getItem('yt_karu') || 0, 0, this.L.length - 1); } catch (e) { } },
   k() { return yRes === 'high' || resize.low ? 1 : this.L[this.i]; },
-  fit() { const k = this.k(); rt.setSize(Math.max(2, Math.round(W * k / 2) * 2), Math.max(2, Math.round(H * k / 2) * 2)); },
+  fit() { const k = this.k(); rt.setSize(Math.max(2, Math.round(W * k / 2) * 2), Math.max(2, Math.round(H * k / 2) * 2)); postMat.uniforms.taps.value = CONFIG.renderScale < 1 ? 4 : k < 1 ? 8 : 12; },   /* 下げている間は、ピントのぼけの計算も12回→8回 */
   set(i) { this.i = i; this.fit(); this.wait = 20; try { sessionStorage.setItem('yt_karu', String(i)); } catch (e) { } },
   tick(now) {
     const d = now - this.last; this.last = now; if (world.state !== 'play' || document.hidden || yRes === 'high' || this.end) { this.n = this.sum = 0; return; }
@@ -22510,7 +22518,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.166';
+const VERSION = '1.0.167';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23994,6 +24002,7 @@ const VED = {
     const VS = Object.assign({}, this.vset); this.applyVol(VS); this.exTot = tot; this.exType = '';   // 2026-11-14 音量も開始時の値で固定
     const el = $('#vedit'); el.classList.add('exp', 'run'); $('#veExG i').style.width = '0%'; $('#veExT').textContent = vt('making'); $('#veExK').textContent = vt('keep') + (this.a <= 0.05 && this.b >= this.gEnd - 0.05 ? '\n' + (lang === 'en' ? 'Trim to just the best part and it saves faster.' : '見せたい所だけ切り抜くと、早く保存できます。') : '');   /* 2026-12-24 本人：2分まるごと作る人が多いので、切り抜きをすすめる（もう切り取っている時は出さない） */ $('#veExP').textContent = ''; $('#veExBtns').innerHTML = ''; $('#veExMsg').textContent = '';
     const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'sec'; cancel.textContent = vt('cancel'); cancel.onclick = e => { e.stopPropagation(); this.cancel = true; }; $('#veExBtns').appendChild(cancel); this.tips.start();
+    const xc = $('#veExCv'), xg = xc.getContext('2d'), show = src => { try { xg.drawImage(src, 0, 0, xc.width, xc.height); } catch (e) { } }; { const r = $('#veExV').getBoundingClientRect(), k = Math.min(1, Math.min(r.width / this.W, r.height / this.H) * Math.min(3, devicePixelRatio || 1)) || 0.5; xc.width = Math.max(2, Math.round(this.W * k)); xc.height = Math.max(2, Math.round(this.H * k)); show($('#veCv')); }   /* 画面に映すのは、いま録っている絵をそのまま小さく写したもの（コメントを2度描かない） */
     const ec = document.createElement('canvas'); ec.width = this.W; ec.height = this.H; const eg = ec.getContext('2d'); eg.fillStyle = '#000'; eg.fillRect(0, 0, this.W, this.H);
     try { A.ctx && A.ctx.state !== 'running' && A.ctx.resume().catch(() => { }); } catch (e) { }
     await AFIX.ready();   /* ほかのページから戻ってすぐ保存した時、音が動き出す前に録り始めない */
@@ -24031,7 +24040,7 @@ const VED = {
             this.ph = Math.min(b, G);
           }
           const prog = cardT >= 0 ? (b - a) + cardT : this.ph - a; { const pc = Math.max(0, Math.min(99, Math.floor(prog / tot * 100))); $('#veExP').textContent = pc + '%'; $('#veExG i').style.width = pc + '%'; }   // 2026-11-15 黄色いゲージも
-          this.drawFrame(this.g, this.W, this.H, cardT >= 0 ? null : this.ph, cardT, S, lay);   // 作っている様子をプレビューにも
+          show(ec);   // 作っている様子を画面の上に
           requestAnimationFrame(step);
         };
         requestAnimationFrame(step);
