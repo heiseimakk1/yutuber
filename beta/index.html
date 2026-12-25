@@ -1089,10 +1089,13 @@ body>.heroSp{position:fixed;z-index:70}
 .lpop .like{font-size:24px;color:#fff;opacity:0;transform:scale(0);animation:lpIn 2.5s linear forwards}
 
 #awToast{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);z-index:40;display:flex;align-items:center;gap:7px;box-sizing:border-box;max-width:calc(var(--vw,1vw)*100 - 78px);padding:4px 11px 4px 8px;border-radius:9px;background:rgba(10,10,12,.5);pointer-events:none;opacity:0;transform:translateX(-12px);transition:opacity .25s,transform .25s}#awToast.on{opacity:1;transform:none}
-#awToast b{flex:none;display:flex;align-items:center;gap:4px}#awToast b:empty{display:none}#awToast .like{font-size:13px;line-height:1;color:var(--rc);opacity:.55;transition:opacity .2s;animation:awPop .45s cubic-bezier(.2,.8,.3,1) both}#awToast .like.now{opacity:1;filter:drop-shadow(0 0 3px var(--rc))}#awToast .like.SS.now{animation:awPop .45s cubic-bezier(.2,.8,.3,1) both,lpRain .5s linear .5s infinite}
+#awToast b{flex:none;position:relative;display:flex;align-items:center}#awToast b:empty{display:none}#awToast b.n{margin-right:13px}
+#awToast .like{font-size:15px;line-height:1;color:var(--rc);filter:drop-shadow(0 0 3px var(--rc));animation:awPop .45s cubic-bezier(.2,.8,.3,1) both}#awToast .like.SS{animation:awPop .45s cubic-bezier(.2,.8,.3,1) both,lpRain .5s linear .5s infinite}
+#awToast u{position:absolute;left:calc(100% - 3px);top:-6px;text-decoration:none;font:800 10.5px/1 system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000;animation:awPop .3s ease-out}
+#awToast{overflow:hidden}#awToast.kira::after{content:'';position:absolute;top:0;bottom:0;left:0;width:38%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:translateX(-120%);animation:awKira .7s ease-out .3s}@keyframes awKira{to{transform:translateX(320%)}}
 #awToast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 13px/1.4 system-ui,-apple-system,"Hiragino Sans",sans-serif;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.8);animation:awIn .22s ease-out}#awToast.en span{font-size:12px;line-height:1.3;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 @keyframes awIn{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}@keyframes awPop{0%{transform:scale(0) rotate(-90deg)}60%{transform:scale(1.35) rotate(8deg)}100%{transform:none}}
-@media (prefers-reduced-motion:reduce){#awToast,#awToast .like,#awToast span{animation:none;transition:none}}
+@media (prefers-reduced-motion:reduce){#awToast,#awToast .like,#awToast span,#awToast u,#awToast.kira::after{animation:none;transition:none}}
 
 @keyframes lpIn{
 0%{opacity:0;transform:scale(0) rotate(-150deg);color:#fff;filter:none;animation-timing-function:cubic-bezier(.2,.8,.3,1)}
@@ -20361,7 +20364,8 @@ function likePop(e) {
   if (likeOver() || world.state === 'piano') likePopShow(e); else AWTOAST.show(e);   /* ピアノ・持ち物など別の画面の上では、今までどおり右端にグッドだけ */
 }
 /* 2026-12-25 本人の希望：撮れ高が入ったら、画面の左上（残容量の下）に、小さめのグッドとタイトルを出す。何が撮れ高になったか分かるように
-   ・続けて入った時は、グッドだけを横に3つまで並べ、タイトルは1つずつ順番に出す（文字が重ならない）。それより多い時は、レア度の高い物を残して最後に「ほか○件」
+   ・続けて入った時は、グッドは今の1つだけにして、右上に「×2」のように残りの数を付ける（本人の指示：横に並べると、2つで1つの撮れ高に見える）。タイトルは1つずつ、レア度の高い物から出す。4つ以上は、レア度の高い3つを残して最後に「ほか○件」
+   ・S・SSは、帯をキラッと光らせる
    ・怪異に追われている間・捕まっている間は出さずにためて、落ち着いて1.2秒たってから出す
    ・動画には映らない。別の画面（持ち物・設定など）を開いている間は、時間を止める */
 const AWTOAST = { ONE: 2.8, EACH: 1.6, MAX: 3, CALM: 1.2, q: [], more: 0, t: 0, calm: 9, tm: 0, last: 0,
@@ -20374,9 +20378,9 @@ const AWTOAST = { ONE: 2.8, EACH: 1.6, MAX: 3, CALM: 1.2, q: [], more: 0, t: 0, 
   draw() {
     let h = this.el; if (!h) { h = this.el = document.createElement('div'); h.id = 'awToast'; h.setAttribute('aria-live', 'polite'); h.innerHTML = '<b></b><span></span>'; document.body.appendChild(h); }
     const c = $('#cap'), r = c && c.getBoundingClientRect().width ? frameRect(c).bottom : 84; h.style.top = Math.round(r + 9) + 'px'; h.classList.toggle('en', LANG === 'en');
-    const g = h.firstChild; for (const o of [...g.children]) if (!this.q.some(x => x.el === o)) o.remove();
-    for (const x of this.q) if (!x.el) { x.el = document.createElement('i'); x.el.className = 'like ' + x.rk; x.el.style.setProperty('--rc', { PH: '#f2cf6a', SS: '#ff9ae6', S: '#ffd34d', A: '#ff5a5a', B: '#4fb3ff', C: '#5fd38a', D: '#cfcfd4' }[x.rk] || '#fff'); g.appendChild(x.el); }
-    this.q.forEach((x, i) => { x.el.classList.toggle('now', i === 0); x.el.style.order = i; });
+    const g = h.firstChild, x0 = this.q[0], n = this.q.length + this.more; if (g._x !== x0) { g._x = x0; g.textContent = ''; h.classList.remove('kira');
+      if (x0) { const o = document.createElement('i'); o.className = 'like ' + x0.rk; o.style.setProperty('--rc', { PH: '#f2cf6a', SS: '#ff9ae6', S: '#ffd34d', A: '#ff5a5a', B: '#4fb3ff', C: '#5fd38a', D: '#cfcfd4' }[x0.rk] || '#fff'); g.appendChild(o); if (/^(PH|SS|S)$/.test(x0.rk)) { void h.offsetWidth; h.classList.add('kira'); } } }
+    let u = g.querySelector('u'); if (x0 && n > 1) { if (!u) { u = document.createElement('u'); g.appendChild(u); } const k = '×' + n; if (u.textContent !== k) { u.textContent = k; u.style.animation = 'none'; void u.offsetWidth; u.style.animation = ''; } g.classList.add('n'); } else { if (u) u.remove(); g.classList.remove('n'); }
     const s = h.lastChild, t = this.q.length ? this.q[0].t : this.more ? (LANG === 'en' ? `+${this.more} more` : `ほか${this.more}件`) : ''; if (s.textContent !== t) { s.textContent = t; s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; } h.classList.add('on');
   },
   tick() {
@@ -22615,7 +22619,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.176';
+const VERSION = '1.0.177';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
