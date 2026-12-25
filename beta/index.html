@@ -1116,6 +1116,14 @@ body>.heroSp{position:fixed;z-index:70}
 .lpop .sp{position:absolute;left:50%;top:50%;font-size:9px;line-height:1;color:var(--rc);opacity:0;text-shadow:0 0 6px var(--rc);animation:lpSp .62s ease-out .3s forwards}
 @keyframes lpSp{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}25%{opacity:1}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1)}}
 </style>
+<style>/* 2026-12-26 世界ランキング */
+#result.wrOn{--rh:324px}#result #resWr{width:100%;max-width:360px;flex:none;margin:0 0 8px;box-sizing:border-box}#resWr[hidden]{display:none}
+#resWr .wrL{display:flex;align-items:baseline;gap:8px;height:22px;white-space:nowrap;cursor:pointer}#resWr .wrR{font-size:14px;font-weight:800;color:#ffd34d}#resWr .wrR b{font-size:19px;margin:0 1px;font-variant-numeric:tabular-nums}#resWr .wrG{font-size:12px;color:#d9d4ca;min-width:0;overflow:hidden;text-overflow:ellipsis}#resWr .wrG b{color:#fff}#resWr .wrD{margin-left:auto;display:flex;gap:4px;align-self:center}#resWr .wrD i{width:6px;height:6px;border-radius:50%;background:#4a4740}#resWr .wrD i.on{background:#ffd34d}
+#resWr .wrB{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px;margin-top:6px}#resWr .wrB button{height:36px;padding:0 6px;border-radius:10px;font:700 13px system-ui,-apple-system,"Hiragino Sans",sans-serif;white-space:nowrap;border:1px solid #ffd34d;background:#2a2410;color:#ffd34d}#resWr .wrB button+button{border-color:#4a4740;background:#1c1c1f;color:#e9e4da}#resWr .wrB .wrM{grid-column:1/-1;height:36px;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#ffd34d;text-align:center;line-height:1.35}
+#wrPop{position:fixed;inset:0;z-index:100130;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.76)}#wrPop.show{display:flex}#wrPop .wpB{width:min(340px,100%);box-sizing:border-box;padding:20px 16px 16px;border-radius:16px;background:#141416;border:1px solid #3a3833;color:#e9e4da;text-align:center}#wrPop h3{margin:0 0 6px;font-size:17px;color:#fff}#wrPop p{margin:0 0 12px;font-size:13px;line-height:1.65;color:#cfcac0;word-break:keep-all;overflow-wrap:anywhere}#wrPop input{width:100%;box-sizing:border-box;height:46px;padding:0 12px;border-radius:10px;border:1.5px solid #ffd34d;background:#0c0c0d;color:#fff;font:700 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-align:center;-webkit-user-select:text;user-select:text}#wrPop .wpN{min-height:20px;margin:6px 0 8px;font-size:12px;color:#ff8d85}#wrPop .wpG{display:grid;gap:8px}#wrPop .wpG button{height:46px;border-radius:12px;font:700 14.5px system-ui,-apple-system,"Hiragino Sans",sans-serif;border:1px solid #4a4740;background:#1c1c1f;color:#e9e4da}#wrPop .wpG button.pri{background:#ffd60a;border-color:#ffd60a;color:#1a1400}#wrPop .wpG button:disabled{opacity:.4}
+.wrTabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0;padding-top:10px;border-top:1px solid rgba(255,255,255,.08)}.wrTabs button,.wrSeg button{height:36px;border-radius:9px;border:1px solid #3a3833;background:#151517;color:#a9a49b;font:700 12.5px system-ui,-apple-system,"Hiragino Sans",sans-serif;padding:0 4px;white-space:nowrap}.wrTabs button.on,.wrSeg button.on{border-color:#ffd34d;color:#ffd34d;background:#2a2410}.wrSeg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:6px}
+.wrList{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}.wrList li{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border-radius:8px;background:rgba(255,255,255,.035);font-size:13px;color:#ddd}.wrList li.me{background:rgba(255,211,77,.16);outline:1px solid rgba(255,211,77,.5)}.wrList .r{text-align:center;font-weight:800;color:#8d8a84;font-variant-numeric:tabular-nums}.wrList li:nth-child(1) .r{color:#ffd34d}.wrList li:nth-child(2) .r{color:#d9dde3}.wrList li:nth-child(3) .r{color:#e0a370}.wrList .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wrList .s{font-weight:800;color:#fff;font-variant-numeric:tabular-nums}.wrMe{margin-top:8px;font-size:12.5px;color:#ffd34d;text-align:center;line-height:1.6}.wrNo{padding:16px 4px;text-align:center;font-size:12.5px;color:#a9a49b;line-height:1.7}.wrNt{margin-top:8px;font-size:11px;color:#8d8a84;text-align:center}
+</style>
 <style>/* 2026-12-26 本人の指示：どのボタンも、押した瞬間に反応が見えるように（灰色がかって、少し縮む）。印は下の PRESS が付ける */
 .prs{scale:.965;box-shadow:inset 0 0 0 99px rgba(128,128,128,.34)!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){.prs{scale:none}}
@@ -1302,6 +1310,7 @@ body>.heroSp{position:fixed;z-index:70}
   <!-- 2026-12-22 上の情報は2段にまとめる（1段目：結果・撮影時間・再撮影／2段目：いいね・撮れ高・収益・コメント）。動画・ボタン2つ・撮れ高カードまでが1画面に入るように -->
   <div id="resTop"><div id="resHeadL"><h2 id="resTitle">生還</h2><div class="meta" id="resMeta"></div></div><div id="resR"><button id="retakeBtn">再撮影</button></div></div>
   <div id="resSum"><div id="likeRow"><div id="likeHero"><i class="like" id="likeIcon"></i><b id="evScore">0</b></div><div id="likeSub">いいね</div><div id="resGrade" aria-live="polite"></div></div><div id="resCount"></div><div id="permIcons"></div></div>
+  <div id="resWr" hidden></div>
   <div id="replayRow"><div id="replayWrap"><video id="replay" playsinline preload="auto"></video><div id="noVideo">持ち帰った映像はありません</div></div><div id="resChatHost"></div></div>
   <div id="evWrap"><div id="missed"></div><div id="evList"></div></div>
   <!-- 2026-12-24 本人：並びは「動画とチャット→のがした・発生した撮れ高→撮れ高カード」。そのすぐ下に「タイトルにもどる｜保存・シェア」をいつも見える位置で置き、クレジットは一番下 -->
@@ -20841,7 +20850,7 @@ function showResult(blobs) {
     d.addEventListener('click', () => seekTo(e.t)); list.appendChild(d); RANK_IO && RANK_IO.observe(d); }
   attachVideo(blobs || [], !blobs);
   $('#saveMsg').textContent = ''; $('#result').classList.add('show'); RESFIT.run(); requestAnimationFrame(() => RESFIT.run()); [250, 700, 1500, 3000].forEach(ms => setTimeout(() => RESFIT.run(), ms));   /* 2026-12-23 Xの中では、下の帯が動き終わっても大きさの変化が届かないことがあり、動画が小さいままだった。少しの間、測り直す */ $('#result').scrollTop = 0;
-  RBGM.start(); likeCount(total);
+  RBGM.start(); likeCount(total); WR.result(total);
   resultImg = null; setTimeout(() => makeResultImage().then(b => { resultImg = b; }).catch(() => { }), 1200);   // 共有ボタンを押した瞬間に渡せるよう、先に作っておく
 }
 /* 2026-12-22 結果画面：いま実際に見えている高さを測って、動画の大きさに使う。
@@ -20893,8 +20902,8 @@ const GRADE = {
     C: ['怪しい影がチラリ…？ コメント欄は半信半疑のようだ。', 'Was that a shadow...? The comments aren\'t so sure.'],
     D: ['ほぼ何も映っていない…。コメント欄は静まり返っている。', 'Almost nothing on tape... The comments are dead silent.'],
   },
-  post(n, cm) { const en = LANG === 'en', r = this.of(n), f = x => Number(x).toLocaleString('en-US'), c = typeof cm === 'number' && cm >= 0;
-    return (en ? `My ghost video: ${f(n)} likes${c ? `, ${f(cm)} comments` : ''}\nRank ${r}: ` : `撮影した心霊動画　いいね${f(n)}${c ? `　コメント数${f(cm)}` : ''}\n評価${r}：`) + this.POST[r][en ? 1 : 0] + '\n' + this.TAGS; },
+  post(n, cm, wr) { const en = LANG === 'en', r = this.of(n), f = x => Number(x).toLocaleString('en-US'), c = typeof cm === 'number' && cm >= 0;
+    return (en ? `My ghost video: ${f(n)} likes${c ? `, ${f(cm)} comments` : ''}\nRank ${r}: ` : `撮影した心霊動画　いいね${f(n)}${c ? `　コメント数${f(cm)}` : ''}\n評価${r}：`) + this.POST[r][en ? 1 : 0] + (wr ? '\n' + wr : '') + '\n' + this.TAGS; },
   html(n) { const r = this.of(n); return `<span class="grd g${r}"><small>${LANG === 'en' ? 'RANK' : '評価'}</small><b>${r}</b></span>`; },
   lw(fs) { return fs * (LANG === 'en' ? 0.66 : 0.47); },   /* 左上の「評価」の幅 */
   width(g, fs, r, font) { g.save(); g.font = `italic 900 ${fs}px ${font}`; const w = g.measureText(r).width; g.restore(); return w + fs * 0.16 + this.lw(fs); },
@@ -20970,7 +20979,8 @@ function shareText(T) {
   const here = GAME_URL;   /* どこで開いていても、共有先はこの住所 */
   try { if (VED.on && VED.txt !== null && VED.txt !== undefined) return (VED.txt ? VED.txt + '\n' : '') + here; } catch (e) { }   /* 2026-12-24 保存・シェアの画面で書き換えた文章。遊べる場所のURLだけは必ず付ける */
   let cm = null; try { const c = SHARE.c; cm = c && c.cm !== undefined ? c.cm : SHOP.last ? SHOP.last.cm : null; } catch (e) { }
-  return GRADE.post(total, cm) + `\n${here}` + (F2.clairHeard && MUSIC_CREDIT ? `\n\n${MUSIC_CREDIT}` : '');
+  let wr = ''; try { wr = WR.shareLine(total); } catch (e) { }   /* 2026-12-26 世界ランキングの順位（この回の結果の時だけ） */
+  return GRADE.post(total, cm, wr) + `\n${here}` + (F2.clairHeard && MUSIC_CREDIT ? `\n\n${MUSIC_CREDIT}` : '');
 }
 // 2026-11-13 シェアは3つ：動画と結果画像をまとめて（基本）／動画だけ（TikTok・インスタ向け）／結果画像だけ
 /* 2026-11-15 いいねの内訳（横に並ぶ一覧）：マウスのホイールでも、つかんで動かしても横にスクロールできる。PCでは細いスクロールバーも出す */
@@ -22358,7 +22368,7 @@ const NOTICE = {
   info() {
     const el = this.el(), en = LANG === 'en';
     el.innerHTML = `<div class="nBox"><h2>${en ? 'Notes & Privacy' : '注意事項・プライバシー'}</h2>${this.html()}
-      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は送りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
+      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${WR.on ? (en ? '• World ranking: only when you tap a join button, the public name you chose and your likes, comments and captures counts are sent.<br>' : '・世界ランキング：載せるボタンを押した時だけ、公開する名前と、いいね数・コメント数・撮れ高数を送ります。押さなければ送りません。<br>') : ''}${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は、この記録には入りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
       <div class="nBtns"><button class="pri" id="nClose">${en ? 'Close' : '閉じる'}</button></div></div>`;
     $('#nClose').onclick = () => el.classList.remove('show'); el.classList.add('show');
   },
@@ -23034,7 +23044,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.204';
+const VERSION = '1.0.205';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23286,13 +23296,107 @@ const ACH = {
     const cur = YRANK[ri][2], pr = nx ? clamp((d.total - cur) / (nx[2] - cur), 0, 1) : 1;
     el.innerHTML = `<div class="achTop"><div class="achRow1"><div class="achRk"><span>${TR('ランク')}</span><b>${yrankName(ri)}</b></div><button class="achRkBtn" type="button">${cui('rkList')} ›</button></div>`
       + `<div class="achRow2"><div><div class="achTotH">${cui('subsH')}</div><div class="achTot"><b>${cui('subsN', d.total)}</b></div></div>`
-      + `<div class="achNext">${nx ? `<div class="achNxT">${cui('nextName')}<b>${LANG === 'en' ? nx[4] : nx[1]}</b></div><div class="achBar"><i style="width:${(pr * 100).toFixed(1)}%"></i></div><div class="achNxN">${cui('next', nx[2] - d.total)}</div>` : `<div class="achNxN">${cui('top')}</div>`}</div></div></div>` + `<div class="achH">${TR('撮れ高実績')}</div><div class="achSub">${TR('歴代の神回ランキング')}</div>`
-      + (d.best.length ? `<ol class="achList">${d.best.map((b, i) => `<li data-i="${i}"><span class="ar">${i + 1}</span><span class="al"><i class="like"></i>${L(b.n)}</span><span class="atl">${i < 3 && b.v && !inPlay ? '<span></span>' : ''}</span><span class="ad">${b.d}${b.v && !inPlay ? '<i class="achCam">▶</i>' : ''}</span></li>`).join('')}</ol>${inPlay ? '' : `<div class="achHint">${TR('タップで、その回の内訳（上位3位は動画も）を見られます')}</div>`}` : `<div class="achNone">${TR('まだ記録がありません')}</div>`);
+      + `<div class="achNext">${nx ? `<div class="achNxT">${cui('nextName')}<b>${LANG === 'en' ? nx[4] : nx[1]}</b></div><div class="achBar"><i style="width:${(pr * 100).toFixed(1)}%"></i></div><div class="achNxN">${cui('next', nx[2] - d.total)}</div>` : `<div class="achNxN">${cui('top')}</div>`}</div></div></div>` + `<div class="achH">${TR('撮れ高実績')}</div>${WR.on ? `<div class="wrTabs" role="tablist"><button type="button" role="tab" class="on" data-w="me">${LANG === 'en' ? 'My top episodes' : '神回ランキング'}</button><button type="button" role="tab" data-w="wd">${LANG === 'en' ? 'World ranking' : '世界ランキング'}</button></div>` : `<div class="achSub">${TR('歴代の神回ランキング')}</div>`}<div class="achMine">`
+      + (d.best.length ? `<ol class="achList">${d.best.map((b, i) => `<li data-i="${i}"><span class="ar">${i + 1}</span><span class="al"><i class="like"></i>${L(b.n)}</span><span class="atl">${i < 3 && b.v && !inPlay ? '<span></span>' : ''}</span><span class="ad">${b.d}${b.v && !inPlay ? '<i class="achCam">▶</i>' : ''}</span></li>`).join('')}</ol>${inPlay ? '' : `<div class="achHint">${TR('タップで、その回の内訳（上位3位は動画も）を見られます')}</div>`}` : `<div class="achNone">${TR('まだ記録がありません')}</div>`) + '</div><div class="achWorld" hidden></div>';
+    WR.tabs(el);
     if (inPlay) for (const li of el.querySelectorAll('.achList li')) li.style.cursor = 'default'; else for (const li of el.querySelectorAll('.achList li')) li.addEventListener('click', e => { e.stopPropagation(); GOD.open(+li.dataset.i); });
     el.querySelector('.achRkBtn').addEventListener('click', e => { e.stopPropagation(); RKLIST.open(); });
     VTITLE.prune();
     for (const li of el.querySelectorAll('.achList li')) { const sp = li.querySelector('.atl span'); if (!sp) continue; VTITLE.show(sp, d.best[+li.dataset.i].id); }   // 2026-11-14 動画タイトル（1行。編集は開いてから）
     return el;
+  },
+};
+/* =========================================================
+   2026-12-26 世界ランキング（試し版だけ。本番は LIVE を true にするまで何も出さない・送らない）
+   ・競う物：いいね数・コメント数・撮れ高数。どれも1本の動画の最高記録。通算と週間（月曜0時〜・日本時間）
+   ・受け口は共通の makki-metrics。作品名を分けて送る：youtuber[-beta]-likes / -cm / -caps、週間はその後ろに -w週の始まりの日付
+   ・押した人だけ載せる。送るのは、作品名・数・公開する名前だけ
+   ・端末の保存は yt_wr_v1（前に載せた名前と記録）。爆破で消す・引き継ぎに入る・撮れ高テストとは別
+   ・確認用：?wr=demo 見本のデータで動かす（どこにも送らない）
+   ========================================================= */
+const WR = {
+  LIVE: false, HOST: 'https://makki-metrics.heiseimakki.workers.dev', TOP: 20, LIMIT: 100, ANON: ['名無しの幽tuber', 'Nameless yutuber'],
+  MAX: { likes: 30000, cm: 5000, caps: 500 },   /* ありえる最大より少し上。これを超える数は送らない */
+  KIND: { likes: ['いいね数', 'Likes', 'いいね', ' likes'], cm: ['コメント数', 'Comments', 'コメント', ' comments'], caps: ['撮れ高数', 'Captures', '回', ' captures'] },
+  demo: (BETA || TEST) && /[?&]wr=demo\b/.test(location.search), cache: {}, k: 'likes', per: 'all', cur: null,
+  get on() { return (this.LIVE || BETA) && !AWT_ON && !(typeof DEMO !== 'undefined' && DEMO); },
+  en() { return LANG === 'en'; }, f(n) { return Number(n).toLocaleString('en-US'); }, esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); },
+  load() { if (this.d) return this.d; let d = null; try { d = JSON.parse(localStorage.getItem('yt_wr_v1') || 'null'); } catch (e) { } return this.d = d && d.v === 1 ? d : { v: 1, name: '', best: {} }; },
+  save() { if (this.demo) return; try { localStorage.setItem('yt_wr_v1', JSON.stringify(this.d)); } catch (e) { } },
+  week() { const t = new Date(Date.now() + 9 * 3600e3), g = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - g); return t.toISOString().slice(0, 10).replace(/-/g, ''); },
+  board(k, per) { return 'youtuber' + (this.LIVE && !BETA ? '' : '-beta') + '-' + k + (per === 'week' ? '-w' + this.week() : ''); },
+  /* 見本のデータ（?wr=demo） */
+  fake(b) { this.dm = this.dm || {}; if (this.dm[b]) return this.dm[b]; const top = /likes/.test(b) ? 1900 : /cm/.test(b) ? 420 : 34, N = CHAT_CFG.names, L = []; for (let i = 0; i < 40; i++) L.push({ name: i % 7 === 3 ? this.ANON[0] : N[(i * 5 + b.length) % N.length], score: Math.max(1, Math.round(top * Math.pow(0.92, i) * (/-w\d/.test(b) ? 0.7 : 1))) }); return this.dm[b] = L; },
+  async net(path, o) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 8000); try { const r = await fetch(this.HOST + path, Object.assign({ credentials: 'omit', referrerPolicy: 'no-referrer', signal: ac.signal }, o)); if (!r.ok) throw Object.assign(Error('HTTP ' + r.status), { status: r.status }); return await r.json(); } finally { clearTimeout(tm); } },
+  /* 順位の一覧（多い順）。30秒は同じ物を使う */
+  async list(k, per, fresh) {
+    const b = this.board(k, per), c = this.cache[b]; if (!fresh && c && Date.now() - c.t < 30000) return c.L; let L;
+    if (this.demo) L = this.fake(b).slice(); else { const j = await this.net('/ranking?game=' + encodeURIComponent(b) + '&limit=' + this.LIMIT); L = j.ranking || []; }
+    L = L.map(x => ({ name: String(x.name ?? x.display_name ?? '').slice(0, 24), score: +x.score })).filter(x => Number.isFinite(x.score)).sort((x, y) => y.score - x.score);
+    for (const x of L) if (!x.name || NAME_NG.bad(x.name)) x.name = this.ANON[this.en() ? 1 : 0]; else if (x.name === this.ANON[0] && this.en()) x.name = this.ANON[1];
+    this.cache[b] = { t: Date.now(), L }; return L;
+  },
+  /* n が何位にあたるか・1つ上の順位まであといくつか */
+  place(L, n) {
+    const up = L.filter(x => x.score > n), full = L.length >= this.LIMIT, out = full && up.length >= L.length, r = up.length + 1; if (!up.length) return { r: 1, first: !L.length };
+    const s = up[up.length - 1].score; return { r, out, need: s - n, to: L.filter(x => x.score > s).length + 1 };
+  },
+  /* ── 結果画面 */
+  result(total) {
+    const el = $('#resWr'), R = $('#result'); el.hidden = true; R.classList.remove('wrOn'); this.cur = null; if (!this.on) return;
+    const cm = SHOP.last ? SHOP.last.cm | 0 : 0, cur = this.cur = { id: world.runId, v: { likes: total | 0, cm, caps: evidence.length }, pl: {}, k: 'likes', st: '' };
+    Promise.all(['likes', 'cm', 'caps'].map(k => this.list(k, 'all').then(L => { cur.pl[k] = this.place(L, cur.v[k]); }))).then(() => { if (this.cur !== cur) return; el.hidden = false; R.classList.add('wrOn'); this.draw(); RESFIT.run(); }).catch(e => { if (TEST || DEV || BETA) console.warn('世界ランキングを読めませんでした', e); });   /* つながらない時は、何も出さない */
+  },
+  rankTxt(k, h) { const p = this.cur.pl[k], b = h ? n => `<b>${n}</b>` : n => n, en = this.en(); return p.out ? (en ? `World: outside top ${b(this.LIMIT)}` : `世界${b(this.LIMIT)}位圏外`) : en ? `World No. ${b(p.r)}` : `世界${b(p.r)}位相当`; },
+  draw() {
+    const c = this.cur, el = $('#resWr'); if (!c) return; const k = c.k, p = c.pl[k], K = this.KIND[k], en = this.en(), ks = Object.keys(this.KIND), v = c.v;
+    const gap = p.r === 1 && !p.out ? (p.first ? (en ? 'No one is listed yet' : 'まだ誰も載せていません') : (en ? 'Top of the world!' : 'いま世界でいちばん！')) : en ? `<b>${this.f(p.need)}</b>${K[3]} to No. ${p.to}` : k === 'caps' ? `あと<b>${this.f(p.need)}</b>回で${p.to}位` : `あと<b>${this.f(p.need)}</b>${K[2]}で${p.to}位`;
+    const any = v.likes > 0 || v.caps > 0, low = c.st === '' && !any;
+    el.innerHTML = `<div class="wrL" role="button" aria-label="${en ? 'Switch ranking type' : '順位の種類を切りかえる'}"><span class="wrR">${this.rankTxt(k, 1)}</span><span class="wrG">${en ? K[1] : K[0]}・${gap}</span><span class="wrD">${ks.map(x => `<i class="${x === k ? 'on' : ''}"></i>`).join('')}</span></div>`
+      + `<div class="wrB">${c.st ? `<div class="wrM">${c.st}</div>` : low ? `<div class="wrM" style="color:#a9a49b">${en ? 'Capture something to join the ranking' : '撮れ高があると、ランキングに載せられます'}</div>` : `<button type="button" data-a="name">${en ? 'Join the ranking' : 'ランキングに載せる'}</button><button type="button" data-a="anon">${en ? 'Join anonymously' : '匿名で載せる'}</button>`}</div>`;
+    el.querySelector('.wrL').onclick = e => { e.stopPropagation(); c.k = ks[(ks.indexOf(k) + 1) % ks.length]; this.draw(); };
+    const n = el.querySelector('[data-a="name"]'), a = el.querySelector('[data-a="anon"]'); if (n) n.onclick = e => { e.stopPropagation(); this.ask(); }; if (a) a.onclick = e => { e.stopPropagation(); this.post(this.ANON[0]); };
+  },
+  /* 「この名前で公開されます」 */
+  ask() {
+    let el = $('#wrPop'); const en = this.en(); if (!el) { el = document.createElement('div'); el.id = 'wrPop'; document.body.appendChild(el); for (const t of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown']) el.addEventListener(t, e => e.stopPropagation()); }
+    el.innerHTML = `<div class="wpB" role="dialog" aria-modal="true"><h3>${en ? 'This name will be public' : 'この名前で公開されます'}</h3><p>${en ? 'Anyone can see it in the world ranking.<br>You can change it here.' : '世界ランキングで、誰でも見られます。<br>ここで書き直せます（12文字まで）。'}</p><input type="text" maxlength="24" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${en ? 'Public name' : '公開する名前'}"><div class="wpN" aria-live="polite"></div><div class="wpG"><button type="button" class="pri" data-a="ok">${en ? 'Join with this name' : 'この名前で載せる'}</button><button type="button" data-a="no">${en ? 'Cancel' : 'やめる'}</button></div></div>`;
+    const i = el.querySelector('input'), ng = el.querySelector('.wpN'), ok = el.querySelector('[data-a="ok"]'), cut = v => Array.from(v || '').slice(0, 12).join(''); let ime = false;
+    i.value = cut(this.load().name || ($('#chName') && $('#chName').value.trim()) || TR('心霊チャンネル'));
+    const chk = () => { if (!ime && Array.from(i.value).length > 12) i.value = cut(i.value); const t = i.value.trim(), bad = NAME_NG.bad(t); ng.textContent = bad ? (en ? "That name can't be used. Please choose another." : 'その名前は使えません。別の名前にしてください') : t ? '' : (en ? 'Please enter a name.' : '名前を入れてください'); ok.disabled = bad || !t; return !ok.disabled; };
+    i.addEventListener('compositionstart', () => { ime = true; }); i.addEventListener('compositionend', () => { ime = false; chk(); }); i.addEventListener('input', chk); chk();
+    const close = () => el.classList.remove('show'); el.querySelector('[data-a="no"]').onclick = close; ok.onclick = () => { i.value = cut(i.value); if (!chk()) return; const t = i.value.trim(); close(); this.load().name = t; this.save(); this.post(t); }; el.classList.add('show');
+  },
+  /* 載せる：3つ × 通算・週間。自分の前の記録より良い物だけ送る */
+  async post(name) {
+    const c = this.cur; if (!c || c.busy || c.done) return; c.busy = true; const en = this.en(); c.st = en ? 'Sending…' : '送っています…'; this.draw(); const d = this.load(), me = this.demo ? (this.dmBest = this.dmBest || {}) : d.best; let sent = 0, fail = 0, same = 0;
+    for (const k of Object.keys(this.KIND)) for (const per of ['all', 'week']) {
+      const n = c.v[k], b = this.board(k, per); if (!(n > 0) || n > this.MAX[k]) continue; if (me[b] && me[b].n >= n) { same++; continue; }
+      try { if (this.demo) { await new Promise(r => setTimeout(r, 60)); this.fake(b).push({ name, score: n }); } else await this.send(b, n, name); me[b] = { n, name }; delete this.cache[b]; sent++; } catch (e) { fail++; if (TEST || DEV || BETA) console.warn('ランキングに載せられませんでした', b, e); break; }
+    }
+    if (!this.demo) { for (const b in me) { const w = /-w(\d+)$/.exec(b); if (w && w[1] !== this.week()) delete me[b]; } this.save(); }
+    c.busy = false; if (this.cur !== c) return;
+    if (fail) { c.st = en ? "Couldn't send. Tap to try again." : '載せられませんでした。押すと、もう一度送ります'; } else { c.done = true; c.st = sent ? (en ? 'You are on the world ranking!' : '世界ランキングに載りました！') : (en ? 'Your earlier record is higher, so it stays.' : '前に載せた記録のほうが上なので、そのままです'); }
+    this.draw(); if (fail) { const m = $('#resWr .wrM'); if (m) { m.setAttribute('role', 'button'); m.onclick = e => { e.stopPropagation(); this.post(name); }; } }
+  },
+  async send(b, n, name) { const o = { method: 'POST', body: JSON.stringify({ game: b, score: n, name }) }; try { return await this.net('/score', o); } catch (e) { if (e.status !== 429) throw e; await new Promise(r => setTimeout(r, 2500)); return this.net('/score', o); } },
+  /* 投稿文に足す1行：この回の結果で、順位が分かっている時だけ */
+  shareLine(total) { const c = this.cur; if (!this.on || !c || c.id !== world.runId || c.v.likes !== total || !c.pl.likes || c.pl.likes.out || c.pl.likes.first) return ''; const n = c.pl.likes.r, t = !this.LIVE || BETA; return this.en() ? `World No. ${this.f(n)} by likes${t ? ' (test)' : ''}` : `いいね数 世界${this.f(n)}位相当${t ? '（試し版）' : ''}`; },
+  /* ── 心霊アーカイブ */
+  tabs(el) {
+    if (!this.on) return; const T = el.querySelectorAll('.wrTabs button'), A = el.querySelector('.achMine'), W = el.querySelector('.achWorld'), set = w => { this.tab = w; for (const b of T) { b.classList.toggle('on', b.dataset.w === w); b.setAttribute('aria-selected', b.dataset.w === w); } A.hidden = w !== 'me'; W.hidden = w !== 'wd'; if (w === 'wd') this.panel(W); };
+    for (const b of T) b.addEventListener('click', e => { e.stopPropagation(); set(b.dataset.w); }); set(this.tab === 'wd' ? 'wd' : 'me');
+  },
+  async panel(W) {
+    const en = this.en(), k = this.k, per = this.per, tk = W._tk = (W._tk | 0) + 1;
+    W.innerHTML = `<div class="wrSeg" data-g="k">${Object.keys(this.KIND).map(x => `<button type="button" data-v="${x}" class="${x === k ? 'on' : ''}">${this.KIND[x][en ? 1 : 0]}</button>`).join('')}</div><div class="wrSeg" data-g="per">${[['all', '通算', 'All time'], ['week', '今週', 'This week']].map(x => `<button type="button" data-v="${x[0]}" class="${x[0] === per ? 'on' : ''}">${x[en ? 2 : 1]}</button>`).join('')}</div><div class="wrBody"><div class="wrNo">${en ? 'Loading…' : '読み込み中…'}</div></div>`;
+    for (const b of W.querySelectorAll('.wrSeg button')) b.addEventListener('click', e => { e.stopPropagation(); this[b.parentElement.dataset.g] = b.dataset.v; this.panel(W); });
+    const B = W.querySelector('.wrBody'), nt = this.demo ? (en ? 'Sample data (nothing is sent)' : '見本のデータです（どこにも送りません）') : !this.LIVE || BETA ? (en ? 'Test ranking' : '試し版のテスト用ランキングです') : '';
+    try { const L = await this.list(k, per); if (W._tk !== tk) return; const b = this.board(k, per), me = (this.demo ? this.dmBest || {} : this.load().best)[b]; let hit = false, r = 0, last = null;
+      const rows = L.map((x, i) => { if (x.score !== last) { r = i + 1; last = x.score; } const m = !hit && !!me && x.score === me.n && (x.name === me.name || (me.name === this.ANON[0] && x.name === this.ANON[1])); if (m) hit = true; return { r, x, m }; }), mine = rows.find(x => x.m), pm = me && !mine ? this.place(L, me.n) : null;
+      B.innerHTML = (rows.length ? `<ol class="wrList">${rows.slice(0, this.TOP).map(o => `<li class="${o.m ? 'me' : ''}"><span class="r">${o.r}</span><span class="n">${this.esc(o.x.name)}</span><span class="s">${this.f(o.x.score)}</span></li>`).join('')}</ol>` : `<div class="wrNo">${en ? 'No one is listed yet.' : 'まだ誰も載せていません'}</div>`)
+        + `<div class="wrMe">${mine ? (en ? `You: No. ${mine.r} (${this.f(me.n)})` : `あなたは ${mine.r}位（${this.f(me.n)}）`) : pm && !pm.out ? (en ? `You: around No. ${pm.r} (${this.f(me.n)})` : `あなたは ${pm.r}位相当（${this.f(me.n)}）`) : me ? (en ? `You: outside top ${this.LIMIT} (${this.f(me.n)})` : `あなたは ${this.LIMIT}位圏外（${this.f(me.n)}）`) : (en ? 'You can join from the result screen.' : '結果画面の「ランキングに載せる」から参加できます')}</div>` + (nt ? `<div class="wrNt">${nt}</div>` : '');
+    } catch (e) { if (W._tk === tk) B.innerHTML = `<div class="wrNo">${en ? "Couldn't connect. Please try again later." : 'つながりませんでした。少し待って、もう一度開いてください'}</div>`; }
   },
 };
 ACH.load();   // 起動した時に一度読む
@@ -29985,7 +30089,7 @@ if (TEST && window.__G) Object.assign(window.__G, { PHAN, ITEM, OFUDA, CAP, SG, 
 const RESET = {
   keys() { return ['yt_stats_v1', 'yt_fuda1000', 'yt_pa_first', COL.KEY, ACH.KEY, PERM.KEY, 'yt_mann_unlock', 'yt_tut', 'yt_played', 'yt_keyuse', PHAN.KEY, 'yt_wing_open', 'yt_bar1_open', 'yt_bar2_open', FIRSTHALL.key, 'yt_start',
     /* 2026-11-20 175番の4：お金・持ち物・エンディングの記録も含めて、プレイの記録は全部消す（設定・言語・キー・難しさ・ハードの解放などの「設定」は残す） */
-    SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_storyflow', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped']; },   // 2026-11-15 ナカヨシの段階も0に
+    SHOP.KEY, ENDING.KEY, 'yt_vidTitle', 'yt_newarea_aw', 'yt_wing_in', 'yt_exit_news', 'yt_ouma_seen', 'yt_hmemo_v1', 'yt_smemo_v1', 'yt_sph_v1', 'yt_plog_v1', 'yt_urah_v1', 'yt_mannran', 'yt_clear_note', 'yt_intro_cm', 'yt_denki_cm', 'yt_story1', 'yt_storyflow', 'yt_ban_v1', 'yt_ks_bar', 'yt_clipped', 'yt_wr_v1']; },   // 2026-11-15 ナカヨシの段階も0に
   nb(t) { return t.split('|').map(x => '<span style="display:inline-block">' + x + '</span>').join(''); },   /* 2026-11-20 175番：スマホの縦画面で言葉の途中で折り返さないよう、まとまりごとに区切る */
   ask() { const en = LANG === 'en', b = document.querySelector('#resetAsk .raBox'); this.keepCol = undefined; $('#resetAsk').classList.remove('step2'); b.querySelector('.raT').textContent = en ? 'Nuke your channel?' : 'チャンネルを爆破しますか？'; $('#resetYes').textContent = en ? 'Nuke it' : '爆破する'; $('#resetNo').textContent = en ? 'Never mind' : 'やめておく';   /* 175番の続き：「やめる」で閉じたあとに開き直しても、最初の画面から */
     if (LANG === 'en') document.querySelector('#resetAsk .raD').textContent = 'Your play data will be erased, including total likes, rank, money, items, and your all-time best videos. On the next screen, you can choose whether to keep your capture collection.'; else document.querySelector('#resetAsk .raD').innerHTML = this.nb('累計いいね数・|ランク・|お金・|持ち物・|歴代の神回など、|これまでのプレイデータが|消えます。|撮れ高のコレクションは、|次の画面で|残すかを選べます。'); $('#resetAsk').classList.add('show'); },
@@ -35693,7 +35797,7 @@ Object.assign(EN, { 'かくれんぼの少女の霊': 'The hide-and-seek little 
     gGig: [['いま笑った？', 'did someone just laugh?'], ['くすくす聞こえた', 'I heard giggling'], ['子どもの笑い声…', 'a child’s laugh...']] };
   for (const w in J) { XCHAT.LIST[w] = J[w].map((x, i) => 'gx.' + w + '.' + i); J[w].forEach((x, i) => { CHAT_DICT.t['gx.' + w + '.' + i] = x; }); }
   try { LABX.RAW.G.push('gx.gSeen.0', 'gx.gGone.0', 'gx.gCry.0'); LABX.RAW.K.push('gx.gSeen.1'); LABX.RAW.I.push('gx.gSeen.4'); LABX.L = null; } catch (e) { } }
-if (TEST && window.__G) Object.assign(window.__G, { GIRL, SNEAK, TAIL });
+if (TEST && window.__G) Object.assign(window.__G, { GIRL, SNEAK, TAIL, WR });
 
 /* 2026-11-19 83番：ワイプカメラ・定点カメラの説明文が、言葉の途中で折り返さないように（その2つの文の中の言葉だけ、見えない「つなぎ」の文字で一続きにする。全体に効くしくみではない） */
 { const WJ = '\u2060', NBW = ['撮れ高', '定点カメラ', '切り替わる', '持ち物', 'インカメラ', 'リアクション', 'メモリーカード', '画面', '現象', '自動', '録画', 'スマホ', '怪異', '背後', '小窓', '所持', '設置', '外カメラ', '一部', '映った', '撮っていない', '入った', '映ると', '動画', '画角', '好きな', '場所'];
