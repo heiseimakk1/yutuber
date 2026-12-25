@@ -1542,7 +1542,7 @@ const TEST = /[?&#]test/.test(location.href);
    ・小走りの間は画面が揺れ、撮れ高は画面の真ん中寄りで、長めに映さないと入らない。足音が大きくなり、近くの怪異に気づかれやすい
    ・試し版だけ：?runspd=数字（小走りの倍率）／?chasespd=数字（追ってくる速さの倍率。書かなければ runspd と同じ） */
 const RUNX = {
-  CFG: { k: 1.5, chase: 1.5, slow: 0.35, full: 0.6, in: 0.95, out: 0.88, ease: 0.18,   /* k 小走りの倍率／slow いちばん軽く倒した時の速さ／full ここから「ふつう」／in 小走りに入る倒し具合・out 戻る倒し具合／ease 切り替わる秒 */
+  CFG: { k: 1.35, chase: 1.35, slow: 0.35, full: 0.6, in: 0.95, out: 0.88, ease: 0.18,   /* k 小走りの倍率／slow いちばん軽く倒した時の速さ／full ここから「ふつう」／in 小走りに入る倒し具合・out 戻る倒し具合／ease 切り替わる秒 */
     hold: 0.5, margin: 0.7, step: 0.7, noiseR: 6, noise0: 1.0, noiseT: 3, hear: 5 },   /* hold 映した秒の数え方／margin 映ったとみなす画面の広さ／step 足音を何割大きくするか／noiseR 足音が届く距離（m）・走り出して noise0 秒、その後 noiseT 秒ごと／hear オフタリサマが向きに関係なく気づく距離 */
   on: false, k: 0, shk: 0, nT: 0, sx: 0, sy: 0, sr: 0,
   tilt(m) { const C = this.CFG; return m <= 0 ? 0 : m >= C.full ? 1 : m < 0.12 ? C.slow * m / 0.12 : lerp(C.slow, 1, (m - 0.12) / (C.full - 0.12)); },
@@ -1832,6 +1832,24 @@ function frameRect(el) { const r = el.getBoundingClientRect(); if (ROT.on && !FR
 const Y_RES = Object.freeze({ low:.78, std:1, high:1.22 });
 let yRes='std',yResActive=1;
 try {const v=localStorage.getItem('yt_resolution_v1');if(Object.hasOwn(Y_RES,v))yRes=v;} catch{}
+/* 2026-12-25 本人の実機の動画：動きの27%のコマが止まり、1秒21コマしか描けていなかった（カクつき）
+   → 目標のコマ数に届かない状態が続いたら、3Dの絵の細かさだけを少しずつ下げる（録画の大きさ・文字の細かさは変わらない）。
+   ・下げても速くならない端末では元に戻す。戻した後は、その回では触らない
+   ・同じ端末の次の回は、前の回で合った細かさから始める（このタブの中だけ覚える）。3D解像度を「高」にしている人には使わない */
+const KARU = {
+  L: [1, 0.88, 0.78, 0.7], i: 0, i0: 0, n: 0, sum: 0, last: 0, was: 0, end: false, wait: 0,
+  init() { try { this.i = clamp(+sessionStorage.getItem('yt_karu') || 0, 0, this.L.length - 1); } catch (e) { } },
+  k() { return yRes === 'high' || resize.low ? 1 : this.L[this.i]; },
+  fit() { const k = this.k(); rt.setSize(Math.max(2, Math.round(W * k / 2) * 2), Math.max(2, Math.round(H * k / 2) * 2)); },
+  set(i) { this.i = i; this.fit(); this.wait = 20; try { sessionStorage.setItem('yt_karu', String(i)); } catch (e) { } },
+  tick(now) {
+    const d = now - this.last; this.last = now; if (world.state !== 'play' || document.hidden || yRes === 'high' || this.end) { this.n = this.sum = 0; return; }
+    if (d > 250 || d <= 0) return; if (this.wait > 0) { this.wait--; return; } this.sum += d; if (++this.n < 75) return;
+    const a = this.sum / this.n, iv = 1000 / (opt.fps || 30); this.n = this.sum = 0;
+    if (this.was && a > this.was * 0.96) { if (this.i < this.L.length - 1) this.set(this.i + 1); else { this.end = true; this.was = 0; this.set(this.i0); } return; }   /* いちばん下まで下げても変わらなければ、元に戻す */
+    this.was = 0; if (a > iv * 1.12 && this.i < this.L.length - 1) { this.was = a; this.i0 = this.i; this.set(this.i + 1); }
+  },
+};
 let W = 4, H = 4, recSizeLock = false;   /* 2026-11-14 録画中は描画の大きさを固定 */
 function resize() {
   if (recSizeLock) { resize.pending = true; return; }   /* 2026-11-14 録画中は大きさを変えない（終わってからまとめて合わせる） */
@@ -1843,11 +1861,12 @@ function resize() {
   W = Math.max(2, Math.round(vw * scale / 2) * 2);
   H = Math.max(2, Math.round(vh * scale / 2) * 2);
   renderer.setSize(W, H, false);
-  rt.setSize(W, H);
+  KARU.fit();
   postMat.uniforms.res.value.set(W, H);
   camera.aspect = W / H;
   camera.updateProjectionMatrix();
 }
+KARU.init();
 window.addEventListener('resize', resize);
 resize();
 
@@ -2365,7 +2384,7 @@ base.rgb=mix(base.rgb,w.rgb*.72+vec3(.90,.92,.88)*(Lw*.45+.010),kumo);base.rgb*=
  add(mat,kind,tile='vMapUv'){if(!mat||mat.userData.yogore)return mat;mat.userData.yogore=kind;const seat=/^(top|steel|piano|dsteel)$/.test(kind),b0=Object.prototype.hasOwnProperty.call(mat,'onBeforeCompile')?mat.onBeforeCompile:null,k0=Object.prototype.hasOwnProperty.call(mat,'customProgramCacheKey')?mat.customProgramCacheKey():'';this.list.push(mat);
   mat.onBeforeCompile=(sh,r)=>{if(b0)b0.call(mat,sh,r);sh.uniforms.ygT={value:YOGORE.make(seat?'seat':'wall')};sh.uniforms.ygOn=YOGORE.on;sh.uniforms.ygA={value:mat.userData.ygA||new THREE.Vector4(1,0,0,1)};sh.uniforms.ygB={value:mat.userData.ygB??1};
    YOGORE.vs(sh);
-   let f=YOGORE.HEAD+'uniform sampler2D ygT;uniform float ygOn,ygB;uniform vec4 ygA;float ygR=0.,ygM=0.,ygD=0.,ygG=0.;\n'+YOGORE.H2+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat ygF=ygOn*(1.-smoothstep(8.,11.,distance(cameraPosition,vYw)));if(ygF>.003)'+YOGORE.F[kind].replace('YG_TILE',tile).replace(/ygOn/g,'ygF'));
+   let f=YOGORE.HEAD+'uniform sampler2D ygT;uniform float ygOn,ygB;uniform vec4 ygA;float ygR=0.,ygM=0.,ygD=0.,ygG=0.;\n'+YOGORE.H2+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat ygF=ygOn*(1.-smoothstep(6.,8.5,distance(cameraPosition,vYw)));if(ygF>.003)'+YOGORE.F[kind].replace('YG_TILE',tile).replace(/ygOn/g,'ygF'));
    if(seat||/^(dwood|dframe|ishi)$/.test(kind))f=f.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+ygR,.06,1.);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=max(metalnessFactor,ygM);');
    if(kind==='piano')f=f.replace('#include <opaque_fragment>',YOGORE.REF+'\n#include <opaque_fragment>');
    sh.fragmentShader=f};
@@ -2434,7 +2453,9 @@ yc*=1.-ys*.70;yc=mix(yc,vec3(.022,.017,.012)*(1.+yb),step(.9982,y3)*yt);diffuseC
   const root=s.mesh;if(!root||root.userData.komaka)return;root.userData.komaka=1;root.updateMatrixWorld(true);
   const by={};root.traverse(m=>{if(m.isMesh)by[m.material.name]=m});if(!by['hospital ivory'])return;const W=1.63,G=this.stairGeo||(this.stairGeo=this.stairMake(W));
   const put=(m,g)=>{const k=m.uuid.slice(0,0)+m.material.name,c=(this.sg||(this.sg={}))[k]||(this.sg[k]=g.clone().applyMatrix4(new THREE.Matrix4().copy(m.matrixWorld).invert().multiply(root.matrixWorld)));m.geometry=c},off=m=>{const i=occluders.indexOf(m);if(i>=0)occluders.splice(i,1)};
-  if(!this.sm){this.sm={ishi:new THREE.MeshStandardMaterial({name:'hospital ivory',vertexColors:true,roughness:.62,metalness:0}),kin:new THREE.MeshStandardMaterial({name:'brass',vertexColors:true,roughness:.42,metalness:.45})};YOGORE.add(this.sm.ishi,'ishi')}
+  if(!this.sm){this.sm={ishi:new THREE.MeshStandardMaterial({name:'hospital ivory',vertexColors:true,roughness:.62,metalness:0}),kin:new THREE.MeshStandardMaterial({name:'brass',vertexColors:true,roughness:.42,metalness:.45})};YOGORE.add(this.sm.ishi,'ishi');
+   /* 2026-12-25 遠くの段で、ふちの細いみぞ（7mm）が1ドットより細くなり、途切れた点線になってチラついていた → 細くなるほど段の色になじませる */
+   const kin=this.sm.kin;kin.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nfloat kF=smoothstep(.0035,.011,length(fwidth(vViewPosition)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.332,.310,.259),kF);').replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor*=1.-kF;')};kin.customProgramCacheKey=()=>'kinfar'}
   const M0=by['hospital ivory'],B0=by.brass,S0=by['aged steel'],R0=by.walnut;put(M0,G.ishi);M0.material=this.sm.ishi;put(B0,G.kin);B0.material=this.sm.kin;B0.castShadow=false;off(B0);put(S0,G.tetsu);off(S0);if(S0.material.isMeshStandardMaterial)S0.material=this.sm.te||(this.sm.te=new THREE.MeshLambertMaterial({name:'aged steel',color:S0.material.color,map:S0.material.map}));put(R0,G.ki);off(R0);
   /* 両わきのすき間（歩いて入れない所）は、壁を手前に出してふさぐ */
   const L=4.3,H=LH+HT;for(const x of [-1,1]){const w=new THREE.Mesh(boxGeo(.02,H,L),M.wall);w.position.set(x*(W+.01),H/2,.4-L/2);w.receiveShadow=true;root.add(w)}
@@ -19467,7 +19488,7 @@ let lastT = performance.now(), prevZoom = 1, shakeT = 0, devTick = 0;
 function tick(now) {
   requestAnimationFrame(tick);
   if(LOADFLOW.busy)return;
-  if (world.state !== 'title' && now - (tick.lf || 0) < 1000 / (opt.fps || 30) - 3) return; tick.lf = now; { const on = !!opt.ret && world.state === 'play' && !world.selfie && !(typeof SET !== 'undefined' && SET.open) && !(typeof INV !== 'undefined' && INV.open); if (on !== tick.ret) { tick.ret = on; $('#reticle').style.display = on ? 'block' : ''; } }   /* 181番：レティクルはプレイ中だけ（自撮り・設定・持ち物の間は出さない） */   /* 2026-11-17 なめらかさ（30／60）：画面を描く回数の上限。スマホが熱くなりにくい */
+  { const iv = 1000 / (opt.fps || 30); if (world.state !== 'title' && now < (tick.nx || 0) - 3 && (tick.nx || 0) - now < iv * 2) return; tick.nx = Math.max((tick.nx || 0) + iv, now + iv / 2); if (tick.nx > now + iv) tick.nx = now + iv; }   /* 2026-12-25 1コマ遅れた時は、次のコマを早めに描いて取り戻す（前は、遅れるたびに1コマぶん丸ごと待っていた） */ KARU.tick(now); { const on = !!opt.ret && world.state === 'play' && !world.selfie && !(typeof SET !== 'undefined' && SET.open) && !(typeof INV !== 'undefined' && INV.open); if (on !== tick.ret) { tick.ret = on; $('#reticle').style.display = on ? 'block' : ''; } }   /* 181番：レティクルはプレイ中だけ（自撮り・設定・持ち物の間は出さない） */   /* 2026-11-17 なめらかさ（30／60）：画面を描く回数の上限。スマホが熱くなりにくい */
   const rawDt = Math.min(0.5, Math.max(0, (now - lastT) / 1000)); PAD.poll(Math.min(0.05, rawDt)); /* 2026-11-14 コントローラー（一時停止中も読む） */ let dt = Math.min(TEST && window.__dtMax || 0.05, rawDt); lastT = now;
   if (world.state === 'piano') world.state = 'play';   /* 2026-11-17 ピアノを弾いている間も時間は止めない（怪異も動く）。この1フレームの間だけ「プレイ中」として進め、最後にピアノの画面へ戻す */
   { const low = world.state === 'title' && !world.tutPreview; if (low !== !!resize.low) { resize.low = low; resize(); } }   // 2026-11-15 タイトルの背景は解像度を下げる
@@ -22489,7 +22510,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.165';
+const VERSION = '1.0.166';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
