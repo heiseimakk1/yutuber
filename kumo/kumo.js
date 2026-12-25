@@ -5,7 +5,7 @@
    ========================================================= */
 import * as T from 'three';
 import { build, merge } from './core.js';
-import { crawler, route } from './walk.js';
+import { crawler, route } from './walk.js?v=190';
 import { Near } from './near.js';
 import { Z, R as RAD } from './data.js';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), cl = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = t => { t = cl(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
@@ -36,7 +36,7 @@ export async function attachKumo(E) {
   /* ---------- 校舎の壁を集める（少しずつ） ---------- */
   let near = null, scan = null; const mkNear = () => { const n = new Near({ skip: () => [W, SP.thread, hole, camera, ...SP.webs.map(w => w.o), ...E.skip()], glass: E.glass, HT, floors: { y: [0, LH], groups: E.floorGroups() }, stairs: E.stairs.map(s => s.room) }); const g = n.scan(scene); scan = () => { const t = performance.now(); while (performance.now() - t < 3) if (g.next().done) { near = n; scan = null; return; } }; };
   const env = { floorY: null, slope: 0, hit: (a, b) => near ? near.hit(a, b) : null, stair: (x, z) => E.stairs.find(s => x >= s.room[0] && x < s.room[1] && z >= s.room[2] && z <= s.room[3]) || null, place(p, q) { R.position.set(0, 0, 0); W.position.copy(p); W.quaternion.copy(q).multiply(QZi); W.updateMatrixWorld(true); } };
-  const C = crawler(k, env), rq = new T.Quaternion(), nW = () => V(0, 1, 0).applyQuaternion(R.getWorldQuaternion(rq)), lw = (x, y, z) => R.localToWorld(V(x, y, z));
+  env.size = SZ; const C = crawler(k, env), rq = new T.Quaternion(), nW = () => V(0, 1, 0).applyQuaternion(R.getWorldQuaternion(rq)), lw = (x, y, z) => R.localToWorld(V(x, y, z));
   const place = (yaw, a, lp, wp, qq) => { const q = qq || Q(AY, yaw).multiply(Q(AX, a)).multiply(QZ); env.place(wp.clone().sub(lp.clone().multiplyScalar(S).applyQuaternion(q)), q); };
   /* 足の行き先：急に飛ばないように、前の位置からなめらかに */
   const ov = (L, p, n, dt, rate = 16, a = null, aw = 1) => { if (!L.w) L.w = { p: p.clone(), n: n.clone() }; const w = rate >= 99 ? 1 : 1 - Math.exp(-dt * rate); L.w.p.lerp(p, w); L.w.n.lerp(n, w); if (L.w.n.lengthSq() < .01) L.w.n.copy(n); L.w.n.normalize(); L.ov = { p: L.w.p, n: L.w.n, a, aw }; };
@@ -55,7 +55,8 @@ export async function attachKumo(E) {
     let piv = false; const dh = wrapA(SP.yaw - M.yaw); M.ps -= dt; if (M.snap) { M.snap.t += dt / .048; const u = ss(M.snap.t); M.yaw = M.snap.a + M.snap.d * u; if (M.snap.t >= 1) { M.snap = null; M.ps = .042; } piv = true; } else if (Math.abs(dh) > .30 && !st) { if (M.ps <= 0) M.snap = { a: M.yaw, d: Math.sign(dh) * Math.min(.42, Math.abs(dh)), t: 0 }; piv = true; } else M.yaw += cl(dh, -4.5 * dt, 4.5 * dt);
     if (dt > 0 && M.v > .05) env.slope = env.slope * .9 + .1 * cl((gy - (M.gy ?? gy)) / Math.max(M.v * dt, 1e-3), -1.2, 1.2); M.gy = gy;
     const fy = SP.lv ? LH : 0, f = V(Math.sin(M.yaw), 0, Math.cos(M.yaw)); let r;
-    if (floor) { env.floorY = fy; r = { p: V(P.x, fy, P.z), n: up.clone(), f }; } else { r = route(C, env, P.x, P.z, M.yaw, gy); env.floorY = near || r.wall ? null : r.p.y; if (o.drop) r.p.y -= o.drop; }
+    if (floor) { env.floorY = fy; r = { p: V(P.x, fy, P.z), n: up.clone(), f }; } else { let z = P.z; for (const q of E.slits || []) if (q.lv === SP.lv && Math.abs(P.z - q.z) < 1) z = lerp(z, q.z, ss((2.1 - Math.abs(P.x - q.x)) / 1.0));   /* 片側が閉じた戸は、開いている側へ体を寄せてくぐる（見た目だけ。居場所は変えない） */
+      r = route(C, env, P.x, z, M.yaw, gy); env.floorY = near || r.wall ? null : r.p.y; if (o.drop) r.p.y -= o.drop; }
     C.update(dt, r.p, r.n, r.f, M.v, { ...idle(), wall: r.wall, pivot: piv && M.v < 3.2, hs: 40, ...o });
   }
   const target = () => V(camera.position.x, camera.position.y, camera.position.z);

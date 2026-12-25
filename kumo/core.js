@@ -83,7 +83,7 @@ const x=(L.a*L.a-L.b*L.b+D*D)/(2*D),hh=Math.sqrt(Math.max(0,L.a*L.a-x*x)),u=d.cl
 if(globalThis.OLDLEG)up=Nn.clone().addScaledVector(u,-u.dot(Nn)).normalize();else{
  /* ひざを曲げる向き：体に当たらず、前のコマからも急に変わらない向きを選ぶ */
  const want=Nn.clone().addScaledVector(V(L.s,0,0).applyQuaternion(body.quaternion),.28);want.addScaledVector(u,-u.dot(want));if(want.lengthSq()<.02&&L.pol)want.copy(L.pol).addScaledVector(u,-u.dot(L.pol));want.normalize();const pv=L.pol?L.pol.clone().addScaledVector(u,-u.dot(L.pol)).normalize():want;const sd2=V().crossVectors(u,want);let bs=1e9,bu=want;
- const K=V(),W1=V(),c0=V(),cost=an=>{c0.copy(want).multiplyScalar(Math.cos(an)).addScaledVector(sd2,Math.sin(an));K.copy(hipW).addScaledVector(u,x).addScaledVector(c0,hh);let p=0;for(let e=1;e<=4;e+=1){W1.copy(hipW).lerp(K,.4+.15*e);p+=40*inA(W1,.055);W1.copy(K).lerp(ank,e/4);p+=40*Math.max(inA(W1,.050),inT(W1,.03))}return p};
+ const K=V(),W1=V(),c0=V(),cost=an=>{c0.copy(want).multiplyScalar(Math.cos(an)).addScaledVector(sd2,Math.sin(an));K.copy(hipW).addScaledVector(u,x).addScaledVector(c0,hh);let p=0;for(let e=1;e<=4;e+=1){W1.copy(hipW).lerp(K,.4+.15*e);p+=40*inA(W1,.055);W1.copy(K).lerp(ank,e/4);p+=40*Math.max(inA(W1,.050),inT(W1,.03))}/* 天井・床に乗っている時は、ひざを面の向こうへ出さない */if(o.plane&&K.y<.075)p+=14*(.075-K.y)+.03;return p};
  if(cost(0)>.02){for(let g=-6;g<=6;g++){const an=g*.31,p=cost(an),co=p+an*an*.5+(1-c0.dot(pv))*.55;if(co<bs){bs=co;bu=c0.clone()}}}
  if(L.pol){pv.lerp(bu,1-Math.exp(-dt*16));pv.addScaledVector(u,-u.dot(pv));if(pv.lengthSq()<.01)pv.copy(bu);pv.normalize();up=pv}else up=bu.clone();L.pol=up.clone()}
 kn.copy(hipW).addScaledVector(u,x).addScaledVector(up,hh);
