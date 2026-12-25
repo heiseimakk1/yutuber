@@ -4575,7 +4575,7 @@ function chooseSchoolSeatBatches(cam){
     if(!room.bound.isEmpty())room.bound.radius+=1e-4;
     room.dirty=false;
    }
-   if(!schoolSeatFrustum.intersectsSphere(room.bound))continue;
+   if(!schoolSeatFrustum.intersectsSphere(room.bound)||!CULL.roomSeen(room.key))continue;
    if(one){several=true;break;}
    one=room;
   }
@@ -4596,7 +4596,7 @@ function placeSchoolSeatBatches(name,prefab,slots){
   }
   const key=roomByParent.get(par)||(par===LIB_CHAIR?'LIB':'other/'+Math.floor(e[12]/7)+'/'+Math.floor(e[14]/7));
   let bin=set.groups.get(key);
-  if(!bin){bin={rows:[],batches:[],dirty:true,bound:new THREE.Sphere()};set.groups.set(key,bin);set.rooms.push(bin);}
+  if(!bin){bin={key,rows:[],batches:[],dirty:true,bound:new THREE.Sphere()};set.groups.set(key,bin);set.rooms.push(bin);}
   const local=new THREE.Object3D();local.position.set(s.x,s.y,s.z);local.rotation.y=s.yaw;local.updateMatrix();
   const row={par,mat:local.matrix,updates:[]};bin.rows.push(row);set.rows.push(row);
   let linked=parents.get(par);if(!linked){linked=[];parents.set(par,linked);}linked.push(row);
@@ -5943,16 +5943,16 @@ const RCROP = { cam: { matrixWorld: null, projectionMatrix: new THREE.Matrix4(),
 };
 /* 鏡を描く間だけ、トイレの外（個室の奥・玄関側・遠い廊下・ほかの棟）の動かない物を描かない。鏡には映らない物なので見た目は同じ。明かりや怪異には触らない */
 const RHIDE = { list: [], at: -1, box: new THREE.Box3(), room: new THREE.Box3(new THREE.Vector3(2.9, -0.5, -5.2), new THREE.Vector3(13, 3.4, 2.2)), hall: new THREE.Box3(new THREE.Vector3(1.4, -0.5, -8.6), new THREE.Vector3(26, 3.4, -4.6)),   /* 戸口の先に見える廊下は残す */
-  scan() { this.at = performance.now(); this.list.length = 0; F1G.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 || !o.geometry || !o.geometry.attributes.position) return;
+  scan() { this.at = performance.now(); this.list.length = 0; F1G.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 && o.layers.mask !== CULL.OFF || !o.geometry || !o.geometry.attributes.position) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); this.box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (!this.box.intersectsBox(this.room) && !this.box.intersectsBox(this.hall)) this.list.push(o); }); },
-  on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1) o.layers.mask = 1 << 8; },
+  on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1 || o.layers.mask === CULL.OFF) o.layers.mask = 1 << 8; },
   off() { for (const o of this.list) if (o.layers.mask === 1 << 8) o.layers.mask = 1; } };
 /* 2026-12-23 本人：玄関のガラスに映る自分もブルブルしていた（トイレの鏡と同じ原因：歩いている間も1コマおきにしか描き直していなかった）。
    鏡と同じく、歩いている・向きを変えている間は毎コマ描き直す。その代わり、ガラスを描く間だけ、ガラスから遠い物（玄関から離れた廊下の奥・2階）を描かない。暗くてほとんど映らない所なので見た目は同じ */
 const GHIDE = { list: [], at: -1, box: new THREE.Box3(), near: new THREE.Box3(new THREE.Vector3(-9, -0.5, doorZ - 12), new THREE.Vector3(9, 3.4, doorZ + 1.5)),
-  scan() { this.at = performance.now(); this.list.length = 0; for (const G of [F1G, F2G]) G.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 || !o.geometry || !o.geometry.attributes.position) return;
+  scan() { this.at = performance.now(); this.list.length = 0; for (const G of [F1G, F2G]) G.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || o.isInstancedMesh || o.isReflector || o.layers.mask !== 1 && o.layers.mask !== CULL.OFF || !o.geometry || !o.geometry.attributes.position) return;
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); this.box.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); if (!this.box.intersectsBox(this.near)) this.list.push(o); }); },
-  on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1) o.layers.mask = 1 << 8; },
+  on() { if (this.at < 0 || performance.now() - this.at > 3000) this.scan(); for (const o of this.list) if (o.layers.mask === 1 || o.layers.mask === CULL.OFF) o.layers.mask = 1 << 8; },
   off() { for (const o of this.list) if (o.layers.mask === 1 << 8) o.layers.mask = 1; } };
 function wrapReflector(r, extra) {
   const orig = r.onBeforeRender;
@@ -10079,7 +10079,7 @@ const stainMesh = plane(0.9, 0.9, new THREE.MeshLambertMaterial({ map: TX.stain,
 const bloodMat = new THREE.MeshLambertMaterial({ map: TX.blood, transparent: true, depthWrite: false });
 const bloodDecal = plane(1, 1, bloodMat, 0, 0.006, 0, 0, -Math.PI / 2); bloodDecal.visible = false;
 const puddle = new Reflector(new THREE.CircleGeometry(0.42, 20), { clipBias: 0.003, textureWidth: 512, textureHeight: 512, color: 0xb88a8a });
-{ const r = puddle, f = r.onBeforeRender; let n = 0; r.onBeforeRender = function (...a) { n++; if (n > 2 && n % (RCROP.area(this, a[2]) < 0.004 ? 4 : 2)) return; return f.apply(this, a); }; }   /* 2026-12-21 軽量化：水たまりの映り込みも2フレームに1回 */
+{ const r = puddle, f = r.onBeforeRender; let n = 0; r.onBeforeRender = function (...a) { n++; if (n > 2 && !CULL.seesAt(this.position, 0.5)) return; if (n > 2 && n % (RCROP.area(this, a[2]) < 0.004 ? 4 : 2)) return; return f.apply(this, a); }; }   /* 2026-12-21 軽量化：水たまりの映り込みも2フレームに1回 */
 puddle.rotation.x = -Math.PI / 2; puddle.visible = false; scene.add(puddle);
 const splat = plane(0.28, 0.28, bloodMat, 0, 0.007, 0, 0, -Math.PI / 2); splat.visible = false;
 const dropGeo = new THREE.SphereGeometry(0.022, 6, 5); dropGeo.scale(1, 1.6, 1);
@@ -19360,6 +19360,7 @@ const SBATCH = { OFF: 1 << 7, CELL: 8, batches: [], built: false, at: 0, stat: {
     return true;
   },
   msig(m) { const c = x => x ? x.getHexString() : ''; return [m.type, c(m.color), c(m.emissive), m.emissiveIntensity, m.map ? m.map.uuid : '', m.emissiveMap ? m.emissiveMap.uuid : '', m.normalMap ? m.normalMap.uuid : '', m.roughnessMap ? m.roughnessMap.uuid : '', m.side, m.roughness, m.metalness, m.vertexColors, m.flatShading, m.opacity, m.visible, m.alphaTest, m.fog, m.depthWrite, m.depthTest, m.colorWrite, m.wireframe, m.toneMapped, m.polygonOffset, m.polygonOffsetFactor, m.polygonOffsetUnits, m.dithering, m.shininess, c(m.specular), m.aoMap ? m.aoMap.uuid : '', m.lightMap ? m.lightMap.uuid : '', m.bumpMap ? m.bumpMap.uuid : '', m.alphaMap ? m.alphaMap.uuid : '', m.metalnessMap ? m.metalnessMap.uuid : '', m.displacementMap ? m.displacementMap.uuid : '', m.envMap ? m.envMap.uuid : '', m.envMapIntensity, m.normalScale ? m.normalScale.x + ',' + m.normalScale.y : '', m.bumpScale, m.aoMapIntensity, m.lightMapIntensity].join('|'); },
+  cell(v) { const c = CULL.CELLS.find(([n, x0, x1, z0, z1, lv]) => v.x >= x0 && v.x <= x1 && v.z >= z0 && v.z <= z1 && (lv === 2 || (v.y >= LH - 0.05) === (lv === 1))); return c ? c[0] + ':' : ''; },   // 2026-12-25 違う部屋の物は、まとめない（見えない部屋を描かないため）
   vkey(o, G) { let k = ''; for (let p = o.parent; p && p !== G; p = p.parent) if (!p.visible) k += p.id + ','; return k; },   // 今隠れている親が違う物どうしは、まとめない
   top(o, G) { let p = o.parent; if (!p || p === G) return G; while (p.parent && p.parent !== G) p = p.parent; return p; },   // その物を含む、階のすぐ下のまとまり（直下なら階そのもの）
   sig(o) { const g = o.geometry, a = g.attributes, names = Object.keys(a).filter(n => n === 'position' || n === 'normal' || n === 'uv').sort(); return names.map(n => n + a[n].itemSize).join(',') + (g.index ? '|i' : '|n'); },
@@ -19369,7 +19370,7 @@ const SBATCH = { OFF: 1 << 7, CELL: 8, batches: [], built: false, at: 0, stat: {
     const v = new THREE.Vector3(); this.todo = [];
     for (const G of [F1G, F2G]) { G.updateWorldMatrix(true, true); const groups = new Map();
       G.traverse(o => { if (!this.ok(o, G)) return; v.setFromMatrixPosition(o.matrixWorld); const cx = Math.floor(v.x / this.CELL), cz = Math.floor(v.z / this.CELL);
-        const k = this.msig(o.material) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + cx + ',' + cz + '|' + this.sig(o) + '|' + this.vkey(o, G); let a = groups.get(k); if (!a) groups.set(k, a = []); a.push(o); });
+        const k = this.msig(o.material) + '|' + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0) + '|' + (typeof CULL !== 'undefined' && CULL.on ? this.cell(v) : '') + cx + ',' + cz + '|' + this.sig(o) + '|' + this.vkey(o, G); let a = groups.get(k); if (!a) groups.set(k, a = []); a.push(o); });
       for (const list of groups.values()) if (list.length >= 3) this.todo.push({ G, list }); }   // 2つ以下はまとめても得が少ない
   },
   step(budget) { const t0 = performance.now(); while (this.todo && this.todo.length && performance.now() - t0 < budget) { const { G, list } = this.todo.pop(); try { this.merge(G, list); } catch (e) { } } if (this.todo && !this.todo.length) this.todo = null; },
@@ -19407,8 +19408,99 @@ const SBATCH = { OFF: 1 << 7, CELL: 8, batches: [], built: false, at: 0, stat: {
     if (this.again) { this.again = false; try { this.all(); } catch (e) { } this.batches = []; this.todo = null; this.built = false; this.at = 0; }   // やり直しの周では、作り直す
     if (!this.built) { if (!this.at) this.at = performance.now() + 2500; if (performance.now() < this.at) return; try { this.build(); } catch (e) { this.todo = null; try { this.all(); } catch (e2) { } } return; } if (this.todo) this.step(6); try { this.check(); } catch (e) { try { this.all(); } catch (e2) { } } },
 };
+/* =========================================================
+   2026-12-25 軽量化：壁の向こうで見えない物を描かない（CULL）
+   ・部屋（下の CELLS）と、部屋の境目の「穴」（戸口・窓・ガラス）をたどり、穴ごしに見える範囲に入っている物だけを描く
+   ・穴は、実際に置いた壁（厚さ20cmの箱）から自動で割り出す。壁を足したり動かしたりしても、ここは直さなくてよい。新しい部屋を足した時は CELLS に範囲を足す（足し忘れても、その部屋は「外」として扱われ、消えすぎることはない）
+   ・戸は「いつも開いている」とみなす。開けた瞬間に、物が遅れて出ることがないように
+   ・消すのは絵だけ（描かない層へ移す）。当たり判定・音・怪異・見つかる判定は、元の物のまま
+   ・動いた物は、その場で対象から外して、いつも描く。怪異・人・動く仕掛けは最初から対象にしない
+   ・鏡・ガラスの映り込みと、知らないカメラでは、全部描く
+   ・試し版の ?nocull で、使わずに比べられる
+   ========================================================= */
+const CULL = { OFF: 1 << 9, EXP: 0.4, on: true, built: false, objs: [], stat: { all: 0, off: 0 },
+  /* [名前, x0, x1, z0, z1, 1階か2階か（2＝両方の階にまたがる）] */
+  CELLS: [['E', -3, 3, -1, 6, 0], ['A', -1.5, 1.5, -33, -1, 0], ['B', 1.5, 26, -33, -30, 0], ['BC', 26, 29.6, -33, -30, 0], ['R3', 1.5, 13.5, -30, -18, 0], ['R2', 1.5, 13.5, -18, -8, 0], ['L', 1.5, 22, -8, -5, 0], ['W', 19, 22, -30, -8, 0], ['T', 3, 12, -5, 1, 0], ['C', -8, -1.5, -17, -10, 0],
+    ['ES', 22, 26, -30, -25.5, 2], ['S1', -6, -1.5, -7.5, -3.3, 2], ['S2', -6, -1.5, -31, -26.8, 2],
+    ['2C', -1.5, 1.5, -33, -3, 1], ['2D', 1.5, 29.6, -33, -30, 1], ['2P', 10, 11.2, -30, -29, 1], ['ART', -1.5, 15, -40.5, -33, 1], ['SCI', 15, 29.6, -40.5, -33, 1], ['LIB', -9.5, -1.5, -17, -9, 1], ['MUS', -9.5, -1.5, -25, -18, 1], ['2A', 1.5, 13.5, -18, -8, 1], ['2B', 1.5, 13.5, -29, -19, 1]],
+  /* 四角 r から、四角 list を全部引いた残り（[u0,u1,y0,y1]） */
+  sub(r, list) { let L = [r]; for (const b of list) { const o = []; for (const a of L) { if (b[0] >= a[1] || b[1] <= a[0] || b[2] >= a[3] || b[3] <= a[2]) { o.push(a); continue; } const y0 = Math.max(a[2], b[2]), y1 = Math.min(a[3], b[3]);
+        if (b[2] > a[2]) o.push([a[0], a[1], a[2], b[2]]); if (b[3] < a[3]) o.push([a[0], a[1], b[3], a[3]]); if (b[0] > a[0]) o.push([a[0], b[0], y0, y1]); if (b[1] < a[1]) o.push([b[1], a[1], y0, y1]); } L = o; } return L.filter(a => a[1] - a[0] > 0.03 && a[3] - a[2] > 0.03); },
+  /* 隣り合う四角をつなげる。部屋の角に残る、壁の厚みぶん（12cm未満）の細いすき間は、実際は壁なので捨てる */
+  join(L, u0, u1) { const E = 0.012; L = L.filter(a => a[1] - a[0] > 0.12 || (a[0] > u0 + 0.13 && a[1] < u1 - 0.13)); for (let hit = true; hit;) { hit = false; for (let i = 0; i < L.length && !hit; i++) for (let j = 0; j < L.length && !hit; j++) { if (i === j) continue; const a = L[i], b = L[j]; if (Math.abs(a[0] - b[0]) < E && Math.abs(a[1] - b[1]) < E && b[2] <= a[3] + E && b[3] >= a[2] - E || Math.abs(a[2] - b[2]) < E && Math.abs(a[3] - b[3]) < E && b[0] <= a[1] + E && b[1] >= a[0] - E) { L[i] = [Math.min(a[0], b[0]), Math.max(a[1], b[1]), Math.min(a[2], b[2]), Math.max(a[3], b[3])]; L.splice(j, 1); hit = true; } } } return L; },
+  /* 壁（厚さ20cmの箱）を集める */
+  walls() { const W = [], b = new THREE.Box3(), z = new THREE.Vector3(); for (const o of occluders) { if (!o.isMesh || !o.geometry || o.isInstancedMesh || o.userData.jd) continue; const m = o.material; if (!m || Array.isArray(m) || m.transparent || m.alphaTest) continue;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld); b.getSize(z); const x = Math.abs(z.x - T) < 0.006 && z.z > 0.3, q = Math.abs(z.z - T) < 0.006 && z.x > 0.3; if (z.y < 0.4 || (!x && !q)) continue;
+      const e = 0.004; W.push({ o, par: o.parent, wx: o.matrixWorld.elements[12], wy: o.matrixWorld.elements[13], wz: o.matrixWorld.elements[14], ax: x ? 'x' : 'z', c: x ? (b.min.x + b.max.x) / 2 : (b.min.z + b.max.z) / 2, r: x ? [b.min.z - e, b.max.z + e, b.min.y - e, b.max.y + e] : [b.min.x - e, b.max.x + e, b.min.y - e, b.max.y + e] }); }
+    return W; },
+  portals() {
+    const C = this.cells = this.CELLS.map(([n, x0, x1, z0, z1, lv], i) => ({ n, i, lv, x0, x1, z0, z1, y0: lv === 1 ? LH : 0, y1: lv === 0 ? HT : LH + HT, P: [], v: 0, R: [0, 0, 0, 0] })), out = this.out = { n: 'OUT', i: C.length, P: [], v: 0, R: [0, 0, 0, 0] };
+    this.W = this.walls(); const slab = [-99, 99, HT, LH];   // 1階の天井と2階の床の間
+    for (const c of C) for (const [ax, pos, s] of [['x', c.x0, -1], ['x', c.x1, 1], ['z', c.z0, -1], ['z', c.z1, 1]]) {
+      const u0 = ax === 'x' ? c.z0 : c.x0, u1 = ax === 'x' ? c.z1 : c.x1, near = C.filter(d => d !== c && Math.abs((ax === 'x' ? (s > 0 ? d.x0 : d.x1) : (s > 0 ? d.z0 : d.z1)) - pos) < 0.02);
+      const sol = this.W.filter(w => w.ax === ax && Math.abs(w.c - pos) < 0.12).map(w => w.r); if (c.lv === 2 && near.length) sol.push(slab);
+      for (const h of this.join(this.sub([u0, u1, c.y0, c.y1], sol), u0, u1)) { let rest = [h];
+        for (const d of near) { const a = ax === 'x' ? [d.z0, d.z1] : [d.x0, d.x1], r = [Math.max(h[0], a[0]), Math.min(h[1], a[1]), Math.max(h[2], d.y0), Math.min(h[3], d.y1)]; if (r[1] - r[0] < 0.12 || r[3] - r[2] < 0.02) continue; c.P.push({ to: d, ax, pos, s, r }); rest = rest.flatMap(q => this.sub(q, [r])); }
+        for (const r of rest) { if (r[1] - r[0] < 0.12) continue; c.P.push({ to: out, ax, pos, s, r }); out.P.push({ to: c, ax, pos, s: -s, r }); } } }
+  },
+  ok(o) { if (!o.isMesh || o.isSkinnedMesh || o.isReflector || o.layers.mask !== 1 || o.morphTargetInfluences || o.isBatchedMesh) return false; if (o.onBeforeRender !== THREE.Object3D.prototype.onBeforeRender) return false; if (!o.frustumCulled && !o.isInstancedMesh) return false;
+    for (const m of [].concat(o.material)) if (!m || m.isShaderMaterial || m.isRawShaderMaterial || m.depthTest === false || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile && /begin_vertex|project_vertex|transformed/.test(m.onBeforeCompile.toString())) return false;   /* 揺れる布など、描く時に形が動く物は除く */
+    const g = o.geometry; return !!(g && g.isBufferGeometry && g.attributes.position && !g.morphAttributes.position); },
+  box(o, b) { if (o.isInstancedMesh) { o.computeBoundingBox(); b.copy(o.boundingBox); } else { const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); b.copy(g.boundingBox); } return b.applyMatrix4(o.matrixWorld); },
+  cellsOf(b) { const L = this.cells.filter(c => b.max.x > c.x0 - 0.02 && b.min.x < c.x1 + 0.02 && b.max.z > c.z0 - 0.02 && b.min.z < c.z1 + 0.02 && b.max.y > c.y0 - 0.3 && b.min.y < c.y1 + 0.3);
+    const X = [b.min.x, (b.min.x + b.max.x) / 2, b.max.x], Z = [b.min.z, (b.min.z + b.max.z) / 2, b.max.z], G = 0.09; if (X.some(x => Z.some(z => !L.some(c => x > c.x0 - G && x < c.x1 + G && z > c.z0 - G && z < c.z1 + G)))) L.push(this.out); return L; },   // どの部屋にも入らない所がある物（外壁など）は「外」にも入れる
+  add(o) { const b = this.box(o, new THREE.Box3()); if (b.isEmpty() || !isFinite(b.min.x + b.max.x)) return; b.expandByScalar(0.06); const L = this.cellsOf(b); if (L.length > 6) return; const e = o.matrixWorld.elements;
+    this.objs.push({ o, par: o.parent, C: L, b: [b.min.x, b.max.x, b.min.y, b.max.y, b.min.z, b.max.z], m: [e[12], e[13], e[14], e[0], e[5], e[10], e[1], e[8]], g: o.geometry, gv: o.geometry.attributes.position.version, iv: o.isInstancedMesh ? o.instanceMatrix.version : 0 }); o.userData.cull = 1; },
+  /* 階のまとまりの外に置いてある物（ロッカー・トイレの設備・壁の一部など）も対象にする。骨のある物（人・怪異）が入っているまとまりと、カメラに付いた物は除く */
+  walk() { const w = p => { if (p.userData.noCull) return; if (!p.userData.cull && this.ok(p)) this.add(p); for (const c of p.children) w(c); };
+    for (const G of [F1G, F2G]) for (const c of G.children) w(c);
+    for (const c of scene.children) { if (c === F1G || c === F2G || c.isCamera || c.isLight || c.isSprite) continue; let k = c.userData.cullSkip; if (k === undefined) { k = false; c.traverse(o => { if (o.isBone || o.isSkinnedMesh) k = true; }); if (k || c.children.length) c.userData.cullSkip = k; } if (!k) w(c); }
+    this.at = performance.now(); this.n0 = this.count(); },
+  count() { return F1G.children.length + F2G.children.length + scene.children.length; },
+  build() { this.drop(); scene.updateMatrixWorld(); this.portals(); this.walk(); this.built = true; },
+  drop() { for (const q of this.objs) { if (q.o.layers.mask === this.OFF) q.o.layers.mask = 1; q.o.userData.cull = 0; } this.objs = []; this.built = false; this.girlOn(); },
+  girlOn() { if (!this.gOff) return; this.gOff = false; for (const k in GIRL.P) GIRL.P[k].grp.traverse(o => { if (o.layers.mask === this.OFF) o.layers.mask = 1; }); },
+  show() { this.girlOn(); if (!this.hid) return; for (const q of this.objs) if (q.o.layers.mask === this.OFF) q.o.layers.mask = 1; this.hid = 0; },
+  /* 毎コマ1回：動いた・形が変わった・外された物を対象から外す。壁がなくなったら作り直す */
+  check() { let k = 0; const L = this.objs; for (let i = 0; i < L.length; i++) { const q = L[i], o = q.o, e = o.matrixWorld.elements, m = q.m; if (o.parent === q.par && o.geometry === q.g && q.g.attributes.position.version === q.gv && e[12] === m[0] && e[13] === m[1] && e[14] === m[2] && e[0] === m[3] && e[5] === m[4] && e[10] === m[5] && e[1] === m[6] && e[8] === m[7] && (!o.isInstancedMesh || o.instanceMatrix.version === q.iv)) { L[k++] = q; continue; }
+      if (o.layers.mask === this.OFF) o.layers.mask = 1; o.userData.cull = 0; this.re = true; } L.length = k;
+    for (const w of this.W) { const e = w.o.matrixWorld.elements; if (!w.o.visible || w.o.parent !== w.par || e[12] !== w.wx || e[13] !== w.wy || e[14] !== w.wz) { this.build(); return; } } },
+  /* 5秒ごとに、増えた物・止まった物を対象に入れ直す */
+  update() { if (!this.on) return; const st = world.state; if (st !== 'play' && st !== 'paused' && st !== 'piano') { if (this.built) this.drop(); return; } const now = performance.now();
+    if (!this.built) { if (!SBATCH.built || SBATCH.todo) return; this.build(); return; } if (SBATCH.todo || !SBATCH.built) { this.drop(); return; } this.check();
+    if (now - this.at > 5000) { this.at = now; if (this.re || this.count() !== this.n0) { this.re = false; this.walk(); } } },
+  pv: new THREE.Matrix4(), q: [0, 0, 0, 0],
+  /* 点の並び（箱の角）が画面のどこに写るか。後ろに回る角があれば null（＝画面いっぱいとみなす） */
+  rect(P, n) { const e = this.pv.elements, q = this.q; q[0] = q[2] = 9; q[1] = q[3] = -9; let back = 0; for (let i = 0; i < n; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], w = e[3] * x + e[7] * y + e[11] * z + e[15]; if (w < 0.05) { back++; continue; } const X = (e[0] * x + e[4] * y + e[8] * z + e[12]) / w, Y = (e[1] * x + e[5] * y + e[9] * z + e[13]) / w; if (X < q[0]) q[0] = X; if (X > q[1]) q[1] = X; if (Y < q[2]) q[2] = Y; if (Y > q[3]) q[3] = Y; }
+    if (back === n) return 0; if (back) { q[0] = q[2] = -1; q[1] = q[3] = 1; } return 1; },
+  p4: new Float64Array(12), p8: new Float64Array(24),
+  go(c, x0, x1, y0, y1, dep) {
+    const R = c.R; if (c.v === this.f && x0 >= R[0] - 1e-4 && x1 <= R[1] + 1e-4 && y0 >= R[2] - 1e-4 && y1 <= R[3] + 1e-4) return; if (c.v !== this.f) { c.v = this.f; R[0] = x0; R[1] = x1; R[2] = y0; R[3] = y1; } else { R[0] = Math.min(R[0], x0); R[1] = Math.max(R[1], x1); R[2] = Math.min(R[2], y0); R[3] = Math.max(R[3], y1); } x0 = R[0]; x1 = R[1]; y0 = R[2]; y1 = R[3];   // 広げた範囲ごと、先の部屋をたどり直す（広げた分の見落としを防ぐ）
+    if (++this.nv > 400 || dep > 12) { this.over = true; return; } const cp = this.cp, P = this.p4;
+    for (const p of c.P) { const X = p.ax === 'x', d = (p.pos - (X ? cp.x : cp.z)) * p.s; if (d < -this.EXP) continue; const r = p.r;   // 穴の向こう側にいる時は、こちらからは抜けない
+      let a0 = -1, a1 = 1, b0 = -1, b1 = 1; if (d > 0.06) { for (let i = 0; i < 4; i++) { const u = r[i & 1], y = r[2 + (i >> 1)]; P[i * 3] = X ? p.pos : u; P[i * 3 + 1] = y; P[i * 3 + 2] = X ? u : p.pos; } if (!this.rect(P, 4)) continue; const q = this.q; a0 = q[0] - 0.004; a1 = q[1] + 0.004; b0 = q[2] - 0.004; b1 = q[3] + 0.004; }
+      else { const u = X ? cp.z : cp.x; if (u < r[0] - this.EXP || u > r[1] + this.EXP) continue; }
+      a0 = Math.max(a0, x0); a1 = Math.min(a1, x1); b0 = Math.max(b0, y0); b1 = Math.min(b1, y1); if (a1 <= a0 || b1 <= b0) continue; this.go(p.to, a0, a1, b0, b1, dep + 1); }
+  },
+  /* そのカメラから見える部屋と、画面の中の範囲を求める。分からない時は false（全部描く） */
+  look(cam) { this.pv.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); const cp = this.cp = (this.cpv || (this.cpv = new THREE.Vector3())).setFromMatrixPosition(cam.matrixWorld), E = this.EXP; this.f = (this.f || 0) + 1; this.nv = 0; this.over = false; let n = 0, ins = false;
+    for (const c of this.cells) if (cp.x > c.x0 - E && cp.x < c.x1 + E && cp.z > c.z0 - E && cp.z < c.z1 + E && cp.y > c.y0 - 0.2 && cp.y < c.y1 + 0.45) { if (cp.x > c.x0 && cp.x < c.x1 && cp.z > c.z0 && cp.z < c.z1) ins = true; this.go(c, -1, 1, -1, 1, 0); n++; }
+    if (!ins) this.go(this.out, -1, 1, -1, 1, 0); return !this.over; },
+  seesBox(b, C) { const P = this.p8; for (let i = 0; i < 8; i++) { P[i * 3] = b[i & 1]; P[i * 3 + 1] = b[2 + (i >> 1 & 1)]; P[i * 3 + 2] = b[4 + (i >> 2)]; } if (!this.rect(P, 8)) return false; const q = this.q; for (const c of C) { if (c.v !== this.f) continue; const R = c.R; if (q[1] >= R[0] - 0.01 && q[0] <= R[1] + 0.01 && q[3] >= R[2] - 0.01 && q[2] <= R[3] + 0.01) return true; } return false; },
+  apply(cam) { this.act = false; if (!this.on || !this.built) return; if (cam !== camera && cam !== selfCam && cam !== GEAR.fixCam || !this.look(cam)) { this.show(); return; }
+    /* 自撮り・定点カメラ：部屋ごとにだけ消す。手元のライトの影は画面の外の物からも落ちるので、本人のいる部屋の物は必ず残す */
+    const main = cam === camera; if (!main) { const p = camera.position, E = this.EXP; for (const c of this.cells) if (c.v !== this.f && p.x > c.x0 - E && p.x < c.x1 + E && p.z > c.z0 - E && p.z < c.z1 + E && p.y > c.y0 - 0.2 && p.y < c.y1 + 0.45) { c.v = this.f; c.R[0] = c.R[2] = -1; c.R[1] = c.R[3] = 1; } }
+    this.act = true; let off = 0; const OFF = this.OFF, f = this.f; for (const q of this.objs) { const o = q.o; let v = false; for (const c of q.C) if (c.v === f) { v = true; break; } if (v && main) v = this.seesBox(q.b, q.C); if (v) { if (o.layers.mask === OFF) o.layers.mask = 1; } else { if (o.layers.mask === 1) o.layers.mask = OFF; off++; } } this.hid = off; this.stat.all = this.objs.length; this.stat.off = off;
+    this.girl(); },
+  /* 小さな女の子：半透明で、いつも描くしくみになっていたので、いる部屋が見えない時は描かない */
+  girl() { if (typeof GIRL === 'undefined' || !GIRL.cur || !GIRL.cur.grp.visible) return; const p = GIRL.cur.grp.position, b = this.gb || (this.gb = [0, 0, 0, 0, 0, 0]); b[0] = p.x - 0.9; b[1] = p.x + 0.9; b[2] = p.y - 0.2; b[3] = p.y + 1.7; b[4] = p.z - 0.9; b[5] = p.z + 0.9; const B = this.gB || (this.gB = new THREE.Box3()); B.min.set(b[0], b[2], b[4]); B.max.set(b[1], b[3], b[5]); const v = this.seesBox(b, this.cellsOf(B)); this.gOff = !v; GIRL.cur.grp.traverse(o => { if (o.isMesh) { if (v) { if (o.layers.mask === this.OFF) o.layers.mask = 1; } else if (o.layers.mask === 1) o.layers.mask = this.OFF; } }); },
+  /* その場所（まわり r メートル）が、壁の向こうで見えないか。水たまりの映り込みを、見えない所では描かないため（2026-12-25） */
+  seesAt(p, r) { if (!this.act) return true; const b = this.sb || (this.sb = [0, 0, 0, 0, 0, 0]), B = this.gB || (this.gB = new THREE.Box3()); b[0] = p.x - r; b[1] = p.x + r; b[2] = p.y - 0.1; b[3] = p.y + 0.2; b[4] = p.z - r; b[5] = p.z + r; B.min.set(b[0], b[2], b[4]); B.max.set(b[1], b[3], b[5]); return this.seesBox(b, this.cellsOf(B)); },
+  roomSeen(key) { if (!this.act) return true; const c = this.cells.find(c => c.n === key); return !c || c.v === this.f; },
+};
+if ((TEST || BETA) && /[?&]nocull\b/.test(location.search)) CULL.on = false;
 /* 光線の当たり判定は、描かない層に移した元の物も対象にする（壁の向こうが見えるか、などの判定が変わらないように） */
-{ const P = THREE.Raycaster.prototype, a = P.intersectObject, b = P.intersectObjects; P.intersectObject = function (...x) { this.layers.enable(7); return a.apply(this, x); }; P.intersectObjects = function (...x) { this.layers.enable(7); return b.apply(this, x); }; }
+{ const P = THREE.Raycaster.prototype, a = P.intersectObject, b = P.intersectObjects; P.intersectObject = function (...x) { this.layers.enable(7); this.layers.enable(9); return a.apply(this, x); }; P.intersectObjects = function (...x) { this.layers.enable(7); this.layers.enable(9); return b.apply(this, x); }; }
 if (TEST) window.__SB = SBATCH;
 function updateFloorVis() { const cp = camera.position; const st = !!stairZone(cp.x, cp.z); F1G.visible = st || cp.y < LH - 0.2; F2G.visible = st || cp.y > LH - 0.7; }
 /* =========================================================
@@ -19612,7 +19704,7 @@ const RING = {
   },
 };
 // Baseline glass is reproduced exactly during the story blackout.
-scene.onBeforeRender=(_r,_s,cam)=>{schoolWindowLight.value=world.dark?0:1;hallLookGate.value=world.dark||world.blackout?0:1;chooseSchoolSeatBatches(cam);};
+scene.onBeforeRender=(_r,_s,cam)=>{schoolWindowLight.value=world.dark?0:1;hallLookGate.value=world.dark||world.blackout?0:1;CULL.apply(cam);chooseSchoolSeatBatches(cam);};
 function render() {
   DEVLOOK.lights(); updateLightPool(); updateFloorVis();
   postMat.uniforms.time.value = performance.now() / 1000;
@@ -19622,7 +19714,7 @@ function render() {
   if (!world.selfie !== !SELF.arm) SELF.arms(world.selfie);
   if (world.selfie) { SELF.pose(); SELF.hold(); cam = selfCam; avatar.root.visible = true; RING.hide(true); }
   const rw = RECV.want() && RECV.due(), fx = FIXCAM.full() && rw;
-  SBATCH.update();
+  SBATCH.update(); CULL.update();
   if (fx) {   /* 2026-11-19 86番：定点カメラが映している間は、録画用の画面にだけ定点カメラの映像（＋「CAM 2」）を描く。プレイ中の画面は、このあと いつも通りに描き直す */
     GEAR.init(); const C = GEAR.fixCam, U = postMat.uniforms, f0 = U.focus.value, n0 = U.near.value, av0 = avatar.root.visible; C.aspect = camera.aspect; C.updateProjectionMatrix(); avatar.root.visible = true; RING.hide(true);
     U.focus.value = 3; U.near.value = C.near; renderer.setRenderTarget(rt); renderer.render(scene, C); renderer.setRenderTarget(null); renderSchoolCamera(C); GEAR.camLabel(); RECV.copy();
@@ -21988,7 +22080,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.156';
+const VERSION = '1.0.157';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
