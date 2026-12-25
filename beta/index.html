@@ -7559,7 +7559,7 @@ const SGN = {
     this.tick(dt); this.acc += dt; if (!vis && !WD.borrowed) { if (this.acc < 0.25) return; } else if (this.acc < 0.1 && !this.inView()) return;
     const D = this.acc; this.acc = 0; if (this.on) q.forEach((b, i) => b.quaternion.copy(this.b0[i]));   /* 前回の上書きを戻してから動かす */
     if (SG.neckP) SG.bones.Head.position.copy(SG.neckP); else SG.neckP = SG.bones.Head.position.clone();
-    SG.mixer.update(Math.min(D, 0.3));
+    SG.mixer.update(Math.min(D, 0.3)); if (OFUDA.w) OFUDA.wPose();   /* お札：もがく腕 */
     /* 2026-12-24 本人の指摘：追われている時、顔や首が伸びて見える。前のモデル用に、追跡中は首をでたらめに大きく振り、最大20cm伸ばしていた（CHEAD）。
        新しいモデルは首が長く、動きの中で首も折れるので、振りは小さくし、伸ばすのはやめる */
     let [y, p] = sgDiscoveryFace(), rl = SG.ovRoll; if (CH.state !== 'off' && !WD.borrowed && !CAP.on) { y *= 0.3; p *= 0.25; rl *= 0.16; } this.k += ((this.low() ? 0 : 1) - this.k) * (1 - Math.exp(-14 * D)); if (WD.borrowed || CAP.on) this.k = 1;
@@ -17654,7 +17654,8 @@ const OFUDA = {
   face() { return this.kind === 'spider' ? spFacePos(V()) : this.kind === 'mann' ? MANN.head(V()) : sgHead(V()).add(V(0, -0.05, 0)); },
   start(kind) {
     this.build(); this.on = true; this.kind = kind; this.t = 0;
-    if (kind === 'woman') { CH.stop(); WD.borrow(); SG.ovRoll = 0; }   // 追跡を止め、その場で封じる
+    this.P = null; if (this.mesh) this.mesh.material.depthTest = false;
+    if (kind === 'woman') { CH.stop(); WD.borrow(); SG.ovRoll = 0; this.wStart(); }   // 追跡を止め、その場で封じる
     else if (kind === 'mann') { const M = MANN; M.st = 'sealing'; M.path = []; try { M.rattleStop(); M.creepOff && M.creepOff(); M.play(null); if (M.mixer) M.mixer.timeScale = 0; } catch (e) { } }   /* 2026-11-19 129番：内田くんはその場でピタッと止まる */
     else { SP.st = 'sealed'; const U = postMat.uniforms; U.stat.value = 0; U.tear.value = 0; }
     if (!playSfx('static_raw', { gain: 0.28 })) SND.glitch(0.2); fudaSe(); this.se = false;
@@ -17666,9 +17667,52 @@ const OFUDA = {
     this.mesh.position.copy(f).addScaledVector(toCam, 0.1); this.mesh.lookAt(camera.position); this.mesh.rotateZ(0.12);
     this.mesh.visible = true;
   },
+  /* ---------- 2026-12-25 本人の指示：逆さ女は、お札を貼られたらその場で手を動かしてもがき苦しみ、足元の赤い血だまりに飲み込まれていく（前は点滅して1.5秒で消えるだけ） ----------
+     0秒 貼られて、よろけて下がる（足元まで画面に入る距離）→ 0.35秒 もがく・叫ぶ → 0.7秒 血だまりが広がる → 1.5秒 沈みはじめ、手を上へ伸ばす → 3.3秒 飲み込まれる */
+  W: { back: 0.3, dist: 2.1, pool: 0.7, sink: 1.5, gone: 3.3, end: 3.7, turn: 0.32 },
+  wStart() {
+    const c = camera.position, fy = WD.pos.y || 0; let dx = SG.root.position.x - c.x, dz = SG.root.position.z - c.z, l = Math.hypot(dx, dz); if (l < 0.2) { dx = Math.sin(player.yaw); dz = Math.cos(player.yaw); l = 1; } dx /= l; dz /= l;
+    const x0 = SG.root.position.x, z0 = SG.root.position.z, d0 = Math.hypot(x0 - c.x, z0 - c.z); let d = d0;
+    if (!stairZone(x0, z0)) for (let q = this.W.dist; q > d0 + 0.1; q -= 0.2) if (!segBlocked(c.x, c.z, c.x + dx * (q + 0.35), c.z + dz * (q + 0.35), fy > 1.6 ? 1 : 0, 0.25)) { d = q; break; }
+    this.w = { x0, z0, x1: d > d0 ? c.x + dx * d : x0, z1: d > d0 ? c.z + dz * d : z0, y: fy, yaw: Math.atan2(-dx, -dz), k: 0, up: 0, n: 0, r: Array.from({ length: 8 }, () => 0), rt: Array.from({ length: 8 }, () => 0) };
+    this.turnY = Math.atan2(-dx, -dz); this.f = {}; sgSetOpacity(1); sgEmissive(0x3a2424); sgPlay(SG_NEW ? 'Claw_Rush' : 'Walk', 0.12); if (SG_NEW && SG.cur) SG.cur.timeScale = 1.9;
+  },
+  one(k) { if (this.f[k]) return false; return this.f[k] = true; },
+  wTick(dt) {
+    const w = this.w, W = this.W, t = this.t, b = smooth(0, W.back, t), wr = smooth(0.15, 0.45, t), s0 = clamp((t - W.sink) / (W.gone - W.sink), 0, 1), k = Math.pow(s0, 1.5);
+    /* 後ろから襲われた時も倒した所が見えるように、最初だけ女の方へ振り向く。沈む間は、少しだけ下を見る（指やマウスで動かしている時・よそを向いた時はしない） */
+    let dy = this.turnY - player.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); if (t < W.turn) look.yaw += dy * Math.min(1, dt / Math.max(dt, W.turn - t));
+    else if (lookId === null && Math.abs(dy) < 0.7 && t < W.gone) { const aim = -0.2 - 0.3 * k; look.pitch = pitchLim(look.pitch + clamp(aim - player.pitch, -0.55, 0.55) * Math.min(1, dt * 2.2)); }
+    w.n -= dt; if (w.n <= 0) { w.n = rnd(0.07, 0.17); for (let i = 0; i < 8; i++) w.rt[i] = rnd(-1, 1); } const q = 1 - Math.exp(-dt * 16); for (let i = 0; i < 8; i++) w.r[i] += (w.rt[i] - w.r[i]) * q;
+    { const e = b * (t < W.pool ? 1 : 1.12 + 0.1 * Math.sin(t * 7)); sgEmissive(0); for (const m of SG.mats) m.emissive.setRGB(lerp(0.042, 0.34, e), lerp(0.018, 0.17, e), lerp(0.018, 0.16, e)); }   /* 離れても暗がりに沈まないように、血だまりの赤い光を受けた色で */
+    w.k = wr; w.up = smooth(0.15, 0.6, s0); const jit = 0.035 * wr * (1 - s0 * 0.5), hit = Math.sin(clamp(t / 0.3, 0, 1) * Math.PI);
+    SG.root.position.set(lerp(w.x0, w.x1, b) + w.r[0] * jit, w.y - 2.25 * k + w.r[1] * 0.02 * wr, lerp(w.z0, w.z1, b) + w.r[2] * jit);
+    SG.root.rotation.set(-0.16 * hit + w.r[3] * 0.09 * wr, w.yaw + w.r[4] * 0.16 * wr, w.r[5] * 0.1 * wr); SG.ovRoll = w.r[6] * 0.4 * wr; SG.ovYaw = w.r[7] * 0.3 * wr; SG.ovPitch = -0.25 * hit + w.r[1] * 0.2 * wr;
+    if (t > 0.18 && this.one('cry')) { wdScream(0, 1, 2.4); PAD.hit(0.7); }
+    if (t > W.pool && this.one('pool')) { this.P = WARP.spawn(V(w.x1, w.y, w.z1)); this.P.life = 7; this.P.t0 = 0; this.P.m.geometry.dispose(); this.P.m.geometry = new THREE.CircleGeometry(0.85, 40); this.P.gl.geometry.dispose(); this.P.gl.geometry = new THREE.CircleGeometry(1.5, 32); try { SND.splat ? SND.splat(V(w.x1, w.y, w.z1)) : SND.thud(V(w.x1, w.y + 0.1, w.z1), 0.5); } catch (e) { } }
+    if (this.P && this.P.t === this.P.t0) WARP.tickPools(dt); if (this.P) this.P.t0 = this.P.t;
+    if (t > W.sink + 0.1 && this.one('rasp')) playSfx('throat_rasp', { pos: V(w.x1, w.y + 0.8, w.z1), ref: 1.6, gain: 1.2, rate: 0.85, dur: 1.5 });
+    if (t > W.gone - 0.35 && this.one('last')) { try { SND.splat ? SND.splat(V(w.x1, w.y, w.z1)) : SND.thud(V(w.x1, w.y + 0.1, w.z1), 0.6); } catch (e) { } }
+    this.placeTag(); this.mesh.material.depthTest = k > 0.02; this.mesh.material.opacity = 1; this.mesh.visible = this.face().y > w.y - 0.1;
+    world.vhs = Math.max(world.vhs, 0.14 * (1 - s0));
+    if (t > W.gone && !this.se) { this.se = true; sgSetOpacity(0); this.mesh.visible = false; winSe(); }
+    if (t > W.end) this.end();
+  },
+  /* 動きの計算のあとに、両腕を上書き：もがく間は顔のお札をかきむしる・振り回す → 沈む間は上へ伸ばす */
+  wPose() {
+    const w = this.w; if (!this.on || this.kind !== 'woman' || !w || !SG.bones.ArmL || !SG.bones.ForeL || !w.k) return; SG.root.updateMatrixWorld(true);
+    const f = V(Math.sin(w.yaw), 0, Math.cos(w.yaw)), r = V(f.z, 0, -f.x), t = this.t, wq = new THREE.Quaternion(), pq = new THREE.Quaternion(), dq = new THREE.Quaternion(), a = V(), b = V();
+    const aim = (bone, child, dir, k) => { bone.updateWorldMatrix(true, false); child.updateWorldMatrix(false, false); a.setFromMatrixPosition(bone.matrixWorld); b.setFromMatrixPosition(child.matrixWorld).sub(a).normalize(); dq.setFromUnitVectors(b, dir.normalize()); bone.getWorldQuaternion(wq); bone.parent.getWorldQuaternion(pq); dq.multiply(wq).premultiply(pq.invert()); bone.quaternion.slerp(dq, k); bone.updateMatrixWorld(true); };
+    const head = sgHead(V());
+    for (const [S, sg, o] of [['L', 1, 0], ['R', -1, 3]]) { const A1 = SG.bones['Arm' + S], F1 = SG.bones['Fore' + S], H1 = SG.bones['Hand' + S]; if (!A1 || !F1 || !H1) continue;
+      F1.updateWorldMatrix(true, false); const side = Math.sign(V().setFromMatrixPosition(A1.matrixWorld).sub(SG.root.position).dot(r)) || sg, n1 = w.r[o], n2 = w.r[o + 1], n3 = w.r[o + 2], fl = Math.sin(t * 9 + o * 1.7);
+      const up = V(0, lerp(0.15 + 0.55 * fl, 1.5, w.up) + n1 * 0.4, 0).addScaledVector(r, side * lerp(0.75 + n2 * 0.35, 0.35 + n2 * 0.3, w.up)).addScaledVector(f, lerp(0.55, 0.25, w.up) + n3 * 0.3); aim(A1, F1, up, w.k * 0.92);
+      const e = V().setFromMatrixPosition(F1.matrixWorld), g = head.clone().addScaledVector(f, 0.14).sub(e).normalize().multiplyScalar(1 - w.up), h2 = V(0, 1.2, 0).addScaledVector(r, side * (0.2 + n3 * 0.5)).addScaledVector(f, 0.35 + n1 * 0.4).multiplyScalar(w.up);
+      aim(F1, H1, g.add(h2).add(V(n2, n3, n1).multiplyScalar(0.35)), w.k * 0.92); }
+  },
   update(dt) {
     if (!this.on) return;
-    this.t += dt; this.placeTag();
+    this.t += dt; if (this.kind === 'woman') { this.wTick(dt); return; } this.placeTag();
     const on = this.t < 0.45 || Math.floor(this.t * 14) % 2 === 0;   // 点滅しながら
     const a = this.t < 0.45 ? 1 : Math.max(0, 1 - (this.t - 0.45) / 1.0);
     if (this.kind === 'mann') { this.mesh.material.opacity = 1; world.vhs = Math.max(world.vhs, 0.2); if (this.t > OFUDA.MANN_T && !this.mb) { this.mb = true; try { if (MANN.mixer) MANN.mixer.timeScale = 1; MANN.burst(null, 0.35); } catch (e) { console.warn(e); } winSe(); } if (this.t > OFUDA.MANN_T + 0.4) this.end(); return; }   /* 止まって約2.5秒後、力が抜けてその場に崩れる */
@@ -17682,7 +17726,7 @@ const OFUDA = {
   end() {
     this.on = false; this.mesh.visible = false;
     if (this.kind === 'mann') { this.mb = false; world.sealedMann = true; MANN.st = 'gone'; if (world.wingOpen && !world.phanRun && !PERM.has('shun') && (chance(PERM.DROP.shunFuda) || ((TEST || BETA) && /[?&]shundrop\b/.test(location.search)))) PERM.later('shun', 900); return; }   /* 129番：お札で倒したら、バリケードを壊したあとの周でシュン足（100%） */
-    if (this.kind === 'woman') { sgSetOpacity(0); WD.release(true); ITEM.banishWoman(); if (!world.phanRun) { world.sealedWoman = true; if (!PERM.has('cape') && (chance(PERM.DROP.cape) || /[?&]capedrop\b/.test(location.search))) PERM.later('cape', 900); } }   /* 2026-11-16 逆さ女を封じたら10%で赤いマント（ナカヨシの周は対象外。確認用 ?capedrop） */   /* 2026-11-15 封じた敵は、その周はもう出ない */
+    if (this.kind === 'woman') { this.w = null; SG.root.rotation.set(0, 0, 0); SG.ovRoll = SG.ovYaw = SG.ovPitch = 0; if (SG.cur) SG.cur.timeScale = 1; sgSetOpacity(0); WD.release(true); ITEM.banishWoman(); if (!world.phanRun) { world.sealedWoman = true; if (!PERM.has('cape') && (chance(PERM.DROP.cape) || /[?&]capedrop\b/.test(location.search))) PERM.later('cape', 900); } }   /* 2026-11-16 逆さ女を封じたら10%で赤いマント（ナカヨシの周は対象外。確認用 ?capedrop） */   /* 2026-11-15 封じた敵は、その周はもう出ない */
     else { SP.wrap.visible = false; SP.st = 'none'; SP.noChaseUntil = world.t + 40; SP.lastDrop = world.t + 30; SP.spawnAt = world.t + rnd(40, 70); if (!world.phanRun) world.sealedSpider = true; if (!PERM.has('spider') && (chance(PERM.DROP.spider) || /[?&]spdrop\b/.test(location.search))) PERM.later('spider', 900); }   // 2026-11-14 倒したら10%でスパイダーセンス
   },
   // 運命：ベートーベンの額縁が落ちる
@@ -22537,7 +22581,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.171';
+const VERSION = '1.0.172';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
