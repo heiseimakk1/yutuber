@@ -14074,11 +14074,22 @@ function spRepairCrown(faceM,hair){
 async function loadSpider() {
   const parse = b64 => new Promise((ok, ng) => { const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); new GLTFLoader().parse(u8.buffer, '', ok, ng); });
   try {
-    const [g, wa, wb] = await Promise.all([parse(SPGLB.spider), parse(SPGLB.webA), parse(SPGLB.webB)]);
+    const [g, wa, wb] = await Promise.all([null, parse(SPGLB.webA), parse(SPGLB.webB)]);   /* 新しいクモ女：体はコードと絵2枚で作る（kumo/） */
     SP.webSrc = [wa.scene, wb.scene];
     { const wm = new THREE.MeshLambertMaterial({ color: 0xe0dcd0, emissive: 0x3a3832, side: THREE.DoubleSide });   /* 2026-11-16 天井の巣：糸を太く・明るく（見えやすく） */
       for (const sc of SP.webSrc) sc.traverse(o => { if (!o.isMesh) return; const g = o.geometry; if (!g.attributes.normal) g.computeVertexNormals(); const p = g.attributes.position, n = g.attributes.normal; g.computeBoundingBox(); const sz = g.boundingBox.getSize(V()), t = Math.max(sz.x, sz.y, sz.z) * 0.007;
         for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) + n.getX(i) * t, p.getY(i) + n.getY(i) * t, p.getZ(i) + n.getZ(i) * t); p.needsUpdate = true; g.computeBoundingSphere(); o.material = wm; }); }
+    /* 新しいクモ女（体・動き）。以下の古いモデルの処理は使わない */
+    { const dir = (BETA ? '../' : './') + 'kumo/', KM = await import(dir + 'kumo.js');
+      SP.kumoAPI = await KM.attachKumo({ SP, scene, camera, world, player, LH, HT, dev: TEST || DEV, faceUrl: dir + 'kumo_face.webp', bodyUrl: dir + 'kumo_body.jpg', stairs: STAIRS, stairZone, collide, segBlocked, glass: () => glassPanes,
+        floorGroups: () => [F1G, F2G], skip: () => [SG && SG.root, woman && woman.root, MANN && MANN.root, URAH && URAH.root, avatar && avatar.root],
+        pool: p => { const P = WARP.spawn(p); P.grp.scale.setScalar(1.75); P.life = 6.5; return P; },
+        fx(k, p) { try { if (k === 'slam') { world.camShake = Math.max(world.camShake || 0, 3); playSfx('thud', { pos: p, ref: 1.4, gain: 1.5 }) || SND.thud(p, 1.6); SND.thud(p, 1.4); setTimeout(() => { world.camShake = 0; }, 380); world.vhs = Math.max(world.vhs, 0.5); } else if (k === 'leap') playSfx('drop_air', { pos: p, ref: 0.9, roll: 1.1, gain: 1 }); else if (k === 'string') playSfx('drop_air', { pos: p, ref: 0.6, roll: 1.2, gain: 0.45 }); else playSfx('sp_hiss', { pos: p, ref: 1.2, roll: 0.8, gain: k === 'scream' ? 1.2 : 0.9 }); } catch (e) { } },
+        late({ startDie }) { const up = SP.update; SP.update = function (dt) { SPV.mouthTick(dt); return up.call(this, dt); };   /* お札で倒した時：点滅で消さず、ひっくり返って血溜まりに沈む */
+          const u = OFUDA.update; OFUDA.update = function (dt) { const sp = this.on && this.kind === 'spider'; const r = u.call(this, dt); if (sp && this.on) { SP.wrap.visible = true; this.mesh.material.opacity = 1; } if (WARP.pools.length && !(SG.ready && SG.root.visible)) WARP.tickPools(dt); return r; };
+          const e = OFUDA.end; OFUDA.end = function () { const sp = this.kind === 'spider' && this.on, tag = sp && this.mesh ? new THREE.Mesh(this.mesh.geometry, new THREE.MeshBasicMaterial({ map: this.mesh.material.map, side: THREE.DoubleSide })) : null; if (tag) tag.scale.setScalar(1.6); const r = e.call(this); if (sp && world.state === 'play') { SP.wrap.visible = true; startDie(tag); } return r; };
+        } });
+      return; }
     // 顔のテクスチャは画像として読み直す（ファイル表示などで欠けないように）。照明は校舎と同じLambertに
     const J = g.parser.json; const imgOf = {};
     const loadImg = async si => { if (imgOf[si]) return imgOf[si]; const im = J.images[si]; const buf = await g.parser.getDependency('bufferView', im.bufferView); const url = bufToDataUrl(buf, im.mimeType); const img = await new Promise((ok, ng) => { const e = new Image(); e.onload = () => ok(e); e.onerror = ng; e.src = url; }); const t = new THREE.Texture(img); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return (imgOf[si] = t); };
@@ -14146,7 +14157,7 @@ function spPlay(name, fade = 0.15) { const a = SP.act[name]; if (!a || SP.cur ==
 function spFacePos(out = V()) { SP.wrap.updateMatrixWorld(true); return SP.faceOff ? SP.face.localToWorld(out.copy(SP.faceOff)) : SP.face.getWorldPosition(out); }
 
 /* ---------- 1周ぶんの準備（巣は毎周はじめから実在） ---------- */
-SP.reset = function () { if (this.mixer) this.mixer.timeScale = 1;
+SP.reset = function () { if (this.kumoLate) this.kumoLate(); if (this.mixer) this.mixer.timeScale = 1;
   for (const w of this.webs) w.o.parent && w.o.parent.remove(w.o);
   this.webs = []; this.st = 'none'; this.flag = false; this.decided = false; this.over = false; this.noChaseUntil = 0; this.lastWarp = -99; this.lastDrop = -99; this.stepStop(true); this.onFloor = false; this.lastFloor = -99; if (this.thread) this.thread.visible = false; if (this.broken) { for (const g of this.broken) g.visible = true; this.broken = []; } this.tilt = null; this.winLowUntil = 0; this.doorT = 0;
   if (!this.webSrc) return;
@@ -17698,8 +17709,11 @@ const SPV = {
   /* 2026-11-17 見つけている時と、まだ見つけていない時でセリフを分ける（見つけていないのに「みつけた」と言わない）
      found：true＝追っている（見つけた）・false＝探している・undefined＝区別しない（確認用） */
   W_FOUND: ['いた', 'みつけた', 'みつけた', 'みてる', 'まって', 'おいで', 'あそぼ', 'こっち'], W_SEEK: ['どこ', 'どこ', 'どこにいるの', 'どこにいるの', 'いる', 'おいで', 'あそぼ'],
+  /* 2026-12-25 クモ女の声の大きさを測って、口の動き（SP.mouth 0〜1）にする */
+  mouth(dest) { if (!A.ctx || !SP.kumo) return dest; try { const an = this.an = this.an || A.ctx.createAnalyser(); an.fftSize = 512; this.anB = this.anB || new Float32Array(512); const g = A.ctx.createGain(); g.connect(dest); g.connect(an); this.anT = world.t + 8; freeLater(9, g); return g; } catch (e) { return dest; } },
+  mouthTick(dt) { let v = 0; if (this.an && world.t < this.anT) { this.an.getFloatTimeDomainData(this.anB); let q = 0; for (const x of this.anB) q += x * x; v = clamp(Math.sqrt(q / 512) * 7, 0, 1); } SP.mouth = lerp(SP.mouth || 0, v, 1 - Math.exp(-dt * (v > (SP.mouth || 0) ? 40 : 14))); if (SP.mouth < 0.01) SP.mouth = 0; },
   utter(dest, t0, found) {
-    const x = Math.random();
+    dest = this.mouth(dest); const x = Math.random();
     if (x >= 0.18 && x < 0.4) return this.speakFrags(dest, this.plan(this.name()), t0);   // 名前を呼び捨て（探している時は呼びかけ、追っている時は呼び捨て）
     const w = found === false ? pick(this.W_SEEK) : x < 0.18 ? 'たべる' : pick(found ? this.W_FOUND : this.WORDS);   /* 「たべる」は見つけた時だけ */
     return this.speakFrags(dest, w === 'たべる' ? this.taberu() : this.plan(w), t0);   // 2026-11-14 かな1音ずつの録音を加工して（ささやきの録音は使わない）
@@ -22734,7 +22748,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.186';
+const VERSION = '1.0.187';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -29546,15 +29560,15 @@ const PHAN = {
         if (CAP.on || !Hb) { w.scale.setScalar(0.62); w.position.copy(SG.root.localToWorld(V(-0.05, 1.42, -0.2))); w.rotation.set(Math.PI, SG.root.rotation.y + Math.PI, 0.15); }   /* 捕まった時：これまでどおり */
         else {
           const hw = Hb.getWorldPosition(V()), fwd = V(Math.sin(SG.root.rotation.y), 0, Math.cos(SG.root.rotation.y));
-          w.scale.setScalar(0.7); w.position.set(0, 0, 0); w.quaternion.identity(); w.updateMatrixWorld(true);
+          w.scale.setScalar(SP.kumo ? 0.86 : 0.7); w.position.set(0, 0, 0); w.quaternion.identity(); w.updateMatrixWorld(true);
           const fb = SP.face.getWorldPosition(V()), fc = spFacePos(V()), front = fc.clone().sub(fb); front.y *= 0.3;
           if (front.lengthSq() > 1e-8) { w.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(front.normalize(), fwd)); w.updateMatrixWorld(true); }
           /* 2026-11-18 74番：2つの顔が重ならないように、クモ女の顔は頭の右上へ、逆さ女の顔は左下へ。互いに外へ傾け（Vの字）、間を肌の肉と縫い目でつなぐ */
-          const rt = V(Math.cos(SG.root.rotation.y), 0, -Math.sin(SG.root.rotation.y)), SPR = this.FUSE_R ?? 0.13, SPU = this.FUSE_U ?? 0.03, TL = this.FUSE_T ?? 0.42;
+          const rt = V(Math.cos(SG.root.rotation.y), 0, -Math.sin(SG.root.rotation.y)), SPR = this.FUSE_R ?? 0.13, SPU = this.FUSE_U ?? (SP.kumo ? 0.1 : 0.03), TL = this.FUSE_T ?? 0.42;
           w.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(fwd, -TL)); w.updateMatrixWorld(true);
           const tgt = hw.clone().addScaledVector(fwd, 0.05).addScaledVector(rt, SPR); tgt.y += SPU; w.position.add(tgt.sub(spFacePos(V()))); w.updateMatrixWorld(true);
           const ww = Hb.getWorldPosition(V()); ww.y -= this.FUSE_D ?? 0.2; ww.addScaledVector(rt, -(this.FUSE_L ?? 0.09)); ww.addScaledVector(fwd, 0.02); Hb.position.copy(Hb.parent.worldToLocal(ww)); Hb.updateMatrixWorld(true);
-          this.fuse(spFacePos(V()), Hb.getWorldPosition(V()).add(V(0, 0.06, 0)), fwd, a);
+          this.fuse(SP.kumo ? spFacePos(V()).addScaledVector(fwd, -0.13).add(V(0, -0.03, 0)) : spFacePos(V()), Hb.getWorldPosition(V()).add(V(0, 0.06, 0)), fwd, a);
         }
         for (const m of this.spMats) { const tr = a < 0.995; if (m.transparent !== tr) { m.transparent = tr; m.needsUpdate = true; } m.opacity = a; }
       }
@@ -33316,7 +33330,7 @@ const HIDEX = {
   bang(p) { try { playSfx('door_pound', { pos: p, ref: 1.2, gain: 1.3, rate: 0.85 }) || SND.knock(p, 1.6); SND.thud(p, 1.3); } catch (e) { } },
   /* クモ女 */
   spTick(dt) {
-    const sp = this.spot(), SPc = ['chase', 'fcrawl', 'land', 'jump', 'descend'];
+    const sp0 = this.spot(), sp = sp0 === 'under' && UNDER.sp && UNDER.sp.name === 'ピアノ' ? 'bed' : sp0, SPc = ['chase', 'fcrawl', 'land', 'jump', 'descend'];   /* ピアノの下も、ベッドの下と同じ */
     if (sp !== 'stall' && sp !== 'bed') { SP.hunt = null; this.was = sp; return; }
     if (this.was !== sp) { this.was = sp; SP.hunt = null;
       if (SP.ready && SPc.includes(SP.st) && SP.lv === player.lv) { const saw = world.t - (SP.seenAt ?? -99) < 2; if (chance(DIFF.hard() ? (saw ? 0.85 : 0.45) : (saw ? 0.65 : 0.25)) || WF('sphunt')) SP.hunt = { kind: sp, t: 0 }; if (TEST || DEV) console.log('SPHUNT', sp, SP.hunt ? 'hunt' : 'lost'); } }
@@ -33325,6 +33339,12 @@ const HIDEX = {
     if (H.t > 14) { SP.hunt = null; return; }   /* 見つけられないまま、あきらめる */
     if (dH < 2.2 || (H.t > 2 && dH < 3.5)) {   /* 天井からなら、少し離れていても届く */
       SP.hunt = null;
+      if (H.kind === 'bed' && SP.startUnder && UNDER.on) {   /* 目の前に降りてきて、のぞき込んでから襲う */
+        const o = UNDER.out; let x = UNDER.cam.x, z = UNDER.cam.z; const at = d => { const [a, b] = collide(UNDER.cam.x + o.x * d, UNDER.cam.z + o.z * d, 0.3, player.lv); return { x: a, z: b }; }, s0 = at(0.88), far = at(1.42); x = s0.x; z = s0.z; SP.lv = player.lv;
+        /* 間にあるベッドのカーテンは、のぞき込む間だけ消す */
+        const cv = [], bd = F2.beds && F2.beds.find(q => q.bb === UNDER.sp.b); if (bd) for (const c of bd.curt || []) { const m = c.isObject3D ? c : c.o || c.m || c.mesh || c[0]; if (m && m.isObject3D && m.visible) { m.visible = false; cv.push(m); } }
+        SP.startUnder({ x, z, far }, () => { setTimeout(() => { for (const m of cv) m.visible = true; }, 900); UNDER.on = false; player.hidden = false; if (UNDER.back) { player.x = UNDER.back.x; player.z = UNDER.back.z; } player.camY = player.y; look.pitch = 0; SP.startDrop(); }); return;
+      }
       if (H.kind === 'bed') {   /* 引きずり出す */
         const ceil = SP.st === 'chase'; UNDER.on = false; player.hidden = false; if (UNDER.back) { player.x = UNDER.back.x; player.z = UNDER.back.z; } player.camY = player.y; look.pitch = 0;
         try { SND.scrape(V(player.x, 0.1, player.z), 0.9, 0.6); playSfx('curtain_slide', { ear: 0, gain: 0.5, rate: 0.6, dur: 0.5 }); } catch (e) { }
@@ -35809,6 +35829,7 @@ window.KSH = (() => {
       this.web = []; for (let i = 0; i < 26; i++) this.web.push([R(), R(), R(), R(), R()]);
     },
     ovSet(kind, a = 0, b = 0) {
+      if (SP.kumoLegs) { const f = kind === 'finger' && !b; SP.kumoScreen = f ? a : 0; if (f) kind = ''; }   /* 2026-12-25 新しいクモ女は、絵の脚ではなく本物の脚を画面のふちから出す */
       this.ovInit(); const key = kind + '|' + a.toFixed(2) + '|' + b.toFixed(2); this.ov.visible = !!kind && a > 0.001; if (this.ov.visible) this.ov.material.opacity = kind === 'white' ? Math.min(1, a) : 1; if (!this.ov.visible || key === this.ovKey) return; this.ovKey = key;
       const x = this.ox, W = 270, H = 480; x.clearRect(0, 0, W, H);
       if (kind === 'hair') {   // a：覆う量 b：真ん中の隙間
@@ -35879,7 +35900,7 @@ window.KSH = (() => {
     },
     HY: Math.PI, MCY: -0.45,   // 般若の顔が体のどちら側にあるか（確かめてから決める）
     /* クモ女の足を1本ずつ、ばらばらにカクカク動かす（本人の指示：気持ち悪く、足ごとに） */
-    legs(dt, amt = 0.45) { if (!this.legB) { this.legB = []; SP.wrap.traverse(o => { if (o.isBone && /_(Femur|Tibia)$/.test(o.name)) this.legB.push({ b: o, q0: o.quaternion.clone(), n: 0, e: new THREE.Euler() }); }); }
+    legs(dt, amt = 0.45) { if (SP.kumoLegs) { if (this.who !== 'naka') SP.kumoLegs(dt, amt); return; } if (!this.legB) { this.legB = []; SP.wrap.traverse(o => { if (o.isBone && /_(Femur|Tibia)$/.test(o.name)) this.legB.push({ b: o, q0: o.quaternion.clone(), n: 0, e: new THREE.Euler() }); }); }
       const own = this.who === 'naka', q = new THREE.Quaternion();
       for (const L of this.legB) { L.n -= dt; if (L.n <= 0) { L.n = rnd(0.04, 0.15); const a = /Tibia/.test(L.b.name) ? amt * 1.3 : amt; L.e.set(rnd(-a, a), rnd(-a, a) * 0.6, rnd(-a, a)); if (Math.random() < 0.08) this.sfx('rap_ka', { ear: rnd(-0.6, 0.6), gain: 0.18, rate: rnd(1.8, 2.6) }); }
         if (own) L.b.quaternion.copy(L.q0); L.b.quaternion.multiply(q.setFromEuler(L.e)); } },
