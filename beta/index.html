@@ -16877,7 +16877,7 @@ const STORY = {
   L: {
     home1: [['あの人の最後の動画、校舎の奥で途切れてた。', '奥へ行く方法を探さなきゃ。'], ['Her last video cut off deep inside the school.', 'I need to find a way further in.']],
     mann1: [['この人体模型、あの人の動画にも映ってた…？', 'もう少し、撮ってみよう。'], ['This anatomy model... was it in her videos too?', 'Let me film it a little longer.']],
-    mann2: [['人体模型が、走っていった…', '姿を追ってみよう。'], ['The anatomy model ran off...', 'Let\'s follow it.']],   /* 本人の指示：1つ目と同じ内容にならないように */
+    mann2: [['人体模型が走り去った。', 'どこへ行ったのだろう。'], ['The anatomy model ran away.', 'Where did it go?']],   /* 本人の指示：1つ目と同じ内容にならないように */
     naka: [['今、ありがとうって言った？', '気のせい…だよね…'], ['Did it just say "thank you"?', '...It must be my imagination.']],
     uf: [['お札が効かなかった…？', '先に召喚した方をなんとかしないと…'], ['The charms didn\'t work...?', 'I have to deal with the one it summoned first...']],
     art: [['扉の向こうに、何か積まれている。', 'こちらからは開けられそうにない。'], ['Something is piled up behind this door.', 'I can\'t open it from this side.']],
@@ -22942,7 +22942,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.194';
+const VERSION = '1.0.195';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
