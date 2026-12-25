@@ -15,6 +15,8 @@ export function build(T,scene){
  const root=new T.Group();root.add(scene);const N={},meshes=[];scene.traverse(o=>{N[o.name]=o;if(o.isMesh)meshes.push(o)});
  const map=meshes[0].material.map;if(map){map.anisotropy=4;map.colorSpace=T.SRGBColorSpace}
  const mat=new T.MeshLambertMaterial({map,color:0xe6e8ea,emissive:0xffffff,emissiveMap:map,emissiveIntensity:.05,transparent:true,depthWrite:false,side:T.DoubleSide});
+ /* 窓ごしの時だけ使う、ほんの少しの底上げ（暗い髪とスカートが背景に溶けて、首なしに見えるのを防ぐ）。輪郭のほうを少し強く。ふだんは0 */
+ const lift0={value:0};mat.onBeforeCompile=c=>{c.uniforms.uLift=lift0;c.fragmentShader=c.fragmentShader.replace('#include <common>','#include <common>\nuniform float uLift;').replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uLift*vec3(.86,.95,1.)*(.45+.9*pow(1.-abs(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))).z),1.5));')};mat.customProgramCacheKey=()=>'shoujo1';
  for(const o of meshes){o.material=mat;o.castShadow=o.receiveShadow=false;o.frustumCulled=false}
  const body=N.Body,bones={};for(const b of body.skeleton.bones)bones[b.name]=b;
  const rest={};for(const k in bones)rest[k]=bones[k].position.clone();
@@ -48,15 +50,20 @@ export function build(T,scene){
  /* 一歩ふみ出す足（2026-12-26 追加）：前半は片足、後半はもう片足が前へ。付け根は動かさず、足先ほど大きく動かす */
  let LB=null;const legs=(u,D)=>{const L=N.Legs;if(!L)return;const a=L.geometry.attributes.position;if(!u){if(LB){a.array.set(LB);LB=null;a.needsUpdate=true}return}if(!LB)LB=a.array.slice();const y0=L.geometry.boundingBox?.min.y??(L.geometry.computeBoundingBox(),L.geometry.boundingBox.min.y),y1=L.geometry.boundingBox.max.y,sz=L.scale.z*S,sy=L.scale.y*S,f=[ss(0,.52,u),ss(.48,1,u)],up=[Math.sin(Math.PI*clamp(u/.52,0,1)),Math.sin(Math.PI*clamp((u-.48)/.52,0,1))];
   for(let i=0;i<LB.length;i+=3){const s=LB[i]>0?0:1,w=clamp((y1-LB[i+1])/(y1-y0),0,1);a.array[i+2]=LB[i+2]+(f[s]-u)*D*w/sz;a.array[i+1]=LB[i+1]+up[s]*.035*w/sy}a.needsUpdate=true};
+ /* 歩き（2026-12-26 追加）：進んだ長さに合わせて足を交互に出すので、足が滑らない。ST＝1歩の長さ(m) */
+ const ST=.30;let wd=0;const walkLegs=()=>{const L=N.Legs;if(!L)return;const g=L.geometry,a=g.attributes.position;if(!g.boundingBox)g.computeBoundingBox();if(!LB)LB=a.array.slice();const y0=g.boundingBox.min.y,y1=g.boundingBox.max.y,sz=L.scale.z*S,sy=L.scale.y*S,at=p=>{p=((p%1)+1)%1;return p<.5?[ST/2-ST*p*2,0]:[-ST/2+ST*ss(.5,1,p),Math.sin((p-.5)*2*Math.PI)*.04]},f=[at(wd/(2*ST)),at(wd/(2*ST)+.5)];
+  for(let i=0;i<LB.length;i+=3){const s=f[LB[i]>0?0:1],w=clamp((y1-LB[i+1])/(y1-y0),0,1);a.array[i+2]=LB[i+2]+s[0]*w/sz;a.array[i+1]=LB[i+1]+s[1]*w/sy}a.needsUpdate=true};
  let legZ=0,K='standing',tm=0,lift=0,look=0,gig=0,arm=null;const base={};
- const A={root,meshes,mat,bones,HEAD:null,
-  pose(k){if(!PO[k])k='standing';K=k;legs(0);for(const n in bones){bones[n].position.copy(rest[n]);bones[n].quaternion.identity()}const D=DR[k],p=PO[k];if(D)bones.Hips.position.set(...D.hip);for(const n in p.b)bones[n].quaternion.setFromEuler(e.set(...p.b[n]));skirt(k);if(p.h){reach('L',p.h,p.e,p.w);reach('R',p.h,p.e,p.w)}for(const n in bones)base[n]=bones[n].quaternion.clone();
+ const A={root,meshes,mat,bones,setLift(v){lift0.value=v},HEAD:null,
+  pose(k){if(!PO[k])k='standing';K=k;legs(0);wd=0;for(const n in bones){bones[n].position.copy(rest[n]);bones[n].quaternion.identity()}const D=DR[k],p=PO[k];if(D)bones.Hips.position.set(...D.hip);for(const n in p.b)bones[n].quaternion.setFromEuler(e.set(...p.b[n]));skirt(k);if(p.h){reach('L',p.h,p.e,p.w);reach('R',p.h,p.e,p.w)}for(const n in bones)base[n]=bones[n].quaternion.clone();
    /* 腕を前へ出した形も先に計算しておく（立っている時だけ） */arm=null;if(k==='standing'){const A=['UpArmL','ForeL','HandL','UpArmR','ForeR','HandR'];reach('L',[.085,.99,.60],[.5,-1,0],[.1,.1,.2]);reach('R',[.095,.95,.60],[.5,-1,0],[.1,.1,.2]);arm={};for(const n of A){arm[n]=bones[n].quaternion.clone();bones[n].quaternion.copy(base[n])}}
    if(N.Under)N.Under.visible=k==='standing';if(N.Legs){N.Legs.visible=k!=='sitting';const z=k==='crouching'?.155:0,p=N.Legs.geometry.attributes.position;if(z!==legZ){for(let i=2;i<p.array.length;i+=3)p.array[i]+=(z-legZ)/N.Legs.scale.z;legZ=z;p.needsUpdate=true}}scene.position.z=k==='crouching'?-.11:0;lift=look=gig=0;scene.updateMatrixWorld(true)},
   /* 毎コマ：わずかな息。見つかったら、うつむいた顔をゆっくり上げてこちらへ向け、肩を小さくふるわせて笑う */
   update(dt,o={}){tm+=dt;const f=o.found?1:0;lift+=(f-lift)*Math.min(1,dt*(f?4.2:2));gig+=(f-gig)*Math.min(1,dt*6);if(f&&o.look!==undefined)look+=(clamp(o.look,-.75,.75)-look)*Math.min(1,dt*3);
    const br=Math.sin(tm*1.5)*.012,g=gig*Math.sin(tm*23)*.011*(.6+.4*Math.sin(tm*5)),set=(n,x,y,z)=>bones[n].quaternion.copy(base[n]).multiply(q.setFromEuler(e.set(x,y,z)));
    const up=K==='standing'?.26+.34*(o.reach||0):K==='crouching'?.86:1.0;set('Chest',br+g,0,0);set('Neck',-lift*up*.45,look*.35,0);set('Head',-lift*up*.55+g*1.5,look*.65,lift*.10);
+   /* 歩く（o.walk＝このコマで進んだ長さm、o.look＝顔の向き） */
+   if(o.walk!==undefined){wd+=o.walk;walkLegs();const c=Math.cos(wd/ST*Math.PI),h=Math.abs(Math.sin(wd/ST*Math.PI));bones.Hips.position.y=rest.Hips.y-(1-h)*.008;bones.Hips.quaternion.copy(base.Hips).multiply(q.setFromEuler(e.set(0,-c*.07,c*.012)));set('UpArmL',c*.20,0,0);set('UpArmR',-c*.20,0,0);const k=clamp(o.look||0,-1.25,1.25);set('Neck',0,k*.4,0);set('Head',-.10*Math.abs(k),k*.6,0)}
    /* 腕を前へ出しながら一歩（o.reach・o.step＝0〜1、o.D＝進む長さm） */
    if(o.reach!==undefined&&arm){for(const n in arm){const l=n.endsWith('L'),x=ss(l?0:.12,l?.82:.95,o.reach);bones[n].quaternion.slerpQuaternions(base[n],arm[n],x)}const u=o.step,h=Math.sin(u*Math.PI*2);bones.Hips.position.y=rest.Hips.y-Math.abs(h)*.010;bones.Hips.quaternion.copy(base.Hips).multiply(q.setFromEuler(e.set(.03*Math.sin(u*Math.PI),h*.05,h*.02)));bones.Spine.quaternion.copy(base.Spine).multiply(q.setFromEuler(e.set(.10*ss(0,.7,u),0,0)));legs(Math.max(1e-4,u),o.D||.5)}},
   reset(){tm=0}};
