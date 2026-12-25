@@ -349,7 +349,6 @@ html.pcFrame #setPC,#setPC.on{display:flex}
 .opt input.rng{width:100%;padding:0;border:none;background:none}
 #invTitle{font-family:"Shippori Mincho",serif;font-size:22px;letter-spacing:.2em}
 #invBtn{position:absolute;left:auto;right:calc(var(--sar) + 12px);top:calc(var(--sat) + 87px);width:44px;height:44px;min-width:0;border-radius:50%;padding:0;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25)}
-#centerBtn{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 10px);min-height:36px;min-width:48px;justify-content:center;border-radius:18px;padding:0 10px;font-size:12px;margin:0;display:flex;align-items:center}
 #invCnt{position:absolute;right:-4px;top:-4px;min-width:16px;height:16px;border-radius:8px;background:#ffd60a;color:#111;font-size:10px;line-height:16px;text-align:center;display:none}
 #invCnt.on{display:block}
 #inv{position:fixed;inset:0;z-index:40;display:none;background:rgba(4,4,6,.86);padding:calc(var(--sat) + 16px) 16px calc(var(--sab) + 16px);overflow-y:auto}
@@ -1146,7 +1145,6 @@ body>.heroSp{position:fixed;z-index:70}
   <div id="topL">
     <button class="chip btn" id="gyroBtn" style="display:none">ジャイロ</button>
   </div>
-  <button class="chip btn" id="centerBtn" style="display:none">正面</button>
   <button class="btn gearBtn" id="invBtn" aria-label="持ち物"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><b id="invCnt"></b></button>
   <div id="rec"><span class="dot"></span><span class="lbl">REC</span><span id="recTime">00:00</span></div>
   <div id="cap"><span>残容量</span><span id="capBar"><span id="capFill"></span></span><span id="capTxt">2:00</span></div>
@@ -2836,7 +2834,6 @@ const EN = {
   '小走り（押している間）': 'Run (hold)', '画面の左1/3を押したまま、行きたい方へ指をずらすと歩けます。\n奥まで倒すと小走り。撮れ高が入りにくく、怪異に気づかれやすくなります。': 'Hold the left third of the screen and drag in the direction you want to walk.\nPush all the way to run. Clips score less easily and monsters notice you more easily.',
   '画面の左1/3を押したまま、行きたい方へ指をずらすと歩けます。': 'Hold the left third of the screen and drag in the direction you want to walk.',
   '中央から右端まで（右2/3）をなぞると、視点が動きます。スマホを傾けても見回せます。': 'Swipe from the middle through the right edge (the right two-thirds) to look around. You can also tilt your phone.',
-  'いま向いている方向を正面にしました': 'Set the current direction as forward',
   'この環境では映像を保存できません（撮れ高の記録は続きます）': 'Video can’t be saved here (likes are still counted)',
   'この画面ではセンサーが使えません。スワイプ操作で遊べます': 'Motion sensor unavailable here. Use swipe controls',
   'センサーがありません。スワイプ操作で遊べます': 'No motion sensor. Use swipe controls', 'センサーが使えないため、スワイプ操作にしました': 'Motion sensor unavailable, switched to swipe',
@@ -8986,10 +8983,9 @@ function enableGyro() {
   } catch (e) { toast('センサーが使えません。スワイプ操作で遊べます'); disableGyro(); }
 }
 function disableGyro() { if (gyro.on && gyro.got) { look.yaw = player.yaw; look.pitch = player.pitch; } gyro.on = false; gyro.got = false; removeEventListener('deviceorientation', onOri); syncGyroUI(); }
-function recenter() { if (!gyro.got) return; look.yaw = player.yaw; gyro.ref = gyro.acc; look.pitch = 0; toast('いま向いている方向を正面にしました'); }
-function syncGyroUI() { $('#gyroBtn').classList.toggle('on', gyro.on); const b = $('#centerBtn'); b.style.display = gyro.on ? '' : 'none'; $('#hud').classList.toggle('gy', gyro.on); }
+/* 2026-12-25 左上の「正面」ボタンはなくした（本人の指示）。向きはスワイプで直せる */
+function syncGyroUI() { $('#gyroBtn').classList.toggle('on', gyro.on); $('#hud').classList.toggle('gy', gyro.on); }
 $('#gyroBtn').addEventListener('click', e => { e.stopPropagation(); gyro.on ? disableGyro() : enableGyro(); });
-$('#centerBtn').addEventListener('click', e => { e.stopPropagation(); recenter(); });
 
 let toastT = null;
 function toast(msg, ms = 2600) { const el = $('#toast'); el.textContent = msg; { const xb = document.querySelector('#xfer.show .raBox'), il = !xb && document.querySelector('#inv.show #invList'), hb = xb || (il && il.parentNode); if (hb) { let m = hb.querySelector(':scope > .xfMsg'); if (!m) { m = document.createElement('div'); m.className = 'xfMsg'; if (xb) xb.appendChild(m); else hb.insertBefore(m, il); } m.textContent = msg; clearTimeout(m._t); m._t = setTimeout(() => m.remove(), ms + 600); } }   /* 2026-11-20 184番の2：引き継ぎの画面を開いている時は、知らせが画面の後ろに隠れるので、引き継ぎの画面の中にも出す。183番：持ち物の画面を開いている時も同じ */ el.style.whiteSpace = String(msg).includes('\n') ? 'pre-line' : ''; el.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('show'), ms); }
@@ -22611,7 +22607,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.179';
+const VERSION = '1.0.180';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
