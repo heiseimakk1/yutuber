@@ -20340,7 +20340,7 @@ function attachVideo(blobs, pending) {
   if (!pending && MP4FIX.need(resultBlobs)) MP4FIX.get(resultBlobs);   /* 2026-11-14 シェアを押す前に、裏でMP4へ作り直しておく */
   resultUrls.forEach(u => URL.revokeObjectURL(u)); resultUrls = resultBlobs.map(b => URL.createObjectURL(b));
   const v = $('#replay');
-  if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); }   // 自動では再生しない（最初のコマだけ見せる）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
+  if (resultUrls.length) { $('#noVideo').style.display = 'none'; v.style.display = ''; segIdx = 0; v.src = resultUrls[0]; v.load(); v.addEventListener('loadeddata', () => { try { if (v.paused && v.currentTime < 0.05) v.currentTime = 0.05; } catch (e) { } }, { once: true }); }   // まず最初のコマを見せる（自動の再生は VPLAY.autoTick）。iPhoneでは保存した動画のURLに「#t=」を付けると再生できなくなるので付けない
   else { v.removeAttribute('src'); v.style.display = 'none'; $('#noVideo').style.display = 'flex'; if (pending) $('#noVideo').innerHTML = `<div class="ghL" role="img" aria-label="${TR('動画を仕上げています…')}"></div>`;   /* 2026-12-22 文字は横のチャット側だけに出し、こちらは回るおばけにする */
     else $('#noVideo').textContent = rec.time > 0 && !rec.available ? 'この環境では映像を書き出せませんでした（撮れ高のみ）' : '持ち帰った映像はありません'; }
   RES_CHAT.load(DEMO ? null : CHAT.cur, resultUrls, pending ? 'pending' : '');   // 2026-11-14 同期チャット
@@ -22489,7 +22489,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.164';
+const VERSION = '1.0.165';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -34133,6 +34133,18 @@ Object.assign(SPH, {
    動画が何本かに分かれていても、時間のバーと10秒送り・戻しは全体を1本として動く。ふつうの大きさの時の配置・大きさは今のまま（#replayWrap の中に重ねるだけ） */
 const VPLAY = {
   urls: [], ds: [], st: [], tot: 0, snd: true, cm: false, big: false, hideAt: 0, drag: -1, raf: 0, lay: null, layKey: '',
+  /* 2026-12-25 本人の決定：動画の用意ができたら、1回だけ自動で再生する。まず音つきで流し、端末に止められたら音なしで流して「タップで音を出す」を出す
+     ・ほかの画面（ランクアップ・ごほうびなど）が動画の上に出ている間・裏に回っている間は待つ。先に自分で触った・シェアや編集を開いた時は流さない */
+  auto: 0, autoN: 0, fm: false, unl: false,
+  autoTick(now) {
+    if (!this.auto || now < this.auto || document.hidden || !this.has() || this.v.readyState < 2) return;
+    for (const id of ['#vedit', '#shAsk']) { const el = $(id); if (el && (el.classList.contains('show') || getComputedStyle(el).display !== 'none')) { this.auto = 0; return; } }
+    const r = this.wrap.getBoundingClientRect(), t = r.width && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!t || !this.wrap.contains(t)) { this.auto = now + 400; return; }
+    this.auto = 0; const v = this.v, my = this.urls; v.muted = !this.snd; const go = v.play(); if (!go || !go.catch) return;
+    go.catch(e => { if (this.urls !== my || !this.shown() || !v.paused) return;
+      if (e && e.name === 'NotAllowedError' && !v.muted) { this.fm = true; this.snd = false; v.muted = true; v.play().then(() => this.paint(), () => { this.fm = false; this.snd = true; v.muted = false; this.paint(); }); }
+      else if (e && e.name === 'AbortError' && this.autoN++ < 3) this.auto = performance.now() + 500; });
+  },
   IC: {
     play: '<svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>',
     pause: '<svg viewBox="0 0 24 24"><rect x="6.5" y="5" width="3.8" height="14" rx="1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1" fill="currentColor"/></svg>',
@@ -34169,6 +34181,7 @@ const VPLAY = {
 #vpRow{position:relative;display:flex;align-items:center;justify-content:space-between;padding:0 6px 6px}
 #vpRow button{width:30px;height:30px;padding:4px;box-sizing:border-box}
 #vpRow .vpSp{flex:1}
+#vpTap{display:none;position:absolute;left:50%;top:10px;transform:translateX(-50%);-webkit-appearance:none;appearance:none;border:1px solid rgba(255,255,255,.55);border-radius:18px;background:rgba(0,0,0,.72);color:#fff;font:700 12px/1 system-ui,-apple-system,"Hiragino Sans",sans-serif;padding:0 12px;height:36px;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}#vpTap.show{display:block}#vpFull #vpTap{top:calc(var(--sat,0px) + 16px);font-size:14px;height:44px;padding:0 18px;border-radius:22px}
 #vpFull{position:fixed;left:0;top:0;width:100%;height:100%;z-index:70;background:#000;transform-origin:0 0}
 #vpFull #vpBox{position:absolute;inset:0}
 #vpFull #vpUi .vpGrad{height:150px}
@@ -34184,24 +34197,28 @@ const VPLAY = {
     ui.innerHTML = '<div class="vpGrad"></div><button id="vpMid" type="button" data-a="play"></button><div id="vpBar"><span id="vpT">0:00</span><div id="vpSeek" role="slider" aria-valuemin="0"><i id="vpFill"></i><b id="vpKnob"></b></div><span id="vpD">0:00</span></div>'
       + '<div id="vpRow"><button type="button" data-a="play"></button><button type="button" data-a="b10"></button><button type="button" data-a="f10"></button><span class="vpSp"></span><button type="button" data-a="snd"></button><button type="button" data-a="cm"></button><button type="button" data-a="big"></button></div>';
     box.appendChild(ui);
+    const tap = document.createElement('button'); tap.id = 'vpTap'; tap.type = 'button'; box.appendChild(tap); this.tap = tap;
     Object.assign(this, { v, wrap, box, cv, ui, seekEl: ui.querySelector('#vpSeek'), fill: ui.querySelector('#vpFill'), knob: ui.querySelector('#vpKnob'), tEl: ui.querySelector('#vpT'), dEl: ui.querySelector('#vpD'), mid: ui.querySelector('#vpMid'), btn: {} });
     for (const b of ui.querySelectorAll('#vpRow button')) this.btn[b.dataset.a] = b;
     for (const t of ['pointerdown', 'touchstart', 'touchmove', 'touchend', 'wheel', 'mousedown', 'dblclick']) box.addEventListener(t, e => e.stopPropagation(), { passive: true });
     box.addEventListener('contextmenu', e => e.preventDefault());
     box.addEventListener('click', e => {
       e.stopPropagation(); if (!this.has()) return;
+      if (e.target.closest && e.target.closest('#vpTap')) { this.act('snd'); this.poke(); return; }
       const b = e.target.closest && e.target.closest('button[data-a]');
       if (b && !this.ui.classList.contains('hide')) { this.act(b.dataset.a); this.poke(); return; }
       if (this.ui.classList.contains('hide')) this.poke(); else if (!v.paused) this.hideAt = 0; else this.poke();   // 何もない所：消えていれば出す・再生中なら消す
     });
     // 時間のバー：さわった所へ飛ぶ。なぞっている間は位置だけ動かし、離した所へ飛ぶ
     const sk = this.seekEl, fr = e => { const r = sk.getBoundingClientRect(), p = ROT.on && !FRAME.on ? (ROT.a === 90 ? (r.bottom - e.clientY) / r.height : (e.clientY - r.top) / r.height) : (e.clientX - r.left) / r.width; return clamp(this.big && ROT.on && !FRAME.on ? (e.clientX - r.left) / r.width : p, 0, 1); };
-    sk.addEventListener('pointerdown', e => { if (!this.tot) return; e.stopPropagation(); e.preventDefault(); try { sk.setPointerCapture(e.pointerId); } catch (er) { } this.drag = fr(e); this.poke(); });
+    sk.addEventListener('pointerdown', e => { if (!this.tot) return; e.stopPropagation(); e.preventDefault(); try { sk.setPointerCapture(e.pointerId); } catch (er) { } this.auto = 0; this.drag = fr(e); this.poke(); });
     sk.addEventListener('pointermove', e => { if (this.drag < 0) return; this.drag = fr(e); this.poke(); });
     const up = e => { if (this.drag < 0) return; const f = fr(e); this.drag = -1; this.gseek(f * this.tot); this.poke(); };
     sk.addEventListener('pointerup', up); sk.addEventListener('pointercancel', () => { this.drag = -1; });
     v.addEventListener('durationchange', () => { const i = segIdx; if (isFinite(v.duration) && v.duration > 0 && this.urls[i] && v.src === this.urls[i] && Math.abs((this.ds[i] || 0) - v.duration) > 0.3) { this.ds[i] = v.duration; this.sum(); } });
-    for (const ev of ['play', 'pause', 'ended']) v.addEventListener(ev, () => this.poke());
+    for (const ev of ['play', 'pause', 'ended']) v.addEventListener(ev, () => { this.auto = 0; this.poke(); });
+    /* iPhone：画面を押した時に1度ふれておくと、あとから音つきで再生できることがある（動画が入っていない間だけ） */
+    for (const ev of ['touchend', 'click']) addEventListener(ev, () => { if (this.unl || v.getAttribute('src')) return; this.unl = true; try { v.load(); } catch (e) { } }, { capture: true, passive: true });
     addEventListener('keydown', e => this.key(e), true);
     addEventListener('resize', () => { if (this.big) setTimeout(() => this.fit(), 60); });
     this.paint();
@@ -34212,6 +34229,7 @@ const VPLAY = {
   g() { return (this.st[segIdx] || 0) + (this.v.currentTime || 0); },
   async load(urls) {
     this.init(); if (!this.v) return; this.urls = (urls || []).slice(); this.ds = this.urls.map(() => 0); this.sum(); this.layKey = '';
+    if (this.fm) { this.fm = false; this.snd = true; } this.auto = this.urls.length ? performance.now() + 1200 : 0; this.autoN = 0;
     this.v.muted = !this.snd; this.poke(); this.run();
     const my = this.urls, ds = await Promise.all(my.map(u => durOf(u))); if (this.urls !== my) return;
     ds.forEach((d, i) => { if (d > 0) this.ds[i] = d; }); this.sum();
@@ -34224,11 +34242,11 @@ const VPLAY = {
     else { try { v.currentTime = loc; } catch (e) { } if (was && v.paused) v.play().catch(() => { }); }
   },
   act(a) {
-    const v = this.v; if (!this.has()) return;
+    const v = this.v; if (!this.has()) return; this.auto = 0;
     if (a === 'play') { const end = v.ended && segIdx >= this.urls.length - 1 || (this.tot && this.g() >= this.tot - 0.15); if (end) this.gseek(0, true); else if (v.paused) v.play().catch(() => { }); else v.pause(); }
     else if (a === 'b10') this.gseek(this.g() - 10);
     else if (a === 'f10') this.gseek(this.g() + 10);
-    else if (a === 'snd') { this.snd = !this.snd; v.muted = !this.snd; }
+    else if (a === 'snd') { this.fm = false; this.snd = !this.snd; v.muted = !this.snd; }
     else if (a === 'cm') { this.cm = !this.cm; }
     else if (a === 'big') this.setBig(!this.big);
     this.paint();
@@ -34259,7 +34277,7 @@ const VPLAY = {
   fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); },
   paint() {
     if (!this.ui) return; const v = this.v, has = this.has(), pl = has && !v.paused && !v.ended;
-    this.ui.style.display = has ? '' : 'none'; if (!has) { this.box.classList.remove('cm'); return; }
+    this.ui.style.display = has ? '' : 'none'; if (!has) { this.tap.classList.remove('show'); this.box.classList.remove('cm'); return; }
     const set = (b, h, lb, cls) => { if (!b) return; if (b._h !== h) { b.innerHTML = h; b._h = h; } b.setAttribute('aria-label', lb); b.title = lb; if (cls !== undefined) { b.classList.toggle('on', cls === 'on'); b.classList.toggle('off', cls === 'off'); } };
     set(this.btn.play, this.IC[pl ? 'pause' : 'play'], this.T(pl ? 'pause' : 'play')); set(this.mid, this.IC.play, this.T('play')); this.mid.classList.toggle('gone', pl || this.drag >= 0);
     set(this.btn.b10, this.IC.b10, this.T('b10')); set(this.btn.f10, this.IC.f10, this.T('f10'));
@@ -34267,13 +34285,14 @@ const VPLAY = {
     set(this.btn.cm, this.IC.cm, this.T('cm') + (this.cm ? ' ON' : ' OFF'), this.cm ? 'on' : 'off');
     set(this.btn.big, this.IC[this.big ? 'small' : 'big'], this.T(this.big ? 'small' : 'big'));
     this.box.classList.toggle('cm', this.cm);
+    { const on = this.fm && pl, t = LANG === 'en' ? 'Tap for sound' : 'タップで音を出す'; if (this.tap.textContent !== t) this.tap.textContent = t; this.tap.classList.toggle('show', on); }
     const T = this.tot, g = this.drag >= 0 ? this.drag * T : Math.min(T || 0, this.g()), k = T > 0 ? clamp(g / T, 0, 1) : 0;
     this.fill.style.width = (k * 100).toFixed(2) + '%'; this.knob.style.left = (k * 100).toFixed(2) + '%'; this.tEl.textContent = this.fmt(g); this.dEl.textContent = this.fmt(T);
     this.seekEl.setAttribute('aria-label', this.T('seek')); this.seekEl.setAttribute('aria-valuemax', Math.round(T)); this.seekEl.setAttribute('aria-valuenow', Math.round(g));
   },
   run() { if (this.raf) return; const f = () => { this.raf = 0; if (!this.v) return; if (!this.shown()) { if (this.big) this.setBig(false); return; } const now = performance.now(), v = this.v;
       if (!v.paused && !v.ended && this.drag < 0 && now > this.hideAt) this.ui.classList.add('hide');
-      this.paint(); if (this.cm) this.drawCm(); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); },
+      this.autoTick(now); this.paint(); if (this.cm) this.drawCm(); this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); },
   // コメント：動画の時間に合わせて、動画の上を右から左へ流す（動画の編集の「横に流れる」と同じ見せ方。BANしたコメントは出さない）
   drawCm() {
     const cv = this.cv, box = this.box, dpr = Math.min(2, devicePixelRatio || 1) * (FRAME.on ? (FRAME.k || 1) : 1), bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
