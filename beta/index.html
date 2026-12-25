@@ -209,6 +209,7 @@ html.pcFrame #stick{display:none!important}
 #toast{position:absolute;left:50%;top:calc(var(--sat) + 86px);transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .3s;max-width:calc(92 * var(--vw));text-align:center}
 #toast.show{opacity:1}
 #stick{position:fixed;z-index:3;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:2px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);display:none;pointer-events:none}
+#stick.run{border-color:rgba(255,255,255,.62)}#stick.run b{background:rgba(255,255,255,.6)}
 #stick b{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.35)}
 #fxBtn{position:absolute;left:12px;top:calc(var(--sat) + 48px);height:30px;padding:0 12px;border-radius:15px;background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:12px}
 #fxPanel{position:absolute;left:10px;right:10px;top:calc(var(--sat) + 86px);display:none;background:rgba(10,10,12,.82);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:10px 14px;z-index:20;color:#eee;font-size:12px;max-height:calc(60 * var(--vh));overflow-y:auto}
@@ -1536,6 +1537,29 @@ const DEV = /[#&?]dev/.test(location.href);
 const NEAR_K = Math.tan(62 * Math.PI / 360) / Math.tan(77.4 * Math.PI / 360);
 const CHK = /[#&?]chk/.test(location.href);   // 検証版（追跡の速さ・音・窓・糸を試すパネル）
 const TEST = /[?&#]test/.test(location.href);
+/* 2026-12-25 小走り（本人の指示）：移動の倒し具合で速さを変える。軽く＝ゆっくり、ふつう＝今までの速さ、奥まで＝小走り。PCは Shift を押している間。しゃがんでいる時・ダクトの中は走れない
+   ・怪異が追ってくる時の速さも同じ倍率（chase）で上げる。歩き回る速さ・近づいてくる速さは変えない
+   ・小走りの間は画面が揺れ、撮れ高は画面の真ん中寄りで、長めに映さないと入らない。足音が大きくなり、近くの怪異に気づかれやすい
+   ・試し版だけ：?runspd=数字（小走りの倍率）／?chasespd=数字（追ってくる速さの倍率。書かなければ runspd と同じ） */
+const RUNX = {
+  CFG: { k: 1.2, chase: 1.2, slow: 0.35, full: 0.6, in: 0.95, out: 0.88, ease: 0.18,   /* k 小走りの倍率／slow いちばん軽く倒した時の速さ／full ここから「ふつう」／in 小走りに入る倒し具合・out 戻る倒し具合／ease 切り替わる秒 */
+    hold: 0.5, margin: 0.7, step: 0.7, noiseR: 6, noise0: 1.0, noiseT: 3, hear: 5 },   /* hold 映した秒の数え方／margin 映ったとみなす画面の広さ／step 足音を何割大きくするか／noiseR 足音が届く距離（m）・走り出して noise0 秒、その後 noiseT 秒ごと／hear オフタリサマが向きに関係なく気づく距離 */
+  on: false, k: 0, shk: 0, nT: 0, sx: 0, sy: 0, sr: 0,
+  tilt(m) { const C = this.CFG; return m <= 0 ? 0 : m >= C.full ? 1 : m < 0.12 ? C.slow * m / 0.12 : lerp(C.slow, 1, (m - 0.12) / (C.full - 0.12)); },
+  spd() { return 1 + (this.CFG.k - 1) * this.k; },
+  chase() { return this.CFG.chase; },
+  loud() { return this.shk > 0.6; },
+  want(m, kb) { return kb ? KB.down('run') : m >= (this.on ? this.CFG.out : this.CFG.in); },
+  upd(dt, on) { if (on !== this.on) { this.on = on; stickEl.classList.toggle('run', on); } this.k = clamp(this.k + (on ? dt : -dt) / this.CFG.ease, 0, 1); },
+  after(dt) {   /* 動いたあと：揺れの強さと、足音で気づかれる分。壁に向かって走っているだけなら揺れない */
+    this.shk += (this.k * clamp(player.speed / (CONFIG.walkSpeed * 0.8), 0, 1) - this.shk) * Math.min(1, dt * 9); if (this.shk < 0.01) this.shk = 0;
+    const a = this.shk, b = player.bob, z = Math.sqrt(Math.max(1, zoom)); this.sx = a * (Math.sin(b) * 0.017 + Math.sin(b * 2.3 + 1) * 0.008 + (Math.random() - 0.5) * 0.006) / z; this.sy = a * (Math.sin(b * 0.5) * 0.015 + Math.sin(b * 1.7 + 2) * 0.007 + (Math.random() - 0.5) * 0.006) / z; this.sr = a * Math.sin(b * 0.5 + 0.6) * 0.014;
+    if (!this.loud()) { this.nT = 0; return; } const C = this.CFG; this.nT += dt; if (this.nT < C.noise0) return; this.nT -= C.noiseT;
+    if (!(world.t - NOISE.t < 1.2 && NOISE.r > C.noiseR)) NOISE.make(C.noiseR, null, null);   /* 鈴や笛の音が鳴っている間は、そちらを優先 */
+  },
+  reset() { this.k = this.shk = this.nT = this.sx = this.sy = this.sr = 0; if (this.on) { this.on = false; stickEl.classList.remove('run'); } },
+};
+if (TEST || BETA) { const q = n => +((location.search.match(new RegExp('[?&]' + n + '=([\\d.]+)')) || [])[1] || 0), a = q('runspd'), b = q('chasespd'); if (a >= 1 && a <= 2.5) RUNX.CFG.k = RUNX.CFG.chase = a; if (b >= 0.5 && b <= 2.5) RUNX.CFG.chase = b; }
 /* 2026-11-19 134番：画面のモザイク（粗さ）。ふだん 4.5 → 3.0（PIX_BASE・ここだけで決める）。紙を見る間は PIX_PAPER 倍まで弱める
    ・描画の大きさ（画質「標準」1.1・「軽い」0.72）に合わせて掛けるので、「軽い」でも画面の上のます目の大きさは「標準」と同じくらい
    ・試し版だけ ?pix=数字（1＝モザイクなし〜6）で強さを変えて試せる */
@@ -2532,6 +2556,7 @@ const EN = {
   // ゲーム中
   '残容量': 'Storage', '引き戸を開けて外へ出る': 'Slide the door open and leave', '帰還する': 'Return', 'タップでスキップ': 'Tap to skip', 'カメラ切替': 'Switch camera', '録画': 'Record', '正面': 'Center',
   '左1/3で移動／中央から右で視点操作': 'Left third: move / center and right: look',
+  '小走り（押している間）': 'Run (hold)', '画面の左1/3を押したまま、行きたい方へ指をずらすと歩けます。\n奥まで倒すと小走り。画面が揺れて、怪異に気づかれやすくなります。': 'Hold the left third of the screen and drag in the direction you want to walk.\nPush all the way to run. The picture shakes and monsters notice you more easily.',
   '画面の左1/3を押したまま、行きたい方へ指をずらすと歩けます。': 'Hold the left third of the screen and drag in the direction you want to walk.',
   '中央から右端まで（右2/3）をなぞると、視点が動きます。スマホを傾けても見回せます。': 'Swipe from the middle through the right edge (the right two-thirds) to look around. You can also tilt your phone.',
   'いま向いている方向を正面にしました': 'Set the current direction as forward',
@@ -7544,7 +7569,7 @@ function nameWord() { const sy = ['sa', 'ta', 'ka', 'na', 'mo', 'ri', 'ku', 'yo'
 function chanWord() { const nm = (world.channel || '心霊チャンネル'); const n = Math.min(8, Math.max(3, nm.length)); const out = []; const v = ['a', 'i', 'u', 'e', 'o']; for (let i = 0; i < n; i++) out.push([pick(['k', 't', 's', 'n', 'm', 'h']), .04], [pick(v), .12]); out.push(['_', .1], ['s', .09], ['a', .1], ['n', .14]); return out; }
 
 const SND = {
-  stepMine() { if (!A.ctx) return; if (stepMineSfx()) return; const t = A.ctx.currentTime; const r = rnd(0.9, 1.1); const tile = zoneOf(camera.position.x, camera.position.z) === 'T';
+  stepMine() { if (!A.ctx) return; if (stepMineSfx(1 + RUNX.CFG.step * RUNX.shk)) return; const t = A.ctx.currentTime; const r = rnd(0.9, 1.1); const tile = zoneOf(camera.position.x, camera.position.z) === 'T';
     nb(A.bus, { t, f: (tile ? 3300 : 2700) * r, q: 1.4, peak: 0.55, d: tile ? 0.035 : 0.045 }); nb(A.bus, { t, f: 900 * r, q: 2, peak: 0.25, d: 0.06 });
     tn(A.bus, { t, f0: 150 * r, f1: 70, dur: 0.05, peak: 0.35 }); },
   squeak(pos, vol = 1) { if (!A.ctx) return; const t = A.ctx.currentTime; const p = panAt(pos, 1.0, 1.1);
@@ -8517,10 +8542,10 @@ setInterval(() => { if (stickId !== null && performance.now() - stickEvT > 5000 
 const keys = {};
 /* 2026-11-13 PCのキー操作（設定で組み換えられる。この端末に保存） */
 const KB = {
-  DEF: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', lookL: 'ArrowLeft', lookR: 'ArrowRight', lookU: 'ArrowUp', lookD: 'ArrowDown', rec: 'KeyR', act: 'KeyE', selfie: 'KeyF', crouch: 'KeyC', tool: 'KeyG', inv: 'Tab', z1: 'Digit1', z2: 'Digit2', z3: 'Digit3' },
-  NAME: { crouch: 'しゃがむ・立つ', tool: '手に持った道具を使う', up: '前へ歩く', down: '後ろへ歩く', left: '左へ歩く', right: '右へ歩く', lookL: '左を向く', lookR: '右を向く', lookU: '上を向く', lookD: '下を向く', rec: '録画の開始・停止', act: '調べる・開ける', selfie: 'インカメラの切り替え', inv: '持ち物', z1: 'ズーム 1倍', z2: 'ズーム 2倍', z3: 'ズーム 3倍' },
+  DEF: { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD', lookL: 'ArrowLeft', lookR: 'ArrowRight', lookU: 'ArrowUp', lookD: 'ArrowDown', run: 'ShiftLeft', rec: 'KeyR', act: 'KeyE', selfie: 'KeyF', crouch: 'KeyC', tool: 'KeyG', inv: 'Tab', z1: 'Digit1', z2: 'Digit2', z3: 'Digit3' },
+  NAME: { crouch: 'しゃがむ・立つ', tool: '手に持った道具を使う', up: '前へ歩く', down: '後ろへ歩く', left: '左へ歩く', right: '右へ歩く', run: '小走り（押している間）', lookL: '左を向く', lookR: '右を向く', lookU: '上を向く', lookD: '下を向く', rec: '録画の開始・停止', act: '調べる・開ける', selfie: 'インカメラの切り替え', inv: '持ち物', z1: 'ズーム 1倍', z2: 'ズーム 2倍', z3: 'ズーム 3倍' },
   map: {},
-  load() { let s = {}; try { s = JSON.parse(localStorage.getItem('yt_keys') || '{}'); } catch (e) { } if (s.inv === 'KeyI' && !Object.keys(s).some(a => a !== 'inv' && s[a] === 'Tab')) { s.inv = 'Tab'; try { localStorage.setItem('yt_keys', JSON.stringify(s)); } catch (e) { } }   /* 2026-11-19 102番：持ち物のキーが I のまま保存されている時は Tab に置きかえる（ほかのキーと重なる時はそのまま） */ this.map = Object.assign({}, this.DEF, s); },
+  load() { let s = {}; try { s = JSON.parse(localStorage.getItem('yt_keys') || '{}'); } catch (e) { } if (s.inv === 'KeyI' && !Object.keys(s).some(a => a !== 'inv' && s[a] === 'Tab')) { s.inv = 'Tab'; try { localStorage.setItem('yt_keys', JSON.stringify(s)); } catch (e) { } }   /* 2026-11-19 102番：持ち物のキーが I のまま保存されている時は Tab に置きかえる（ほかのキーと重なる時はそのまま） */ this.map = Object.assign({}, this.DEF, s); if (!s.run && Object.keys(s).some(a => a !== 'run' && s[a] === this.DEF.run)) this.map.run = ['ShiftRight', 'KeyQ', 'KeyX'].find(c => !Object.keys(this.map).some(a => a !== 'run' && this.map[a] === c)) || ''; },   /* 2026-12-25 小走り：Shift をほかの操作に使っている人は、空いているキーにする */
   save() { try { localStorage.setItem('yt_keys', JSON.stringify(this.map)); } catch (e) { } },
   label(c) { if (!c) return '—'; const A = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Space', Enter: 'Enter', Tab: 'Tab', Backspace: 'BS', ShiftLeft: 'Shift', ShiftRight: '右Shift', ControlLeft: 'Ctrl', ControlRight: '右Ctrl', AltLeft: 'Alt', AltRight: '右Alt', CapsLock: 'Caps' }; return A[c] || c.replace(/^Key|^Digit|^Numpad/, (m) => m === 'Numpad' ? 'テンキー' : ''); },
   of(a) { return this.label(this.map[a]); },
@@ -8641,7 +8666,7 @@ NOZOOM.init();
    ・コントローラーを使っている間は、画面のキー表示と遊び方をボタン表示に切り替える（PSとXboxで表記を変える）
    ========================================================= */
 const PAD = {
-  using: false, idx: -1, brand: 'xb', id: '', prev: [], lx: 0, ly: 0, rx: 0, ry: 0, wait: null, beatT: 0, strongUntil: 0,
+  using: false, idx: -1, brand: 'xb', id: '', prev: [], lx: 0, ly: 0, lm: 0, rx: 0, ry: 0, wait: null, beatT: 0, strongUntil: 0,
   cfg: { sens: 1, inv: false, vib: true, map: null },
   ACTS: ['rec', 'act', 'tool', 'selfie', 'zoomDown', 'zoomUp', 'inv', 'crouch', 'menu', 'back'],
   NAME: { crouch: 'しゃがむ・立つ', tool: '手に持った道具を使う', rec: '録画の開始・停止', act: '調べる・開ける・隠れる', selfie: 'インカメラ切り替え', zoomDown: 'ズームを下げる', zoomUp: 'ズームを上げる', inv: '持ち物', menu: '設定（一時停止）', back: '閉じる・戻る' },
@@ -8672,7 +8697,7 @@ const PAD = {
   poll(dt) {
     const g = this.get(); if (!g) { this.lx = this.ly = this.rx = this.ry = 0; return; }
     const ax = g.axes, B = g.buttons.map(b => b && (b.pressed || b.value > 0.5));
-    this.lx = this.dz(ax[0] || 0); this.ly = this.dz(ax[1] || 0); this.rx = this.dz(ax[2] || 0, 0.14); this.ry = this.dz(ax[3] || 0, 0.14);
+    this.lx = this.dz(ax[0] || 0); this.ly = this.dz(ax[1] || 0); this.lm = clamp((Math.hypot(ax[0] || 0, ax[1] || 0) - 0.16) / 0.76, 0, 1);   /* 倒し具合（斜めでも同じ） */ this.rx = this.dz(ax[2] || 0, 0.14); this.ry = this.dz(ax[3] || 0, 0.14);
     const moved = this.lx || this.ly || this.rx || this.ry, any = B.some(Boolean);
     if (moved || any) this.setUsing(true);
     if (this.wait) { const i = B.findIndex((b, k) => b && !this.prev[k]); if (i >= 0 && i < 16) this.bind(this.wait, i); this.prev = B; return; }
@@ -9147,7 +9172,7 @@ function awardCont(key, label, pps, dt, cap = 200) { if (awDel(key)) return;
   if (add > 0) closeAdd(add);
 }
 function award(key, label, pts) { if (awarded.has(key)) return; if (awDel(key)) return; { const F = typeof AWFIX !== 'undefined' && AWFIX[awBase(key)]; if (F && F.name) label = F.name; }   /* 2026-11-20 名前を変えた撮れ高 */  if (typeof KEHAI !== 'undefined') KEHAI.onAward(awBase(key)); if (typeof TIPS !== 'undefined') try { TIPS.onAward(awBase(key)); } catch (e) { } { const a = AW_TABLE[awBase(key)]; if (a) pts = a[1]; } try { pts = AWPTS.adj(awBase(key), pts); } catch (e) { } awarded.set(key, true); const ev = { t: rec.time, label, pts, key }; if (seenVia === 'fix' && world.t - FIXCAM.hitT < 0.2) ev.cam = 'fix'; else if (seenVia === 'wipe') ev.cam = 'wipe';   /* 2026-11-14 どのカメラで撮れたか */ evidence.push(ev); try { if (['S', 'SS', 'PH'].includes(rankOf(ev))) { /* 平成末期ミッション：Sランク以上の撮れ高 */ (()=>{try{const c=JSON.parse(localStorage.getItem('heisei_clear')||'{}');if(!c['yutuber']){c['yutuber']=Date.now();localStorage.setItem('heisei_clear',JSON.stringify(c))}}catch(e){}})(); } } catch (e) { } try { BOTH.onAward(ev); } catch (e) { } CHATLOG.add('aw', { key, label, pts }); if (rec.active) CHATLOG.bhAward(key); likePop(ev); closeAdd(pts); if (TEST || DEV) console.log('EVIDENCE', key, rec.time.toFixed(2)); }
-function accum(key, cond, dt, need) { if (!cond) return false; evAcc[key] = (evAcc[key] || 0) + dt; return evAcc[key] >= need; }
+function accum(key, cond, dt, need) { if (!cond) return false; evAcc[key] = (evAcc[key] || 0) + (RUNX.loud() && seenVia !== 'fix' ? dt * RUNX.CFG.hold : dt); return evAcc[key] >= need; }
 const _v = V(), _dir = V(), ray = new THREE.Raycaster();
 function onScreen(pos, margin = 1) { _v.copy(pos).project(camera); return _v.z < 1 && _v.z > -1 && Math.abs(_v.x) <= margin && Math.abs(_v.y) <= margin; }
 function ndc(pos) { return _v.copy(pos).project(camera).clone(); }
@@ -9185,6 +9210,7 @@ const BOTH = { W: 3, R: 1.5, fixH: [], phH: [], pend: [],
   dbl(ev) { if (ev.both || !evidence.includes(ev)) return; ev.both = true; const add = ev.pts; ev.pts *= 2; if (TEST || DEV) console.log('BOTH x2', ev.key, ev.pts); try { likePop(Object.assign({}, ev, { pts: add, label: (LANG === 'en' ? 'Phone + fixed cam ×2' : 'スマホ＋定点 ×2') })); } catch (e) { } },
 };
 function seenMain(pos, margin, light, maxD, ignore) {
+  if (RUNX.loud()) margin *= RUNX.CFG.margin;   /* 2026-12-25 小走りで揺れている間は、画面の端のほうに映っても数えない */
   const C = viewCam();
   if (C.position.distanceTo(pos) > maxD) return false;
   _v.copy(pos).project(C); if (!(_v.z < 1 && _v.z > -1 && Math.abs(_v.x) <= margin && Math.abs(_v.y) <= margin)) return false;
@@ -9207,7 +9233,7 @@ const SHOT = {
   /* その瞬間に映っているか。o: { margin, maxD, n（壁に付いた物の表の向き）, ignore, light } */
   now(pos, o = {}) {
     if (!rec.active || rec.ghost || world.state !== 'play') return false; const C = SHOT_CFG, cam = viewCam(), cp = cam.position;
-    const maxD = o.maxD ?? C.maxD, mg = o.margin ?? C.margin; if (cp.distanceTo(pos) > maxD) return false;
+    const maxD = o.maxD ?? C.maxD, mg = (o.margin ?? C.margin) * (RUNX.loud() ? RUNX.CFG.margin : 1); if (cp.distanceTo(pos) > maxD) return false;
     _v.copy(pos).project(cam); if (!(_v.z < 1 && _v.z > -1 && Math.abs(_v.x) <= mg && Math.abs(_v.y) <= mg)) return false;
     if (world.selfie && pos.distanceTo(camera.position) < 0.35) return false;
     if (LUM.dark(pos)) return false; if (o.light && !world.selfie && !inFlash(pos)) return false;
@@ -9217,7 +9243,7 @@ const SHOT = {
   /* 映し続けた秒数で判定（毎フレーム呼ぶ）。key ごとに数える */
   hold(key, pos, dt, o = {}) {
     if (this.run !== world.runId) { this.run = world.runId; this.t = {}; }
-    const ok = this.now(pos, o); this.t[key] = ok ? (this.t[key] || 0) + dt : Math.max(0, (this.t[key] || 0) - dt * 3);
+    const ok = this.now(pos, o); this.t[key] = ok ? (this.t[key] || 0) + (RUNX.loud() ? dt * RUNX.CFG.hold : dt) : Math.max(0, (this.t[key] || 0) - dt * 3);
     return this.t[key] >= (o.hold ?? SHOT_CFG.hold);
   },
   /* 出来事のあと win 秒のうちに、ちゃんと映ったらコメント（間に合わなければ出さない） */
@@ -9677,7 +9703,7 @@ const CH = {
     let speed;
     if (base) { this.speedMul = Math.min(base.maxSpeed, (this.speedMul || base.startSpeed) + base.accel * dt); speed = this.speedMul; }
     else { this.speedMul = Math.min(1, this.speedMul + dt * 0.3); const k = rampK(WD.showUsed); speed = CONFIG.walkSpeed * lerp(CONFIG.womanChaseMul, CONFIG.womanChaseMax, k) * this.speedMul; }
-    if (PHAN.on) speed = CONFIG.walkSpeed * 1.2;   // 2026-11-15 合体した化け物：最初の歩く速さの1.2倍   // 2026-11-13 0.9 → 1.0
+    if (PHAN.on) speed = CONFIG.walkSpeed * 1.2; speed *= RUNX.chase();   /* 2026-12-25 小走りと同じ倍率 */   // 2026-11-15 合体した化け物：最初の歩く速さの1.2倍   // 2026-11-13 0.9 → 1.0
     const target = this.state === 'hunt' ? V(player.x, player.y, player.z) : this.lastSeen;
     const dP = distTo(WD.pos.x, WD.pos.z) + (Math.abs(WD.pos.y - player.y) > 1.0 ? 30 : 0);   /* 別の階なら届かない */
     if (this.state !== 'hunt' && distTo(WD.pos.x, WD.pos.z) > CONFIG.loseDist && Math.abs(WD.pos.y - player.y) < 1.0) { this.stop(); return; }
@@ -11146,7 +11172,7 @@ const SELF = {
     selfCam.position.copy(face).addScaledVector(f, d); selfCam.position.y += K.h * d / K.d;
     const tilt = clamp(Math.tan(K.up) - player.pitch * 0.4, -1.2, 0.17);   /* 下を向いた時も、顔が画面から出ないように */
     const tgt = selfCam.position.clone().addScaledVector(f, -3); tgt.y += 3 * tilt;
-    selfCam.up.set(0, 1, 0); selfCam.lookAt(tgt); selfCam.rotation.z += camera.rotation.z;
+    selfCam.up.set(0, 1, 0); selfCam.lookAt(tgt); selfCam.rotation.z += camera.rotation.z; if (RUNX.shk) { selfCam.rotation.x += RUNX.sx; selfCam.rotation.y += RUNX.sy; }
     selfCam.near = 0.05; selfCam.far = camera.far; selfCam.fov = K.fov * (stick ? 1.1 : 1); selfCam.aspect = camera.aspect; selfCam.updateProjectionMatrix(); selfCam.updateMatrixWorld();
     selfLight.position.copy(selfCam.position).add(V(0, 0.12, 0));
     return { f, r };
@@ -14117,7 +14143,7 @@ SP.updChase = function (dt, fp) {
   this.yaw += clamp(dh, -4.5 * dt, 4.5 * dt);
   const turnSlow = Math.abs(dh) > 0.9 ? 0.4 : Math.abs(dh) > 0.45 ? 0.75 : 1;   // 曲がる時は大きく減速
   const mul = inv ? 0.9 * lerp(CONFIG.spiderChaseMul, CONFIG.spiderChaseMax, rampK(this.appearUsed)) : ret ? 0.6 : lerp(CONFIG.spiderChaseMul, CONFIG.spiderChaseMax, rampK(this.appearUsed));
-  const sp = CONFIG.walkSpeed * mul * turnSlow * (inStair ? 0.85 : 1) * (typeof SALTK === 'function' ? SALTK(this.pos) : 1);
+  const sp = CONFIG.walkSpeed * mul * (ret ? 1 : RUNX.chase()) * turnSlow * (inStair ? 0.85 : 1) * (typeof SALTK === 'function' ? SALTK(this.pos) : 1);
   const stepLen = Math.min(dist, sp * dt);
   const nx = dist > 1e-3 ? this.pos.x + ddx / dist * stepLen : this.pos.x, nz = dist > 1e-3 ? this.pos.z + ddz / dist * stepLen : this.pos.z;
   const toStair = !!stairZone(nx, nz);
@@ -16970,7 +16996,7 @@ const MANN = {
         break;
       }
       case 'dash': {   // 一直線に突進。少しだけ追尾
-        this.t += dt; this.speed = Math.min(7.8, this.speed + dt * 12);
+        this.t += dt; { const rk = RUNX.chase(); this.speed = Math.min(7.8 * rk, this.speed + dt * 12 * rk); }
         if (!player.hidden && !this.lockAim && this.t < 0.6) this.face(this.toPlayer(), dt, this.nearBar ? 0.12 : 0.45);   /* 2026-11-15 追うのは走り出して少しの間だけ。あとは一直線 */   /* 2026-11-15 バリケードの近くでは曲がらず一直線 */
         const fx = Math.sin(this.heading), fz = Math.cos(this.heading), mv = this.speed * dt;
         // 2026-11-14 壁にぶつかるのは1回まで。2回目からは、止まれる距離に壁が来たら「キュッ」と急停止して、回り込んで追う
@@ -17009,7 +17035,7 @@ const MANN = {
           this.face(Math.atan2(nx.x - this.pos.x, nx.z - this.pos.z), dt, 8); this.apply(); this.stance(Math.min(1, this.hT / 0.3) * 0.5, 0, -1);
           if (this.hT >= MD.ready) { this.hph = 'run'; this.hT = 0; this.jumpY = 0; this.restPose(); this.play('Run', 1.9); this.step(0.8); }
         } else if (this.hph === 'run') {
-          let move = MD.speed * Math.min(1, 0.4 + this.hT * 2) * dt;
+          let move = MD.speed * RUNX.chase() * Math.min(1, 0.4 + this.hT * 2) * dt;
           if (!this.path.length && !player.hidden && Math.abs(player.y - this.pos.y) < 1.7) { const z = stairZone(player.x, player.z); if (z && z === stairZone(this.pos.x, this.pos.z)) this.path.push(V(player.x, player.y, player.z)); }   /* 2026-12-24 階段の途中にいる主人公へも、最後まで近づく（前は踊り場で止まったままだった） */
           while (move > 0 && this.path.length) {
             const t = this.path[0], dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
@@ -19146,14 +19172,16 @@ function tick(now) {
   KOK.look(dt);   // 2026-11-15 こっくりさん：座って紙を見下ろす（±15度）
   // 移動
   let mx = input.sx, my = input.sy;
-  if (PAD.lx || PAD.ly) { mx = PAD.lx; my = PAD.ly; }   // 2026-11-14 コントローラーの左スティック
+  const padMv = !!(PAD.lx || PAD.ly), kbMv = KB.down('up') || KB.down('down') || KB.down('left') || KB.down('right');
+  if (padMv) { mx = PAD.lx; my = PAD.ly; }   // 2026-11-14 コントローラーの左スティック
   if (KB.down('up')) my = -1; if (KB.down('down')) my = 1; if (KB.down('left')) mx = -1; if (KB.down('right')) mx = 1;
   if (CINE.on) mx = my = 0;   /* 210番：ムービーの間は動けない */
   if (world.outro > 0 || world.capture || player.hidden || REVIVE.on || KOK.k > 0 || SCIRM.scope || world.jyK > 0 || world.ptK > 0) { mx = 0; my = 0; }   /* 2026-11-18 じゆうちょうをのぞいている間も歩けない */
   const fx = -Math.sin(player.yaw), fz = -Math.cos(player.yaw), rx = Math.cos(player.yaw), rz = -Math.sin(player.yaw);
-  const wsp = CONFIG.walkSpeed * PERM.speedMul() * CROUCH.spd() * (typeof CHBLOOD !== 'undefined' ? CHBLOOD.slow() * NWX.stag() : 1) * (typeof REDHAND !== 'undefined' ? REDHAND.slow() : 1) * (typeof DRINK !== 'undefined' ? DRINK.k() : 1) * (world.elixir ? 1.2 : 1);   /* 2026-11-20 163番：古の秘薬（その周の間ずっと1.2倍） */   /* 2026-11-15 赤い手に触れると一瞬遅くなる */   // シュン足：1.08倍。しゃがむと半分
   /* 2026-11-15 斜めでも前より速くならない（入力の大きさは1まで）。後ろへ歩く時は CONFIG.backMul 倍（前・横は1。間はなめらかに） */
-  { const m = Math.hypot(mx, my); if (m > 1) { mx /= m; my /= m; } }
+  { const h = Math.hypot(mx, my), m = h < 1e-3 ? 0 : kbMv ? 1 : padMv ? PAD.lm : Math.min(1, h), v = RUNX.tilt(m); if (h > 1e-3) { mx *= v / h; my *= v / h; }   /* 2026-12-25 倒し具合 → 速さ（RUNX） */
+    RUNX.upd(dt, m > 0 && RUNX.want(m, kbMv) && !CROUCH.on && !world.inDuct); }
+  const wsp = CONFIG.walkSpeed * PERM.speedMul() * CROUCH.spd() * (typeof CHBLOOD !== 'undefined' ? CHBLOOD.slow() * NWX.stag() : 1) * (typeof REDHAND !== 'undefined' ? REDHAND.slow() : 1) * (typeof DRINK !== 'undefined' ? DRINK.k() : 1) * (world.elixir ? 1.2 : 1) * RUNX.spd();   /* 2026-11-20 163番：古の秘薬（その周の間ずっと1.2倍） */   /* 2026-11-15 赤い手に触れると一瞬遅くなる */   // シュン足：1.08倍。しゃがむと半分
   const dirMul = 1 - (1 - CONFIG.backMul) * Math.max(0, my) / Math.max(1e-6, Math.hypot(mx, my));
   const vx = (fx * -my + rx * mx) * wsp * dirMul, vz = (fz * -my + rz * mx) * wsp * dirMul;
   const ox = player.x, oz = player.z;
@@ -19176,9 +19204,10 @@ function tick(now) {
       }
     } else {
     const tryMove = (nx, nz) => { const [cx, cz] = collide(nx, nz); if (gapAt(cx, cz)) return [cx, cz, player.y, 1]; const g = groundAt(cx, cz, player.y); if (Math.abs(g - player.y) > 0.42) return null; return [cx, cz, g]; };
-    let m = tryMove(player.x + vx * dt, player.z + vz * dt) || tryMove(player.x + vx * dt, player.z) || tryMove(player.x, player.z + vz * dt);
+    /* 2026-12-25 速い時は1コマを分けて進む（1回に0.1mまで。壁の抜け・段差の飛びを防ぐ） */ const nSt = clamp(Math.ceil(Math.hypot(vx, vz) * dt / 0.1), 1, 6), sdt = dt / nSt;
+    for (let q = 0; q < nSt && player.airV === undefined; q++) { let m = tryMove(player.x + vx * sdt, player.z + vz * sdt) || tryMove(player.x + vx * sdt, player.z) || tryMove(player.x, player.z + vz * sdt);
     if (m) { player.x = m[0]; player.z = m[1]; player.y = m[2]; if (m[3]) { player.airV = 0; player.airX = vx * 0.6; player.airZ = vz * 0.6; } }
-    else { const g = groundAt(player.x, player.z, player.y); if (Math.abs(g - player.y) <= 0.42) player.y = g; }
+    else { const g = groundAt(player.x, player.z, player.y); if (Math.abs(g - player.y) <= 0.42) player.y = g; } }
     MANNPASS.step(dt);
     /* 2026-11-20 147番：オフタリサマの体をすり抜けないように、プレイヤーだけをやわらかく押し返す（半径0.55m・同じ階・隠れていない時）。1秒以上ほとんど動けない時は、1.5秒だけすり抜けを許す */
     try { const U = URAH, on = U.on && U.root.visible && U.pos && !player.hidden && !HIDE.lk && !(typeof UNDER !== 'undefined' && UNDER.on) && Math.abs(U.pos.y - player.y) < 1.2 && !stairZone(player.x, player.z) && world.t > (world.urPassUntil || 0);
@@ -19198,8 +19227,8 @@ function tick(now) {
   player.speed = moved / Math.max(dt, 1e-4);
   player.stillT = player.speed < 0.15 ? player.stillT + dt : 0;
   player.walked += moved; world.distSinceBig += moved;
-  player.stepAcc += moved; player.bob += moved * 9.5;
-  if (player.stepAcc > CONFIG.stepLen * (CROUCH.on ? 0.7 : 1)) { player.stepAcc = 0; if (CROUCH.on) { if (!stepMineSfx(0.35)) SND.stepMine(); } else SND.stepMine(); for (const f of stepListeners) f(); }   // しゃがむと足音を小さく
+  player.stepAcc += moved; player.bob += moved * 9.5; RUNX.after(dt);
+  if (player.stepAcc > CONFIG.stepLen * (CROUCH.on ? 0.7 : 1 + 0.12 * RUNX.k)) { player.stepAcc = 0; if (CROUCH.on) { if (!stepMineSfx(0.35)) SND.stepMine(); } else SND.stepMine(); for (const f of stepListeners) f(); }   // しゃがむと足音を小さく
   if (player.z < -15 || player.x > 10 || player.lv === 1) world.visitedDeep = true;
   if (!world.leftDoor && Math.hypot(player.x - (world.startX ?? 0), player.z - (world.startZ ?? 3.4)) > 3) world.leftDoor = true;   // 玄関から3m以上歩いた
   // 手持ちの揺れ
@@ -19209,7 +19238,7 @@ function tick(now) {
   const shX = (Math.sin(shakeT * 1.1 + 1) * 0.004 + Math.sin(shakeT * 3.7) * 0.0015) / zoom + (world.camShake ? (Math.random() - 0.5) * 0.012 * world.camShake : 0);
   let outroP = 0; if (world.outro > 0) { world.outro += dt; outroP = smooth(0, 0.9, world.outro - 1); }
   /* 2026-11-20 151番：オフタリサマの足音のたびに、下へ少し沈んで戻る（上下だけ） */ if (world.stepDip) { world.stepDipT = (world.stepDipT || 0) + dt; } const dipK = world.stepDip ? Math.sin(Math.PI * clamp((world.stepDipT || 0) / 0.22, 0, 1)) * world.stepDip : 0; if ((world.stepDipT || 0) > 0.22) world.stepDip = 0;
-  camera.position.set(player.x, player.camY + (world.inDuct ? DUCT.eye() : CROUCH.eye()) + Math.abs(Math.sin(player.bob * 0.5)) * 0.03 * walkAmt - outroP * 0.45 - dipK, player.z);
+  camera.position.set(player.x, player.camY + (world.inDuct ? DUCT.eye() : CROUCH.eye()) + Math.abs(Math.sin(player.bob * 0.5)) * (0.03 * walkAmt + 0.025 * RUNX.shk) - outroP * 0.45 - dipK, player.z);
   if (UNDER.on) camera.position.copy(UNDER.cam);
   KOK.cam(camera.position);   // 2026-11-15 こっくりさん：机の前に座った目の高さへ   // 2026-11-15 ベッド・ピアノの下
   if (player.hidden && HIDE.lk) {   // ロッカーの扉の内側、スリットの高さ
@@ -19217,7 +19246,7 @@ function tick(now) {
     if (HIDE.ph === 'peekOpen') { const k = smooth(0, 0.35, HIDE.t); camera.position.copy(lkP(HIDE.lk, 0.08 * k, 1.505, -0.13)); player.yaw = lerp(player.yaw, HIDE.lk.yaw - 0.42, k); camera.rotation.set(player.pitch * (1 - k), player.yaw, 0); }   // 扉を押して隙間をのぞく
   }
   { const want = gyro.on && gyro.got && opt.tilt && world.state === 'play' && Math.abs(gyro.pitch || 0) < 1.3 ? clamp(gyro.roll || 0, -0.6, 0.6) : 0; gyro.rollS = (gyro.rollS || 0) + (want - (gyro.rollS || 0)) * Math.min(1, dt * 14); }   /* 2026-11-18 スマホの傾きを画面に（左右35度まで・少しなめらかに）。真上・真下を向いた時は使わない */
-  camera.rotation.set(lerp(player.pitch + shY, -1.2, outroP), player.yaw + shX + F2.yawOff, Math.sin(player.bob * 0.5) * 0.006 * walkAmt + outroP * 0.2 + gyro.rollS);
+  camera.rotation.set(lerp(player.pitch + shY + RUNX.sx, -1.2, outroP), player.yaw + shX + RUNX.sy + F2.yawOff, Math.sin(player.bob * 0.5) * 0.006 * walkAmt + RUNX.sr + outroP * 0.2 + gyro.rollS);
   if (world.jyK > 0) JIYU.camRot(); if (world.ptK > 0) PAINT.camRot();
   if (CINE.on) CINE.cam(dt);   /* 210番：ムービーの間はカメラを上書き */   /* 2026-11-18 美術室のキャンバスも */   /* 2026-11-18 じゆうちょう：ページの真上から見下ろす向き */
   camera.updateMatrixWorld();
@@ -20881,8 +20910,8 @@ const TUT = {
     const K = a => `${KB.of(a)} キー`;   // 2026-11-14 PCは説明ごとに「〇キーでもできます」を1行添える（改行の後）
     return [
       [null, '', 'ようこそ、幽tuberへ', '夜の旧校舎で心霊現象を撮影して、無事に帰ってくるゲームです。画面の見方を説明します。'],
-      pc ? [null, '', '歩く', `${KB.of('up')}${KB.of('left')}${KB.of('down')}${KB.of('right')} キーで前後左右に歩きます。`, k('up') + '<br>' + k('left', 'down', 'right')]
-         : [{ x: 0, y: guideY, w: split, h: guideH }, '移動スティック', '歩く', '画面の左1/3を押したまま、行きたい方へ指をずらすと歩けます。'],
+      pc ? [null, '', '歩く', `${KB.of('up')}${KB.of('left')}${KB.of('down')}${KB.of('right')} キーで前後左右に歩きます。${KB.of('run')} を押しながらだと小走り。画面が揺れて、怪異に気づかれやすくなります。`, k('up') + '<br>' + k('left', 'down', 'right')]
+         : [{ x: 0, y: guideY, w: split, h: guideH }, '移動スティック', '歩く', '画面の左1/3を押したまま、行きたい方へ指をずらすと歩けます。\n奥まで倒すと小走り。画面が揺れて、怪異に気づかれやすくなります。'],
       pc ? [{ x: 8, y: 90, w: W - 16, h: H * 0.56 - 90, full: 1 }, 'マウスで見回す', '見回す', '画面をクリックするとカーソルが消えて、マウスを動かした向きを見回せます。カーソルを出したい時はEscキー。\n矢印キーでも見回せます。']
          : [{ x: split, y: guideY, w: W - split, h: guideH }, '視点の操作', '見回す', '中央から右端まで（右2/3）をなぞると、視点が動きます。スマホを傾けても見回せます。'],
       ['actBtn', '', '開ける・調べる', pc ? `扉や引き戸、ロッカーなどに近づくと、右に丸いボタンが出ます。クリックすると、開けたり調べたりできます。\n${K('act')}でもできます。ロッカーの前で ${K('act')}を押すと隠れられます。` : '扉や引き戸、ロッカーなどに近づくと、右に丸いボタンが出ます。押すと開けたり調べたりできます。', '', 'act'],
@@ -20954,7 +20983,7 @@ const TUT = {
   padSteps(W, H, P) {   // 2026-11-14 コントローラー用の説明（ボタンの表記はつないだ機種に合わせる）
     return [
       [null, '', 'ようこそ、幽tuberへ', '夜の旧校舎で心霊現象を撮影して、無事に帰ってくるゲームです。画面の見方を説明します。'],
-      [null, '', '歩く', '左スティックで前後左右に歩きます。'],
+      [null, '', '歩く', '左スティックで前後左右に歩きます。奥まで倒すと小走り。画面が揺れて、怪異に気づかれやすくなります。'],
       [{ x: 8, y: 90, w: W - 16, h: H * 0.56 - 90, full: 1 }, '右スティックで見回す', '見回す', '右スティックで向きが変わります。速さと上下反転は設定で変えられます。'],
       ['actBtn', '', '開ける・調べる', `扉や引き戸、ロッカーなどに近づくと、右に丸いボタンが出ます。${P('act')} ボタンで、開けたり調べたり、隠れたりできます。`, '', 'act'],
       ['recBtn', '', '録画はここ！', `${P('rec')} で録画が始まり、もう一度押すと止まります。撮れ高は録画中にしか入りません。`],
@@ -21453,7 +21482,7 @@ $('#goBtn').addEventListener('click', async () => {
   world.chRaw = ($('#chName').value || '').trim(); world.yomi = LANG === 'en' ? 'ゆうこ' : world.chRaw ? ($('#chYomi').value || '').trim() : '';   /* 2026-11-19 英語版：よみがなの欄はなし。名前を呼ぶ声は共通で「ユウコ」 */
   CHATLOG.reset(); world.chatRk = yrankIdx(ACH.load().total); world.chatM = YRANK[world.chatRk][3]; world.chatName = chatCallName(); world.chatNick = NICK.of(world.chRaw, world.yomi); try { world.chatNick3 = ENDCM.nick3(world.chRaw, world.yomi, world.chatNick); } catch (e) { world.chatNick3 = null; } world.chatLang = LANG;   // 2026-11-14 チャット：撮影開始時のランク倍率と呼び名をこの動画に固定
   await LOADFLOW.step(transfer,46,'校舎の状態を整えています','Setting up the school');
-  NEWEV.decide(); TDOOR.reset(); PUDX.reset(); try { if (EV.puddle) EV.puddle.began = false; } catch (e) { } PHAN.begin(); ENEMY.decide(); OUMA.decide(); MANN.reset(); WD.init(); WARP.reset(); VO.stopAll(); FIXCAM.reset(); CROUCH.reset(); UNDER.reset(); CALL.reset(); FDET.reset(); if (LID.list.length) LID.reset(); DIR.planRun(); OUMA.plan(); MINOR.reset(); SELF.reset(); MD.reset(); DOORS2.reset(); TAP.reset(); F2.reset(); SP.reset(); NEKO.reset(); OFUDA.reset();
+  NEWEV.decide(); TDOOR.reset(); PUDX.reset(); try { if (EV.puddle) EV.puddle.began = false; } catch (e) { } PHAN.begin(); ENEMY.decide(); OUMA.decide(); MANN.reset(); WD.init(); WARP.reset(); VO.stopAll(); FIXCAM.reset(); CROUCH.reset(); RUNX.reset(); UNDER.reset(); CALL.reset(); FDET.reset(); if (LID.list.length) LID.reset(); DIR.planRun(); OUMA.plan(); MINOR.reset(); SELF.reset(); MD.reset(); DOORS2.reset(); TAP.reset(); F2.reset(); SP.reset(); NEKO.reset(); OFUDA.reset();
   await LOADFLOW.step(transfer,62,'持ち物と仕掛けを準備中','Preparing items and events');
   ITEM.reset(); MAZE.after(); SNAKE.reset(); UWA.reset(); TEN.reset(); SHOP.beginRun(); GG.reset(); POLT.reset(); MF.reset(); STREETFIG.reset(); try { KAGE.reset(); } catch (e) { } EXITF.reset(); STAY.reset(); RED.reset(); MG.reset();
   if (MIC30) CONFIG.recMaxSec = 30;   // 2026-11-14 開発用の30秒テスト（本番の120秒は変えない）
@@ -22080,7 +22109,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.157';
+const VERSION = '1.0.158';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -27188,7 +27217,7 @@ const URAH = {
   ready: false, on: false, root: new THREE.Group(), mixer: null, act: {}, bones: {}, rest: {}, rp: {}, glow: { noh: [], hannya: [] }, fly: [], broken: [],
   TIGHT: { T: 1, S1: 1, S2: 1, LIB: 1, MUS: 1, '2A': 1, '2B': 1 },   /* 入口が狭い：般若はつっかえてからねじ込む、能面はいきなりねじ込む */
   EXTRA: { ue0: [24.2, -30.6, 'B', 0], ue1: [23.1, -28.7, 'ES', 0], ue2: [23.1, -28.7, 'EU', LH], ue3: [23.1, -30.9, '2D', LH] },
-  sp(kind) { const C = URAH_CFG, W = CONFIG.walkSpeed, k = clamp((world.t - (this.chaseAt ?? world.t)) / C.rampT, 0, 1), r = C[kind + 'K']; return W * (kind === 'walk' ? (this.wk ?? r[0]) : lerp(r[0], r[1], k)) * (this.eatMul || 1); },   /* 2026-11-16 ほかの怪異を食べるたびに1.08倍 */
+  sp(kind) { const C = URAH_CFG, W = CONFIG.walkSpeed, k = clamp((world.t - (this.chaseAt ?? world.t)) / C.rampT, 0, 1), r = C[kind + 'K']; return W * (kind === 'walk' ? (this.wk ?? r[0]) : lerp(r[0], r[1], k) * (this.st === 'alert' ? 1 : RUNX.chase())) * (this.eatMul || 1); },   /* 2026-11-16 ほかの怪異を食べるたびに1.08倍 */
   sc() { const q = (TEST || BETA || DEV) ? +new URLSearchParams(location.search).get('urahscale') : 0; return q > 0.5 && q < 2 ? q : URAH_CFG.scale; },
   async load() {
     try {
@@ -27299,7 +27328,7 @@ const URAH = {
     const d = Math.hypot(player.x - this.pos.x, player.z - this.pos.z); if (d > (world.dark ? 20 : 15) * (world.bneko ? 1.25 : 1) * (world.t < (world.herbUntil || 0) ? 0.85 : 1)) return false;   /* 2026-11-20 160番：黒い招き猫 */
     const e = from || this.head(), cp = camera.position.clone();
     /* 2026-12-25 本人の指示：追い始めるまでは、能面と般若それぞれの正面から左右50度だけ見える（真横は見えない）。2m以内は横でも気づく。頭だけが壁の向こうへ出た時は見えない（体からも見通せること） */
-    const free = !['walk', 'alert'].includes(this.st); if (!free) { if (d > 2) { const a = Math.atan2(player.x - this.pos.x, player.z - this.pos.z), f = this.by + (this.headA || 0) + (this.trkY || 0), q = Math.abs(uAng(a, f)); if (Math.min(q, Math.PI - q) > URAH_CFG.fov) return false; } }
+    const free = !['walk', 'alert'].includes(this.st); if (!free) { if (d > (RUNX.loud() ? RUNX.CFG.hear : 2)) { const a = Math.atan2(player.x - this.pos.x, player.z - this.pos.z), f = this.by + (this.headA || 0) + (this.trkY || 0), q = Math.abs(uAng(a, f)); if (Math.min(q, Math.PI - q) > URAH_CFG.fov) return false; } }
     OCCE.on = true; try { return clearLine(cp, [], e) && (free || clearLine(cp, [], V(this.pos.x, this.pos.y + 1.45 * this.root.scale.x * 0.8, this.pos.z))); } finally { OCCE.on = false; }
   },
   /* 主人公が能面を見ているか（能面の顔が画面に入り、さえぎる物がない） */
