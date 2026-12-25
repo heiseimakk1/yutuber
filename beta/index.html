@@ -22637,7 +22637,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.181';
+const VERSION = '1.0.182';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -31321,14 +31321,14 @@ const SALT2 = {
     const c = this.cool; if (world.t < (c[kind] || 0)) return; c[kind] = world.t + 6; this.n++;
     const k = Math.min(1, this.n / this.MAX); this.mat.color.setHex(0xe9e6de).lerp(new THREE.Color(0x2a2622), k); this.mat.emissive.setHex(0x2a2926).multiplyScalar(1 - k); this.plate.color.setHex(0xbfbab0).lerp(new THREE.Color(0x25221f), k);
     try { playSfx('kehai_whoosh', { pos: p, ref: 1, gain: 0.45, rate: 0.7 }); SND.creak && SND.creak(p, 0.5, 0.6); } catch (e) { }
-    try { if (SHOT.now(V(p.x, (p.y || this.y) + 0.3, p.z), { maxD: 12, margin: 0.85 })) XCHAT.log(this.n >= this.MAX ? 'salt_dead' : 'salt_rep'); } catch (e) { }   /* 2026-11-17 追い返した入口が映っている時だけ */
+    try { if (SHOT.now(V(p.x, this.y + 0.3, p.z), { maxD: 12, margin: 0.85 })) XCHAT.log(this.n >= this.MAX ? 'salt_dead' : 'salt_rep'); } catch (e) { }   /* 2026-11-17 追い返した入口が映っている時だけ */
     if (this.n >= this.MAX) { this.dead = true; toast(LANG === 'en' ? 'The salt turned black…' : '盛り塩が、黒く変色した…', 2200); try { if (URAH.N) URAH.graph(); } catch (e) { } }
     if (TEST || DEV) console.log('SALT repel', kind, this.n); },
   update(dt) {
     if (!this.on() || world.state !== 'play') return; const L = this.last;
     const chk = (key, pos, y, chasing, back) => { if (!pos) return; if (!this.inRoom(pos, y)) { (L[key] || (L[key] = V())).copy(pos); return; } if (L[key]) pos.x = L[key].x, pos.z = L[key].z; if (chasing) this.repel(key, pos.clone()); try { back(chasing); } catch (e) { } };
     if (typeof WD !== 'undefined' && WD.pos && !WD.scripted && !WD.borrowed && !(typeof OFUDA !== 'undefined' && OFUDA.on)) chk('woman', WD.pos, WD.pos.y || 0, CH.state !== 'off', ch => { if (ch) ITEM.banishWoman(); else WD.pickDest(); });
-    if (typeof MANN !== 'undefined' && MANN.pos && MANN.root && MANN.root.visible && MANN.st !== 'absent' && !MANN.cap && !MANN.hideEv()) chk('mann', MANN.pos, MANN.lv() ? LH : 0, !['walk', 'absent'].includes(MANN.st), () => { MANN.creepOff && MANN.creepOff(); MANN.st = 'walk'; MANN.bonked = false; MANN.rattleStop && MANN.rattleStop(); MANN.play('Walk', 1); const ks = WD.dests.filter(k => NAV[k] && NAV[k][2] !== this.room); MANN.walkTo(pick(ks)); MANN.apply(); });
+    if (typeof MANN !== 'undefined' && MANN.pos && MANN.root && MANN.root.visible && MANN.st !== 'absent' && !['stand', 'watch'].includes(MANN.st) /* 2026-12-25 保健室に立っているだけの模型では、塩を減らさない */ && !MANN.cap && !MANN.hideEv()) chk('mann', MANN.pos, MANN.lv() ? LH : 0, !['walk', 'absent'].includes(MANN.st), () => { MANN.creepOff && MANN.creepOff(); MANN.st = 'walk'; MANN.bonked = false; MANN.rattleStop && MANN.rattleStop(); MANN.play('Walk', 1); const ks = WD.dests.filter(k => NAV[k] && NAV[k][2] !== this.room); MANN.walkTo(pick(ks)); MANN.apply(); });
     if (typeof SP !== 'undefined' && SP.pos && !['none', 'sealed', 'off'].includes(SP.st)) chk('spider', SP.pos, SP.lv ? LH : 0, true, () => { SP.wrap.visible = false; SP.st = 'none'; SP.noChaseUntil = world.t + 25; SP.lastDrop = world.t + 20; SP.spawnAt = world.t + rnd(30, 50); });
     if (typeof URAH !== 'undefined' && URAH.on) { const d = URAH.st === 'door' && URAH.D && URAH.D.room === this.room; if (d && !this.uDoor) this.repel('urah', URAH.D.P.clone()); this.uDoor = d; }
   },
@@ -36633,7 +36633,7 @@ const XITEM = {
 { const L0 = CHEM.lure.bind(CHEM); CHEM.lure = function (p) { try { XITEM.chemW = { p: p.clone(), until: world.t + 12 }; XITEM.chemF = 0; } catch (e) { } return L0.apply(this, arguments); }; }
 { const R0 = REVIVE.tryRevive.bind(REVIVE); REVIVE.tryRevive = function (kind) { const r = R0.apply(this, arguments); try { if (!r && ITEM.have.hoken && rec.active) award('hokenPaid', '保険がおりた', 10); } catch (e) { } return r; }; }
 { const R0 = OMA.try.bind(OMA); OMA.try = function (kind) { const r = R0.apply(this, arguments); try { if (r) XITEM.saved(kind); } catch (e) { } return r; }; }
-{ const R0 = SALT2.repel.bind(SALT2); SALT2.repel = function (kind, p) { const c0 = (this.cool || {})[kind] || 0, r = R0.apply(this, arguments); try { if (world.t >= c0 && rec.active && p && seen(V(p.x, (p.y || 0) + 1.2, p.z), { maxD: 14, margin: 0.95 })) award('saltWard', '塩の結界師', 60); } catch (e) { } return r; }; }
+{ const R0 = SALT2.repel.bind(SALT2); SALT2.repel = function (kind, p) { const c0 = (this.cool || {})[kind] || 0, r = R0.apply(this, arguments); try { if (world.t >= c0 && rec.active && p && seen(V(p.x, this.y + 1.2, p.z), { maxD: 14, margin: 0.95 })) /* 2026-12-25 高さは床から（天井のクモ女だと、画面の外の高さを見ていた） */ award('saltWard', '塩の結界師', 60); } catch (e) { } return r; }; }
 { const U0 = CMX.update.bind(CMX), R0 = CMX.reset.bind(CMX); CMX.update = function (dt) { U0(dt); try { XITEM.update(dt); } catch (e) { if (TEST) console.warn('XITEM', e); } }; CMX.reset = function () { R0(); try { XITEM.reset(); } catch (e) { } }; }
 addAw('sprayMet', 'C', 20, '効いてる効いてる', 'Is it working?', ['虫よけスプレーをまいた周に、クモ女があらわれた。効いている…はず。', 'You sprayed the bug spray, and the Spider Woman showed up anyway. It should be working…'], ['虫よけスプレーをまいて、クモ女に会う', 'use bug spray, then meet the Spider Woman'], ['■いてる■いてる', '■■よけスプレーをまいた周に、■■■があらわれた。■いている…はず。'], [['効いてないｗ', 'not working lol'], ['スプレーの意味', "what was the spray for"]]);
 addAw('hokenPaid', 'D', 10, '保険がおりた', 'Insurance paid out', ['保険証を持ったまま捕まった。医療費は半分ですんだ。', 'You got caught while carrying your insurance card. The medical bill was cut in half.'], ['保険証を持ったまま、捕まる', 'get caught while carrying the insurance card'], ['■■がおりた', '■■■を持ったまま■まった。■■■は半分ですんだ。'], [['保険大事', 'insurance matters'], ['半額でよかった', 'at least it was half off']]);
