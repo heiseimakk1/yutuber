@@ -10217,7 +10217,7 @@ const WD = {
     this.tailUpdate(dt);
     // 女がプレイヤーを見つけたか（見え方とは別に判定）
     if (OMEN.S.woman) OMEN.tick('woman', dt);
-    else if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && (world.t > this.noDetectUntil || CH.nearAgain())) {   // 追跡は見えるようになってから
+    else if (CH.state === 'off' && !this.turn && womanOn() && !world.dark && !player.hidden && (world.t > this.noDetectUntil || CH.nearAgain() || CH.faceAgain())) {   // 追跡は見えるようになってから
       const dd = distTo(this.pos.x, this.pos.z) + (Math.abs(this.pos.y - player.y) > 1.0 ? 30 : 0);
       let ok = false;
       if (dd < (ENEMY.wGo ? 13 : world.bneko ? 12 : 9.5) && enemySees(head)) {   /* 2026-12-25 出てきて近づいている間は、13mまで気づく（前の自動の追跡の代わり） */
@@ -10280,6 +10280,9 @@ const CH = {
      ・階段へ入った直後（4秒）は、姿が隠れても階段の中を追う
      ・見失ったあと12秒は目の前でも気づかなかった → すぐ近く（2.2m以内・見通せる）なら気づく */
   onStair() { const z = stairZone(player.x, player.z); return !!z && (stairZone(WD.pos.x, WD.pos.z) === z || distTo(WD.pos.x, WD.pos.z) < 7); },
+  /* 2026-12-26 本人の指摘：逃げ切った直後、正面から歩いてきた逆さ女が、カメラを向けているのに目の前を素通りした（見失ったあと12〜14秒は、2.2mまで近づかないと気づかない決まりのため）
+     → 見失って4秒たてば、7m以内で顔がこちらを向いていて見通せる時は、ふつうに気づく（向き・見通しは WD.update で見る）。背中を向けて離れていく時・物陰や隠れている時は、今まで通り */
+  faceAgain() { const n = WD.noDetectUntil; return (n === this.loseND || n === this.awayND) && world.t - (n === this.awayND ? this.awayT : this.loseT) > 4 && distTo(WD.pos.x, WD.pos.z) < 7 && Math.abs(WD.pos.y - player.y) < 1.0; },
   nearAgain() { return WD.noDetectUntil === this.loseND && world.t - this.loseT > 1.5 && distTo(WD.pos.x, WD.pos.z) < 2.2 && Math.abs(WD.pos.y - player.y) < 1.2; },
   sees() { if (player.hidden || Math.abs(WD.pos.y - player.y) > (this.onStair() ? 2.6 : 1.2)) return false; const head = sgEye(V()); return camera.position.distanceTo(head) < (world.bneko ? 18 : 15) && enemySees(head); },   // 2026-11-15 しゃがむと体の真ん中で判定
   update(dt) {
@@ -23144,7 +23147,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.222';
+const VERSION = '1.0.223';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -33987,7 +33990,7 @@ const HFATE = {
   /* 離れた所（12m以上先）へ行かせる。着くまでの間は見つけ直さない */
   away(who) { try {
     const far = L => { const a = L.map(k => [k, who === 'urah' ? URAH.npos(k) : nodePos(k)]).filter(x => x[1] && Math.hypot(x[1].x - player.x, x[1].z - player.z) > 12); return a.length ? pick(a) : null; };
-    if (who === 'woman') { const q = far(WD.dests.filter(k => NAV[k])); if (!q) return; WD.wait = 0; WD.extra = null; WD.node = q[0]; WD.path = navSkip(WD.pos, navPath(nearestNode(WD.pos.x, WD.pos.z, undefined, WD.pos.y), q[0])); WD.noDetectUntil = world.t + 14; }
+    if (who === 'woman') { const q = far(WD.dests.filter(k => NAV[k])); if (!q) return; WD.wait = 0; WD.extra = null; WD.node = q[0]; WD.path = navSkip(WD.pos, navPath(nearestNode(WD.pos.x, WD.pos.z, undefined, WD.pos.y), q[0])); CH.awayT = world.t; CH.awayND = WD.noDetectUntil = world.t + 14; }
     else if (who === 'mann') { const q = far(WD.dests.filter(k => NAV[k])); if (q) MANN.walkTo(q[0]); }
     else if (who === 'urah') { const q = far(Object.keys(URAH.N).filter(k => !/^ue/.test(k) && !(URAH.TIGHT[URAH.N[k][2]] && !/^S/.test(URAH.N[k][2])))); if (!q) return; URAH.goTo(q[1]); URAH.giveUntil = world.t + 12; }
   } catch (e) { if (TEST || DEV) console.warn('HFATE away', e); } },
