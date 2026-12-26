@@ -5262,8 +5262,8 @@ box(0.26, 0.05, 7.8, M.concrete, -9.73, 0.975, -13);
   /* 美術室・理科室の外壁 */
   windowWallX(-1.5, -40.5, -33); wallX(15, -40.5, -33); windowWallZ(-40.5, -1.5, 15); windowWallZ(-40.5, 15, 29.6); windowWallX(29.6, -40.5, -33);
   fixture(0, -31.6, true, 'half', ['2C']); fixture(7, -31.5, false, 'off'); fixture(21, -31.5, false, 'flicker', ['2D']);
-  /* 2026-11-15 美術室・理科室の天井の蛍光灯：ほかの教室と同じく4本ずつ。点いていない物が多く、1本だけ点滅 */
-  for (const [x, z, st, zn] of [[2.5, -35.4, 'off'], [9.5, -35.4, 'flicker', 'ART'], [2.5, -38.4, 'off'], [9.5, -38.4, 'off'], [18.5, -35.4, 'off'], [24.5, -35.4, 'off'], [18.5, -38.4, 'flicker', 'SCI'], [24.5, -38.4, 'off']]) fixture(x, z, true, st, zn ? [zn] : undefined);
+  /* 2026-11-15 美術室・理科室の天井の蛍光灯：ほかの教室と同じく4本ずつ。2026-12-26 本人：全部消しておく */
+  for (const [x, z, st, zn] of [[2.5, -35.4, 'off'], [9.5, -35.4, 'off'], [2.5, -38.4, 'off'], [9.5, -38.4, 'off'], [18.5, -35.4, 'off'], [24.5, -35.4, 'off'], [18.5, -38.4, 'off'], [24.5, -38.4, 'off']]) fixture(x, z, true, st, zn ? [zn] : undefined);
   /* 理科室の流し（ほかの部屋の洗面台）と、黒板の前の教卓（ほかの教室の教卓） */
   { const pb = box(0.5, 0.85, 0.45, M.porcelain, 26.9, 0.425, -33.38, { col: true }); prop('Washbasin', scene, 26.9, LH, -33.35, Math.PI, [pb]); }   /* 2026-11-17 窓ぎわを歩けるよう、北の壁ぞいへ */
   /* 2026-12-20 本人の指示：理科室の黒板の前の大きな実験台の手前にあった教卓はなくす */
@@ -9885,7 +9885,7 @@ function applyLights(dt) {
     if (L.kind === 'tube') {
       if (world.dark || world.blackout) continue;
       const t = L.t; const on = t.on && !want;
-      if (t.state !== 'flicker' || want) { t.light.intensity = want ? t.base * 0.06 : (t.on ? t.base : 0.05); for (const m of t.meshes) m.material.color.setScalar(want ? 0.12 : (t.on ? 1 : 0.15)); }
+      if (t.state !== 'flicker' || want) { t.light.intensity = want ? t.base * 0.06 : (t.on ? t.base : 0.05); for (const m of t.meshes) m.material.color.setScalar(want ? (t.dayOff ? 0.045 : 0.12) : (t.on ? 1 : t.dayOff ? 0.045 : 0.15)); }
       if (t.hum && A.ctx) t.hum.gain.setTargetAtTime(t.dayOff && !t.on ? 0 : want ? 0.004 : (t.state === 'half' ? 0.02 : 0.035), A.ctx.currentTime, 0.03);
     } else if (!world.dark) streetSpot.intensity = want ? L.base * 0.08 : L.base;
   }
@@ -9901,11 +9901,11 @@ const FL = {
   active: [],
   // 1本の蛍光灯で、どちらか1テイクを鳴らし、明るさを音に合わせる
   play(L, take) {
-    if (!L || L.kind !== 'tube' || !L.t || !L.t.light || !L.t.on || world.dark || world.blackout) return 0;
+    if (!L || L.kind !== 'tube' || !L.t || !L.t.light || !L.t.on && (!L.t.dayOff || L.t.dead) || L.t.manual && !L.t.on || world.dark || world.blackout) return 0;   /* 2026-12-26 消えている蛍光灯も、予告の時だけ一瞬またたく（電気を減らしても、怪異の予告は残す） */
     if (this.active.some(a => a.L === L)) return 0;
     const tk = take || pick(this.takes);
     L.t.manual = true;
-    this.active.push({ L, tk, t: 0 });
+    this.active.push({ L, tk, t: 0, wake: !!L.t.dayOff });
     if (camera.position.distanceTo(L.pos) < 14) {   // 3mほどで程々、それより遠いと小さく
       const r = playSfx(tk.id, { pos: L.pos.clone(), ref: 1.0, roll: 3.0 });
       if (r && A.ctx) { const g0 = r.g.gain.value, t0 = A.ctx.currentTime; for (const [kt, kv] of tk.keys) r.g.gain.setValueAtTime(kv < 0.5 ? g0 * 0.5 : g0, t0 + kt); }   // 2026-11-14 暗くなる「ドゥーン」の間だけ音量を半分に（「かちっ」はそのまま）
@@ -9919,7 +9919,8 @@ const FL = {
       let v = this.level(a.tk, a.t); if (v < 0.5) v *= 0.85 + Math.random() * 0.3;   // 暗い間は、わずかに揺らぐ
       if (world.dark || world.blackout) v = 0;
       tb.light.intensity = tb.base * v; for (const m of tb.meshes) m.material.color.setScalar(0.12 + 0.88 * v);
-      if (a.t >= a.tk.dur) { tb.manual = false; tb.light.intensity = tb.base; for (const m of tb.meshes) m.material.color.setScalar(1); this.active.splice(i, 1); }
+      if (a.wake) { tb.light.intensity *= 0.75; if (a.t >= a.tk.dur * 0.7) a.t = a.tk.dur; }
+      if (a.t >= a.tk.dur || tb.dayOff && !a.wake || tb.dead) { const on = !tb.dayOff; tb.manual = false; tb.light.intensity = on ? tb.base : 0.05; for (const m of tb.meshes) m.material.color.setScalar(on ? 1 : 0.15); this.active.splice(i, 1); }   /* 途中で消された灯りは、点け直さない */
     }
   },
   // 指定した場所にいちばん近い蛍光灯（同じ階）
@@ -11854,6 +11855,7 @@ const SELF = {
     seen() { scene.traverse(o => { if (o.isMesh) this.mark(o); }); },
     clear() { if (this.grp) while (this.grp.children.length) this.grp.remove(this.grp.children[0]); },
     tick() {
+      if (NURSE_X.list.length && !NURSE_X.prepped()) NURSE_X.prep();
       if (!this.grp) { this.grp = new THREE.Group(); this.grp.name = 'late-warm'; scene.add(this.grp); }
       this.clear();
       if (!this.q.length && !CEIL.hairP && CH.state === 'off' && world.t > 3) CEIL.prep();
@@ -12870,7 +12872,7 @@ const RED = {
     this.on = true; this.t = 0; this.dur = rnd(3, 5); this.n++; hush(this.dur, 0); SND.kata(L[0].pos, 0.3);
     world.quietUntil = Math.max(world.quietUntil, world.t + this.dur + 6); return true;
   },
-  end() { postMat.uniforms.tint.value.set(1, 1, 1); for (const t of this.list) { this.paint(t, false); t.manual = false; t.on = true; } this.list = []; this.on = false; SND.kata(camera.position.clone().setY(2.6), 0.2); },
+  end() { postMat.uniforms.tint.value.set(1, 1, 1); for (const t of this.list) { this.paint(t, false); t.manual = false; t.on = !t.dayOff; if (t.dayOff) { t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); } } this.list = []; this.on = false; SND.kata(camera.position.clone().setY(2.6), 0.2); },
 };
 
 /* =========================================================
@@ -13919,7 +13921,7 @@ F2.updMusic = function (dt) {
     S.pt += dt; const k = Math.min(1, Math.pow(S.pt / 0.24, 2)); if (this.lid) this.lid.rotation.z = S.lid0 * (1 - k);
     const slit = glassPanes.concat(this.slitGlass ? [this.slitGlass] : []);
     if (k >= 1 && !S.crash) { S.crash = 1; playSfx('piano_lid_crash', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.6, roll: 0.9, gain: 0.8, rate: 0.6, lowpass: 1300 }); playSfx('horror_piano2', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.8, roll: 0.8, gain: 1.0 });   /* 2026-11-17 ふたが閉じた瞬間に重ねる（提供素材） */ SND.bang(pc.clone().setY(Y2 + 0.9), 1.15);   // 2026-11-15 低く重い「バン！」
-      const L = DIM.lightNear(V(-5.5, Y2, -21.5)); if (L) { L.dimUntil = Math.max(L.dimUntil, world.t + 12); L.late = 0; L.dim = 1; if (L.t && L.t.light) { L.t.light.intensity = L.t.base * 0.06; for (const m of L.t.meshes) m.material.color.setScalar(0.12); } } }   // 蓋が落ちた瞬間に音楽室の電灯が消える（しばらくして戻る）
+      const L = DIM.lightNear(V(-5.5, Y2, -21.5)); if (L) { L.dimUntil = Math.max(L.dimUntil, world.t + 12); L.late = 0; L.dim = 1; if (L.t && L.t.light) { L.t.light.intensity = L.t.base * 0.06; for (const m of L.t.meshes) m.material.color.setScalar(0.12); if ((L.t.seenFrom || []).includes('MUS')) TUBEDAY.kill(L.t); } } }   // 蓋が落ちた瞬間に音楽室の電灯が消える（2026-12-26 もう点かない）
     if (S.pt > 0.6) { S.piano = 'done'; world.quietUntil = world.t + 14; }
   }
   // 9. 額縁のまばたき（ベートーベンだけ、音なし）
@@ -15134,6 +15136,9 @@ function cloneHallArmRig(template) {
 }
 
 async function loadHands() {
+  /* 2026-12-26 天井・壁の手と、追跡中の赤い手を専用の軽い形に（te/）。根元は動かない。?oldte で前の形。読めない時も前の形に戻る */
+  if (!/[?&]oldte\b/.test(location.search)) try { const dir = (BETA ? '../' : './') + 'te/', M = await import(dir + 'te.js'), g = await new GLTFLoader().loadAsync(dir + 'te.glb'), A4 = await M.setup(THREE, g, { scene, n: 4 });
+    HANDS.pool.push(A4[0], A4[1]); HANDS.red.push(A4[2], A4[3]); HANDS.src = true; HANDS.M = M; LID.newEye(); return; } catch (e) { console.warn('新しい手を読めませんでした', e); HANDS.pool.length = HANDS.red.length = 0; }
   try {
     const buf = Uint8Array.from(atob(await __AW(URAH_B64)), c => c.charCodeAt(0)).buffer;
     const parse=()=>new GLTFLoader().parseAsync(buf.slice(0),'');
@@ -15173,6 +15178,7 @@ HANDS.place = function (slot, spotIdx) {
 };
 HANDS.take = function (s) {   // 出す時に、空いている腕のモデルを借りる
   const I = this.pool.find(x => !x.used); if (!I) return false; I.used = true; s.I = I; I.fingerPose.fill(.2);
+  if (I.te) { const R = typeof URAH !== 'undefined' && URAH.on; I.start({ p: s.p, N: s.N, b0: s.b0 ?? (s.ceil ? 0 : 0.2), red: R || !!s.red }); s.side = V(1, 0, 0); s.reach = 1; s.pole = V(0, 1, 0); s.poleT = 0; s.k = 'te'; return true; }
   const k = s.k = Math.random() < 0.5 ? 'BackR' : 'FrontR', all = ['FrontR', 'FrontL', 'BackR', 'BackL'], scl = URAH_CFG.scale;
   for (const a of all) I.B[a + 'Shoulder'].scale.setScalar(a === k ? 1 : 0.001); for (const b of ['Head', 'BiteLook']) if (I.B[b]) I.B[b].scale.setScalar(0.001);
   { const R = typeof URAH !== 'undefined' && URAH.on; I.skin.color.setHex(R ? 0xa80c0c : 0xcfcac2); I.skin.emissive.setHex(R ? 0x4a0404 : 0x24221f); I.skin.opacity = R ? 0.85 : 0.62; I.root.opacity = R ? 0.65 : 0.35; }   /* 2026-11-17 オフタリサマがいる周は、壁の腕も赤く */
@@ -15228,14 +15234,17 @@ HANDS.update = function (dt) {
       if (!inView) s.wasView = false; else if (!s.wasView) { s.st = 'out'; s.t = 0; this.snd('out', base); }
       if (s.t > 9) { s.st = 'back'; s.t = 0; }
     }
-    if (s.st === 'out') { const u = clamp(s.t / 0.24, 0, 1); ext = s.reach * (u < 1 ? 1.15 * (1 - Math.pow(1 - u, 3)) : 1.15 - 0.15 * clamp((s.t - 0.24) / 0.12, 0, 1)); if (s.t > 0.36) { s.st = 'grope'; s.t = 0; s.dur = rnd(2, 3); } }
+    if (s.st === 'out') { const u = clamp(s.t / 0.24, 0, 1); ext = s.reach * (u < 1 ? 1.15 * (1 - Math.pow(1 - u, 3)) : 1.15 - 0.15 * clamp((s.t - 0.24) / 0.12, 0, 1)); if (s.t > 0.36) { s.st = 'grope'; s.t = 0; s.dur = s.I.te ? rnd(3.8, 4.8) : rnd(2, 3); } }
     if (s.st === 'grope') { ext = s.reach; if (s.t > s.dur) { s.st = 'back'; s.t = 0; this.snd('in', base); } if (Math.random() < dt * 4) this.snd('scr', base); }
     if (s.st === 'point') { ext = s.reach * (s.t < 2 ? 1 : Math.max(0, 1 - (s.t - 2) / 1.6)); if (s.t > 3.6) { s.st = 'done'; } }
-    if (s.st === 'back') { ext = s.reach * Math.max(0, 1 - s.t / 0.15) * (s.prevExt ?? 1); if (s.t > 0.15) s.st = 'done'; }
+    if (s.st === 'back') { ext = s.reach * Math.max(0, 1 - s.t / 0.15) * (s.prevExt ?? 1); if (s.t > (s.I.te ? 0.26 : 0.15)) s.st = 'done'; }
     if (s.st !== 'back') s.prevExt = ext / Math.max(0.01, s.reach);
     if (s.st === 'done') { this.give(s); s.gone = true; if (!s.got && !awarded.has('hand')) MISS.n++; s.backAt = world.t + rnd(120, 240); continue; }
+    let T, E;
+    if (I.te) { if (I.ghost(dt, s.st, s.t, s.dur, cp, s.lv > 0 ? LH : 0) === 'crack') this.snd('scr', I.W); T = I.W; E = I.E; }
+    else {
     /* 手の位置：面から ext だけ出す。まさぐる間はこちらへ向かって探る（天井の腕は垂れて左右になで回す） */
-    const T = base.clone().addScaledVector(N, ext);
+    T = base.clone().addScaledVector(N, ext);
     if (s.st === 'grope' || s.st === 'point') {
       if (s.ceil) { T.addScaledVector(s.side, Math.sin(s.t * 3.1) * 0.35); T.addScaledVector(V(s.side.z, 0, -s.side.x), Math.sin(s.t * 1.7) * 0.25); }
       else { const lat = toP.clone().addScaledVector(N, -toP.dot(N)); if (lat.length() > 0.5) lat.setLength(0.5); T.addScaledVector(lat, 0.6 + Math.sin(s.t * 5) * 0.15); T.y += Math.sin(s.t * 7.3) * 0.06; }
@@ -15244,16 +15253,17 @@ HANDS.update = function (dt) {
     if (!s.ceil && T.y < (s.lv > 0 ? LH : 0) + 0.35) T.y = (s.lv > 0 ? LH : 0) + 0.35;
     /* ひじは、ときどきカクッと不自然な向きに曲がる */
     s.poleT -= dt; if (s.poleT <= 0) { s.poleT = rnd(0.3, 0.7); s.pole.set(rnd(-1, 1), rnd(-1, 1), rnd(-1, 1)).addScaledVector(N, -0.6); }
-    const E = warmIK(I, s.k, T, s.pole);
+    E = warmIK(I, s.k, T, s.pole);
     /* 手首はこちらを向く。指は1本ずつバラバラに握ったり開いたり（出る時は大きく開く） */
     const hd = I.B[s.k + 'Hand']; if (s.st === 'grope' || s.st === 'point') { const w = body.clone().sub(T).normalize(), cur = T.clone().sub(E).normalize(); hd.quaternion.premultiply(new THREE.Quaternion()); const q = new THREE.Quaternion().setFromUnitVectors(cur, cur.clone().lerp(w, 0.6).normalize()); const wq = hd.getWorldQuaternion(new THREE.Quaternion()); const pq = hd.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); hd.quaternion.copy(pq.multiply(q.multiply(wq))); }
     poseHallFingers(I,s.k,s.st,s.t);
+    }
     /* 触れたか（手・前腕がプレイヤーの体から0.35m以内） */
     if ((s.st === 'grope' || s.st === 'out') && same) {
       const top = player.y + (CROUCH.on ? 1.0 : 1.7), bot = player.y + 0.1; let hit = false;
       for (let i = 0; i <= 5 && !hit; i++) { const P = E.clone().lerp(T, i / 5), dy = P.y > top ? P.y - top : P.y < bot ? bot - P.y : 0; if (Math.hypot(Math.hypot(P.x - player.x, P.z - player.z), dy) < 0.35) hit = true; }
       if (hit) this.touch(s, T);
-      else if (camera.position.distanceTo(T) < 0.9 && s.st === 'grope') { s.st = 'back'; s.t = 0; this.snd('in', base); }   // 近づかれたら、引っ込む
+      else if (camera.position.distanceTo(T) < (I.te ? 0.7 : 0.9) && s.st === 'grope') { s.st = 'back'; s.t = 0; this.snd('in', base); }   // 近づかれたら、引っ込む
     }
     if ((s.st === 'grope' || s.st === 'out') && seen(T, { maxD: 7 })) { s.got = true; if (!awarded.has('hand')) try { CMT.log('hand', { c: !!s.ceil }); } catch (e) { } award('hand', '壁から伸びる長い腕', 20); }
   }
@@ -16773,7 +16783,7 @@ PACALL.chosen = false;
 PACALL.plan = function () {   // 1周に1回：25%の確率で、この周回のどこかで呼ばれる（場所は問わない）
   /* 2026-11-19 初めて遊んでから3周目までに、一度も呼ばれていなければ、3周目は必ず呼ぶ（呼ばれるまで次の周も。一度呼ばれたら今までどおり25%） */
   let first = false; try { const k = 'yt_pa_first', d = JSON.parse(localStorage.getItem(k) || '{}'); d.n = (d.n | 0) + 1; localStorage.setItem(k, JSON.stringify(d)); first = !d.done && d.n >= 3; } catch (e) { }
-  this.first = first; this.chosen = EV2.includes('paCall') || first || chance(0.25); world.nurseCall = false;
+  this.first = first; this.chosen = EV2.includes('paCall') || first || chance(0.25); world.nurseCall = false; if (KAO) { this.chosen = false; world.nurseCall = true; NURSE.arm(); return; }
   if (this.chosen && !DIR.plan.includes('paCall')) { const e = EV.paCall; e.planned = true; e.done = false; e.omened = false; e.sensed = false; e.notBefore = EV2.includes('paCall') ? 0 : this.first ? rnd(25, 70) : rnd(30, 150); DIR.plan.push('paCall'); }
 };
 { const S0 = EV.paCall.start.bind(EV.paCall); EV.paCall.start = function () { try { const k = 'yt_pa_first', d = JSON.parse(localStorage.getItem(k) || '{}'); d.done = true; localStorage.setItem(k, JSON.stringify(d)); } catch (e) { } return S0(...arguments); }; }   /* 呼ばれたら記録 */
@@ -16787,6 +16797,7 @@ PACALL.plan = function () {   // 1周に1回：25%の確率で、この周回の
    ========================================================= */
 /* 2026-11-14 保健室の入口から覗く顔：上側（逆さまにぶら下がる3人）と左側（2人）にも。体は壁の外側に置き、部屋の側へはみ出す部分は切り落とす */
 const _jq = new THREE.Quaternion(), _je = new THREE.Euler();
+const KAO = (BETA || TEST) && /[?&]kao\b/.test(location.search);   /* 確認用：?kao 校内放送を待たずに、保健室の奥まで進むと入口に顔が出る */
 const NURSE_X = {
   list: [], loading: false,
   SPOTS: [ // [頭の位置, 上からか]
@@ -16796,8 +16807,20 @@ const NURSE_X = {
   /* 2026-12-24 新しいモデル：6人とも廊下側に立たせ、壁にめり込ませない（[顔の位置, 逆さか, 体の傾き, 首の傾き, 動きのずれ]。受け渡しの spots.json） */
   JKS: [[-1.2, 1.9, -13.12, 1, 0, 0.18, 0], [-1.17, 1.84, -13.5, 1, 0, -0.12, 0.8], [-1.21, 1.89, -13.9, 1, 0, 0.22, 1.6], [-1.2, 1.55, -14.14, 0, -0.55, -0.55, 0.3], [-1.0, 1.12, -14.14, 0, -0.6, -0.42, 1.1], [-1.2, 1.5, -12.86, 0, 0.55, 0.55, 1.9]],
   jkPose(H, i, dt) { const s = this.JKS[i], hb = H.bones.Head, t = smooth(0.2, 1.5, this.jt); JK.tick(H, dt); hb.quaternion.premultiply(_jq.setFromEuler(_je.set(0, 0, s[5] + 0.25 * t * (i % 2 ? 1 : -1)))); },
+  /* 2026-12-26 消える時：上の3人は上へ、左の子は左へ、低い子は下へ、右の子は右へ、順番にすーっとはける（壁・床の陰に入る） */
+  OUT: [[0, 1.35, 0, 0.12], [0, 1.35, 0, 0], [0, 1.35, 0, 0.22], [0, 0, -1.25, 0.08], [0, -1.75, 0, 0.3], [0, 0, 1.25, 0.16]], SLIDE: 1.15,
+  slide(t) { this.list.forEach((H, i) => { if (!H.ready || !H.nb) return; const o = this.OUT[i], k = clamp((t - o[3]) / this.SLIDE, 0, 1), e = k * k * (3 - 2 * k); H.root.position.set(H.nb.x + o[0] * e, H.nb.y + o[1] * e, H.nb.z + o[2] * e); if (k >= 1) setOpacity(H, 0); }); return t > this.SLIDE + 0.32; },
+  /* 出た瞬間のカクつきを防ぐ：呼ばれた後、1コマに1人ずつ、2つの表情をカメラの後ろでごく小さく描いておく */
+  wq: null, wk: 0,
+  prep() {
+    if (this.wq === null) { if (this.list.length && this.list.every(H => H.ready)) { this.wq = this.list.flatMap(H => [[H, 'blood'], [H, 'mouth']]); this.wk = 0; } return; }
+    if (this.wl) { const H = this.wl; this.wl = null; H.root.scale.setScalar(1); setOpacity(H, 0); H.setHollow(false); }
+    if (this.wk >= this.wq.length || (DIR.active && DIR.active.id === 'nurse')) { this.wk = this.wq.length; return; }
+    const [H, f] = this.wq[this.wk++]; H.setHollow(true, f); H.root.scale.setScalar(1e-4); H.root.position.set(camera.position.x + Math.sin(player.yaw) * 2, camera.position.y, camera.position.z + Math.cos(player.yaw) * 2); setOpacity(H, 1); this.wl = H;
+  },
+  prepped() { return this.wq !== null && this.wk >= this.wq.length && !this.wl; },
   jkPlace() { this.jt = 0; this.list.forEach((H, i) => { if (!H.ready || !H.jk) return; const s = this.JKS[i]; H.root.position.set(0, 0, 0); H.root.rotation.set(0, -Math.PI / 2, s[3] ? Math.PI : 0); H.tilt.rotation.set(0, 0, s[4]);
-      JK.play(H, s[3] ? 'Hang_Idle' : 'Peek_Idle', 0); H.act[H.cur].time = s[6]; this.jkPose(H, i, 0); H.root.updateMatrixWorld(true); const h = headWorld(H, V()); H.root.position.set(s[0] - h.x, s[1] - h.y, s[2] - h.z); H.setHollow(true, 'blood'); setOpacity(H, 1); H.root.updateMatrixWorld(true); }); },
+      JK.play(H, s[3] ? 'Hang_Idle' : 'Peek_Idle', 0); H.act[H.cur].time = s[6]; this.jkPose(H, i, 0); H.root.updateMatrixWorld(true); const h = headWorld(H, V()); H.root.position.set(s[0] - h.x, s[1] - h.y, s[2] - h.z); H.nb = H.root.position.clone(); H.setHollow(true, 'blood'); setOpacity(H, 1); H.root.updateMatrixWorld(true); }); },
   /* 6人のうち、カメラに入って見えている顔 */
   jkSeen() { return this.list.some(H => { if (!H.ready || !H.root.visible) return false; const hp = headWorld(H, V()); return filmed(hp, 0.75); }); },
   clip: [new THREE.Plane(V(1, 0, 0), 1.62), new THREE.Plane(V(0, -1, 0), 2.68)],   // x ≥ -1.62（部屋の側へはみ出さない）、y ≤ 2.68（天井より上は描かない）
@@ -16827,9 +16850,13 @@ const NURSE = { arm() { NURSE_X.load(); const e = EV.nurse; if (!e || DIR.plan.i
 defEvent('nurse', {
   tier: 'mid', weight: 0, woman: true, minT: 0, maxT: 0, zones: ['A', 'C'],
   spot: { p: V(-7.1, 0, -13.5) },
-  ready() { if (!world.nurseCall || player.lv !== 0) return false; const sp = V(-7.1, 1.4, -13.5); return Math.hypot(player.x + 1.5, player.z + 13.5) < 8 && camera.position.distanceTo(sp) > 3.2 && !(onScreen(sp, 1.15) && clearLine(sp)); },   // 2026-11-13 壁ごしで見えていない時も出せるように
+  /* 2026-12-26 本人：呼ばれた時にもう保健室にいると、奥の背中は出せない。その時は、部屋の奥（x -4.6 より奥）まで進んで入口が見えていない間に、入口へたくさんの顔だけを出しておく */
+  DEEP: -4.6,
+  ready() { if (!world.nurseCall || player.lv !== 0) return false; this.faces = false; if (KAO && woman.jk && !NURSE_X.list.length) { NURSE_X.loading = false; NURSE_X.load(); }
+    if (woman.jk && playerZone() === 'C' && player.x < this.DEEP) { const dp = V(-1.3, 1.6, -13.5); if (!NURSE_X.prepped() || onScreen(dp, 1.35) && clearLine(dp)) return false; return this.faces = true; } if (KAO) return false;
+    const sp = V(-7.1, 1.4, -13.5); return Math.hypot(player.x + 1.5, player.z + 13.5) < 8 && camera.position.distanceTo(sp) > 3.2 && !(onScreen(sp, 1.15) && clearLine(sp)); },   // 2026-11-13 壁ごしで見えていない時も出せるように
   start() {
-    this.st = 'back'; this.t = 0; this.seenBack = false;
+    this.st = 'back'; this.t = 0; this.seenBack = false; if (this.faces) { borrowWoman(); this.st = 'door'; this.placePeek(); return; }
     borrowWoman(); const c = woman.c; c.pose = 'stand'; c.headPitch = 0.08;
     woman.root.position.set(-7.1, 0, -13.5); woman.root.rotation.y = -Math.PI / 2; setOpacity(woman, 1);   // 奥（西）を向いて、背中をこちらに
   },
@@ -16862,22 +16889,24 @@ defEvent('nurse', {
         if (rec.active) award('nursePeek', '保健室の入口から真横に覗く顔', 80);
         this.st = 'stare'; this.t = 0;   // 2026-11-13 すぐ消さずに、しばらく覗いたまま
       }
-      if (this.t > 30) return true;
+      if (this.t > (this.faces ? 60 : 30)) return true;
     } else if (this.st === 'stare') {   // 2026-11-14 映ってから0.8秒で、ノイズと共に消える
       woman.c.headRoll = 1.45 + Math.min(0.25, this.t * 0.3); woman.c.snap = true; world.vhs = Math.max(world.vhs, woman.jk ? 0.12 : 0.25);
-      if (woman.jk) { if (this.t > 1.8) { this.st = 'dark'; this.t = 0; flashDip = 0.32; NURSE_X.flick(false); tensionCut(true); } }
+      if (woman.jk) { if (this.t > 1.8) { this.st = 'dark'; this.t = 0; flashDip = 0.2; tensionCut(true); } }
       else if (this.t > 0.8) { this.st = 'hit'; this.t = 0; noiseHit(0.9); }
-    } else if (this.st === 'dark') {   /* 2026-12-25 一度まっ暗 → 明かりがつくと、全員が叫んでいる */
-      if (this.t > 0.32) { this.st = 'scream'; this.t = 0; for (const H of NURSE_X.list) if (H.ready) H.setHollow(true, 'mouth'); NURSE_X.flick(true); world.vhs = Math.max(world.vhs, 0.6); jumpSting('jump_a', 1, 2.6) || SND.hit(); playSfx('capture_scream', { gain: 0.8, dur: 0.8 }) || SND.scream(); }
+    } else if (this.st === 'dark') {   /* 明かりが一瞬沈む → 全員が叫ぶ。2026-12-26 本人：顔が一瞬消えて見えたので、顔は消さない */
+      if (this.t > 0.2) { this.st = 'scream'; this.t = 0; for (const H of NURSE_X.list) if (H.ready) H.setHollow(true, 'mouth'); NURSE_X.flick(true); world.vhs = Math.max(world.vhs, 0.6); jumpSting('jump_a', 1, 2.6) || SND.hit(); playSfx('capture_scream', { gain: 0.8, dur: 0.8 }) || SND.scream(); }
     } else if (this.st === 'scream') {
-      if (this.t > 0.8) { this.st = 'hit'; this.t = 0; noiseHit(0.9); }
+      if (this.t > 0.8) { this.st = 'slide'; this.t = 0; for (const H of NURSE_X.list) if (H.ready) H.setHollow(true, 'blood'); playSfx('kehai_whoosh', { gain: 0.5, rate: 0.8 }); }
+    } else if (this.st === 'slide') {   /* 2026-12-26 本人：ノイズでパッと消さず、にんまりした顔でこちらを見たまま、上下左右へすーっとはける */
+      if (NURSE_X.slide(this.t)) return true;
     } else if (this.st === 'hit') {
       const U = postMat.uniforms; U.tear.value = rnd(0.35, 0.7); U.stat.value = Math.random() < 0.6 ? 0.7 : 0.2; world.vhs = 0.9;
       const on = Math.random() < 0.35 && this.t < 0.18; if (!woman.jk) setOpacity(woman, on ? 1 : 0); NURSE_X.flick(on);
       if (this.t > 0.3) { U.tear.value = 0; U.stat.value = 0; return true; }
     }
-    if (woman.jk && ['stare', 'dark', 'scream'].includes(this.st)) focus.override = Math.max(1, Math.abs(camera.position.x + 1.2));   /* ピントは、のぞいている顔に */
-    if (['door', 'stare', 'dark', 'scream', 'hit'].includes(this.st)) NURSE_X.update(dt, this.st !== 'door');
+    if (woman.jk && ['stare', 'dark', 'scream', 'slide'].includes(this.st)) focus.override = Math.max(1, Math.abs(camera.position.x + 1.2));   /* ピントは、のぞいている顔に */
+    if (['door', 'stare', 'dark', 'scream', 'slide', 'hit'].includes(this.st)) NURSE_X.update(dt, this.st !== 'door');
     return false;
   },
   cleanup() { const U = postMat.uniforms; U.tear.value = 0; U.stat.value = 0; tensionCut(true); focus.override = null; world.nurseCall = false; woman.c.peekRoll = undefined; NURSE_X.setClip(woman, false); NURSE_X.hide(); releaseWoman(); },
@@ -19403,6 +19432,7 @@ function stallHide(st) {
    ・2周に1回くらい、どれか1つの閉まったフタに仕掛けがある。開けると次のどれか
      ① 中に血溜まり　② 中に目があり、パチクリして1秒で消える（控えめな驚かし音）
      ③（珍しめ）何も無いが、開けた瞬間に個室の戸がすごい勢いで閉まり、開かなくなる。電灯も消え、上から覗き込まれる怪異へ */
+const smooth01 = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const LID = {
   list: [], armed: null, kind: null, ev: null,
   init() {
@@ -19440,7 +19470,7 @@ const LID = {
   fire(L) {
     const k = this.kind; this.ev = { k, L, t: 0 };
     if (k === 'blood') { this.blood.position.copy(L.c); this.blood.scale.setScalar(L.r); this.blood.visible = true; }
-    if (k === 'eye') { this.eye.position.copy(L.c).setY(L.c.y + 0.03); this.eye.visible = true; this.eye.scale.set(1, 1, 1); }
+    if (k === 'eye') { this.eye.position.copy(L.c).setY(L.c.y + 0.03); this.eye.visible = true; this.eye.scale.set(1, 1, 1); if (this.E2) { this.eye.position.y = L.c.y - 0.022; this.gzO = [rnd(-0.1, 0.25), Math.random() < 0.5 ? -0.75 : 0.75]; this.E2.look(camera.position, this.gzO, 0, 0.3); } }
     if (k === 'trap') {   // 何もない。開けた瞬間、戸がすごい勢いで閉まって開かなくなる
       const st = L.st; st.slow = 40; setStall(st, true, true); st.stuck = true; world.inStall = st;
       const lp = V(10.55, 1.05, st.zc); SND.thud(lp, 1.0); SND.thud(lp, 1.0); playSfx('locker_close', { pos: lp, ref: 1.2, gain: 1.6, rate: 0.75 }); playSfx('door_pound', { pos: lp, ref: 1.2, gain: 1.1, rate: 0.9, dur: 0.6 }); playSfx('locker_latch', { pos: lp, ref: 0.6, gain: 0.9, delay: 0.05 }); jumpSting('jump_b', 0.85, 3.5); noiseHit(0.8); world.vhs = Math.max(world.vhs || 0, 0.6); PAD.hit(1);   /* 2026-11-20 FB：バタン！を大きく（重ねる）・驚かす音で怖さをあおる */
@@ -19449,9 +19479,11 @@ const LID = {
     }
   },
   hideStuff() { if (this.blood) this.blood.visible = false; if (this.eye) this.eye.visible = false; },
+  /* 2026-12-26 便器の目を、本物らしい濡れた目に（te/te.js の toiletEye）。流れ・音・撮れ高・消えるまでの時間は同じ */
+  newEye() { if (this.E2 || !HANDS.M) return; const E = this.E2 = HANDS.M.toiletEye(THREE, EYE_TEX, 0.085), old = this.eye; E.g.visible = false; if (old) { scene.remove(old); old.traverse(o => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose(); } }); } this.eye = E.g; this.lidK = 0; scene.add(E.g); },
   build() {
     if (this.blood) return;
-    this.blood = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshLambertMaterial({ color: 0x3a0505, emissive: 0x080000 })); this.blood.rotation.x = -Math.PI / 2; this.blood.visible = false; scene.add(this.blood);
+    this.blood = new THREE.Mesh(new THREE.CircleGeometry(1, 28), new THREE.MeshLambertMaterial({ color: 0x3a0505, emissive: 0x080000 })); this.blood.rotation.x = -Math.PI / 2; this.blood.visible = false; scene.add(this.blood); if (HANDS.M) { this.newEye(); return; }
     const e = new THREE.Group(); e.visible = false; scene.add(e); this.eye = e;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(0.075, 18, 12), new THREE.MeshLambertMaterial({ color: 0xece6da, emissive: 0x2a2826 })); ball.scale.y = 0.6; e.add(ball);
     const iris = new THREE.Mesh(new THREE.CircleGeometry(0.034, 20), new THREE.MeshLambertMaterial({ color: 0x4a2a18, emissive: 0x100804 })); iris.rotation.x = -Math.PI / 2; iris.position.y = 0.0455; e.add(iris);
@@ -19472,7 +19504,10 @@ const LID = {
     if (E.k === 'eye') {
       if (E.t > 0.25 && !E.st) { E.st = 1; jumpSting('jump_b', 0.45, 1.5); }   // 控えめな驚かし音
       const b = E.t - 0.35, blink = (b > 0 && b < 0.18) || (b > 0.42 && b < 0.58) ? 1 : 0;   // パチクリ（2回）
-      this.lidK += (blink - this.lidK) * Math.min(1, dt * 30); this.lid.visible = this.lidK > 0.05; this.lid.scale.set(1, 0.62 * this.lidK + 0.01, 1);
+      this.lidK += (blink - this.lidK) * Math.min(1, dt * 30);
+      if (this.E2) { const t = E.t, op = smooth01((t - 0.16) / 0.13) * (1 - 0.97 * this.lidK) * (1 - smooth01((t - 1.18) / 0.1)), k = t < 0.45 ? 1 : 0;   // 開く → 横を見ている → 1回目のまばたきのあと、こちらを見ている → 瞳が開く → 閉じて消える
+        this.E2.look(camera.position, [this.gzO[0] * k + Math.sin(t * 61) * 0.012, this.gzO[1] * k + Math.sin(t * 47) * 0.012], op, 0.30 + 0.28 * smooth01((t - 0.6) / 0.5)); const z = smooth01((t - 1.16) / 0.14); this.eye.position.y = E.L.c.y - 0.022 - 0.06 * z; this.E2.U.fa.value = 1 - z; }
+      else { this.lid.visible = this.lidK > 0.05; this.lid.scale.set(1, 0.62 * this.lidK + 0.01, 1); }
       if (this.eye.visible && seen(this.eye.position, { maxD: 2.5 })) award('lidEye', '便器の中からのぞく目', 60);
       if (E.t > 1.3) { this.eye.visible = false; this.ev = null; }
     }
@@ -22377,7 +22412,7 @@ const NOTICE = {
   info() {
     const el = this.el(), en = LANG === 'en';
     el.innerHTML = `<div class="nBox"><h2>${en ? 'Notes & Privacy' : '注意事項・プライバシー'}</h2>${this.html()}
-      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${WR.on ? (en ? '• World ranking: only when you tap a join button, the public name you chose and your likes, comments and captures counts are sent.<br>' : '・世界ランキング：載せるボタンを押した時だけ、公開する名前と、いいね数・コメント数・撮れ高数を送ります。押さなければ送りません。<br>') : ''}${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は、この記録には入りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
+      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${WR.on ? (en ? '• World ranking: only when you tap a join button, the public name you chose and your likes, comments and captures counts are sent, with a random number that keeps one entry per player (it does not identify you).<br>' : '・世界ランキング：載せるボタンを押した時だけ、公開する名前と、いいね数・コメント数・撮れ高数を送ります。押さなければ送りません。同じ人の記録を1件にまとめるため、でたらめな番号も付けて送ります（個人は分かりません）。<br>') : ''}${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は、この記録には入りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
       <div class="nBtns"><button class="pri" id="nClose">${en ? 'Close' : '閉じる'}</button></div></div>`;
     $('#nClose').onclick = () => el.classList.remove('show'); el.classList.add('show');
   },
@@ -23053,7 +23088,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.208';
+const VERSION = '1.0.214';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23318,7 +23353,7 @@ const ACH = {
 };
 /* =========================================================
    2026-12-26 世界ランキング（試し版だけ。本番は LIVE を true にするまで何も出さない・送らない）
-   ・競う物：いいね数・コメント数・撮れ高数。どれも1本の動画の最高記録。通算と週間（月曜0時〜・日本時間）
+   ・競う物：いいね数・コメント数・撮れ高数。どれも1本の動画の最高記録。通算だけ（1.0.211〜。PERS に 'week' を足すと週間も出せる：月曜0時〜・日本時間）
    ・受け口は共通の makki-metrics。作品名を分けて送る：youtuber[-beta]-likes / -cm / -caps、週間はその後ろに -w週の始まりの日付
    ・押した人だけ載せる。送るのは、作品名・数・公開する名前だけ
    ・端末の保存は yt_wr_v1（前に載せた名前と記録）。爆破で消す・引き継ぎに入る・撮れ高テストとは別
@@ -23328,11 +23363,14 @@ const WR = {
   LIVE: false, HOST: 'https://makki-metrics.heiseimakki.workers.dev', TOP: 100, LIMIT: 100, ANON: ['名無しの幽tuber', 'Nameless yutuber'],
   MAX: { likes: 30000, cm: 5000, caps: 500 },   /* ありえる最大より少し上。これを超える数は送らない */
   KIND: { likes: ['いいね数', 'Likes', 'いいね', ' likes'], cm: ['コメント数', 'Comments', 'コメント', ' comments'], caps: ['撮れ高数', 'Captures', '回', ' captures'] },
-  demo: (BETA || TEST) && /[?&]wr=demo\b/.test(location.search), cache: {}, k: 'likes', per: 'all', cur: null,
+  demo: (BETA || TEST) && /[?&]wr=demo\b/.test(location.search), cache: {}, k: 'likes', per: 'all', PERS: ['all'], cur: null,   /* 期間は通算だけ（2026-12-26 本人の希望）。人が増えたら ['all', 'week'] で今週も出せる */
   get on() { return (this.LIVE || BETA) && !AWT_ON && !(typeof DEMO !== 'undefined' && DEMO); },
   en() { return LANG === 'en'; }, f(n) { return Number(n).toLocaleString('en-US'); }, esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); },
   load() { if (this.d) return this.d; let d = null; try { d = JSON.parse(localStorage.getItem('yt_wr_v1') || 'null'); } catch (e) { } return this.d = d && d.v === 1 ? d : { v: 1, name: '', best: {} }; },
   save() { if (this.demo) return; try { localStorage.setItem('yt_wr_v1', JSON.stringify(this.d)); } catch (e) { } },
+  /* 1つのランキングに1人1件：端末ごとのでたらめな番号（名前や端末の情報は入れない。ランキングの受け口だけに送る）。載せる時に初めて作る。
+     保存は yt_wr_id：爆破では残す（消すと同じ人が2件になるため）・引き継ぎに入る（新しい端末でも同じ人として続く） */
+  pid() { let v = ''; try { v = localStorage.getItem('yt_wr_id') || ''; } catch (e) { } v = v || this._pid || ''; if (!/^[0-9a-f]{32}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('yt_wr_id', v); } catch (e) { } } return this._pid = v; },
   week() { const t = new Date(Date.now() + 9 * 3600e3), g = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - g); return t.toISOString().slice(0, 10).replace(/-/g, ''); },
   board(k, per) { return 'youtuber' + (this.LIVE && !BETA ? '' : '-beta') + '-' + k + (per === 'week' ? '-w' + this.week() : ''); },
   /* 見本のデータ（?wr=demo） */
@@ -23383,7 +23421,7 @@ const WR = {
   /* 自分の枠 */
   foot(W) {
     const F = W.querySelector('.wrFt'), c = W._run, L = W._L; if (!F || !c || !L) return; const en = this.en(), k = this.k, me = this.mine(), n = this.val(c, k, this.per), b = me[this.board(k, this.per)], on = !!b && b.n === n && n > 0, up = !!b && b.n > n, p = this.place(L, n);
-    const can = Object.keys(this.KIND).some(x => ['all', 'week'].some(y => { const m = me[this.board(x, y)], q = this.val(c, x, y); return q > 0 && q <= this.MAX[x] && !(m && m.n >= q); })), any = c.v.likes > 0 || c.v.caps > 0;
+    const can = Object.keys(this.KIND).some(x => this.PERS.some(y => { const m = me[this.board(x, y)], q = this.val(c, x, y); return q > 0 && q <= this.MAX[x] && !(m && m.n >= q); })), any = c.v.likes > 0 || c.v.caps > 0;
     const rk = p.out ? (en ? `Outside top ${this.LIMIT}` : `${this.LIMIT}位圏外`) : en ? `No. ${p.r}` : `${p.r}位${on ? '' : '相当'}`, st = on ? (en ? 'Listed' : '掲載中') : up ? (en ? `Your best ${this.f(b.n)} is listed` : `自己ベスト ${this.f(b.n)} を掲載中`) : en ? 'Not listed yet' : 'まだ載っていません';
     const src = c.kind === 'past' ? (en ? `Video from ${c.d}` : `${c.d} の動画`) : c.kind === 'best' ? (en ? 'Your best so far' : 'これまでの最高記録') : en ? 'This video' : '今回の動画';
     const no = c.kind && !n && any ? (this.per === 'week' ? (en ? 'Not filmed this week' : c.kind === 'past' ? '今週撮った動画ではありません' : '今週の記録はまだありません') : k === 'cm' ? (en ? 'No comment count saved' : 'コメント数の記録がありません') : '') : '';
@@ -23398,19 +23436,19 @@ const WR = {
     i.addEventListener('compositionstart', () => { ime = true; }); i.addEventListener('compositionend', () => { ime = false; chk(); }); i.addEventListener('input', chk); i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) i.blur(); });
     g.onclick = () => { ime = false; if (!chk()) return; i.blur(); if (c.an) return this.post(this.ANON[0], W); const t = c.nm.trim(); this.load().name = t; this.save(); this.post(t, W); };
   },
-  /* 載せる：3つ × 通算・週間。自分の前の記録より良い物だけ送る */
+  /* 載せる：3つまとめて（期間は PERS）。自分の前の記録より良い物だけ送る */
   async post(name, W) {
     const c = W._run; if (!c || c.busy || c.done) return; c.busy = true; const en = this.en(); c.st = en ? 'Sending…' : '送っています…'; this.foot(W); const me = this.mine(); let sent = 0, fail = 0, same = 0;
-    for (const k of Object.keys(this.KIND)) for (const per of ['all', 'week']) {
+    for (const k of Object.keys(this.KIND)) for (const per of this.PERS) {
       const n = this.val(c, k, per), b = this.board(k, per); if (!(n > 0) || n > this.MAX[k]) continue; if (me[b] && me[b].n >= n) { same++; continue; }
-      try { if (this.demo) { await new Promise(r => setTimeout(r, 60)); this.fake(b).push({ name, score: n }); } else await this.send(b, n, name); me[b] = { n, name }; delete this.cache[b]; sent++; } catch (e) { fail++; if (TEST || DEV || BETA) console.warn('ランキングに載せられませんでした', b, e); break; }
+      try { if (this.demo) { await new Promise(r => setTimeout(r, 60)); this.fake(b).push({ name, score: n }); } else { const j = await this.send(b, n, name); if (j && j.kept) { me[b] = { n: +j.score, name: String(j.name || name) }; delete this.cache[b]; same++; continue; } } me[b] = { n, name }; delete this.cache[b]; sent++; } catch (e) { fail++; if (TEST || DEV || BETA) console.warn('ランキングに載せられませんでした', b, e); break; }
     }
     if (!this.demo) { for (const b in me) { const w = /-w(\d+)$/.exec(b); if (w && w[1] !== this.week()) delete me[b]; } this.save(); }
     c.busy = false; if (W._run !== c) return;
     if (fail) c.st = en ? "Couldn't send. Please try again." : '載せられませんでした。もう一度押すと送り直します'; else { c.done = true; c.st = sent ? (en ? 'You are on the world ranking!' : '世界ランキングに載りました！') : (en ? 'Your earlier record is higher, so it stays.' : '前に載せた記録のほうが上なので、そのままです'); }
     if (W.isConnected) this.panel(W, sent > 0);
   },
-  async send(b, n, name) { const o = { method: 'POST', body: JSON.stringify({ game: b, score: n, name }) }; try { return await this.net('/score', o); } catch (e) { if (e.status !== 429) throw e; await new Promise(r => setTimeout(r, 2500)); return this.net('/score', o); } },
+  async send(b, n, name) { const o = { method: 'POST', body: JSON.stringify({ game: b, score: n, name, pid: this.pid() }) }; try { return await this.net('/score', o); } catch (e) { if (e.status !== 429) throw e; await new Promise(r => setTimeout(r, 2500)); return this.net('/score', o); } },
   /* 投稿文に足す1行：この回の結果で、順位が分かっている時だけ */
   shareLine(total) { const c = this.cur; if (!this.on || !c || c.id !== world.runId || c.v.likes !== total || !c.pl.likes || c.pl.likes.out || c.pl.likes.first) return ''; const n = c.pl.likes.r, t = !this.LIVE || BETA; return this.en() ? `World No. ${this.f(n)} by likes${t ? ' (test)' : ''}` : `いいね数 世界${this.f(n)}位相当${t ? '（試し版）' : ''}`; },
   /* ── 心霊アーカイブ */
@@ -23420,8 +23458,8 @@ const WR = {
   },
   async panel(W, go) {
     const en = this.en(), k = this.k, per = this.per, tk = W._tk = (W._tk | 0) + 1;
-    W.innerHTML = `<div class="wrTb" data-g="k">${Object.keys(this.KIND).map(x => `<button type="button" data-v="${x}" class="${x === k ? 'on' : ''}">${this.KIND[x][en ? 1 : 0]}</button>`).join('')}</div><div class="wrPn"><div class="wrPc"><div class="wrPr" data-g="per">${[['all', '通算', 'All time'], ['week', '今週', 'This week']].map(x => `<button type="button" data-v="${x[0]}" class="${x[0] === per ? 'on' : ''}">${x[en ? 2 : 1]}</button>`).join('')}</div></div><div class="wrBody"><div class="wrNo">${en ? 'Loading…' : '読み込み中…'}</div></div></div>`;
-    for (const b of W.querySelectorAll('[data-g] button')) b.addEventListener('click', e => { e.stopPropagation(); this[b.parentElement.dataset.g] = b.dataset.v; this.panel(W); });
+    W.innerHTML = `<div class="wrTb" data-g="k">${Object.keys(this.KIND).map(x => `<button type="button" data-v="${x}" class="${x === k ? 'on' : ''}">${this.KIND[x][en ? 1 : 0]}</button>`).join('')}</div><div class="wrPn">${this.PERS.length > 1 ? `<div class="wrPc"><div class="wrPr" data-g="per">${[['all', '通算', 'All time'], ['week', '今週', 'This week']].map(x => `<button type="button" data-v="${x[0]}" class="${x[0] === per ? 'on' : ''}">${x[en ? 2 : 1]}</button>`).join('')}</div></div>` : ''}<div class="wrBody"><div class="wrNo">${en ? 'Loading…' : '読み込み中…'}</div></div></div>`;
+    for (const b of W.querySelectorAll('[data-g] button')) b.addEventListener('click', e => { e.stopPropagation(); this[b.parentElement.dataset.g] = b.dataset.v; this.panel(W, !!(W._run && W._run.done)); });   /* 載せた後は、種類を切りかえても自分の行が見える所まで動かす */
     const B = W.querySelector('.wrBody'), nt = this.demo ? (en ? 'Sample data (nothing is sent)' : '見本のデータです（どこにも送りません）') : !this.LIVE || BETA ? (en ? 'Test ranking' : '試し版のテスト用ランキングです') : '';
     try { const L = await this.list(k, per); if (W._tk !== tk) return; const b = this.board(k, per), me = (this.demo ? this.dmBest || {} : this.load().best)[b]; let hit = false, r = 0, last = null;
       const rows = L.map((x, i) => { if (x.score !== last) { r = i + 1; last = x.score; } const m = !hit && !!me && x.score === me.n && (x.name === me.name || (me.name === this.ANON[0] && x.name === this.ANON[1])); if (m) hit = true; return { r, x, m }; }), mine = rows.find(x => x.m), pm = me && !mine ? this.place(L, me.n) : null;
@@ -26044,19 +26082,18 @@ const CURTF = {
       const bx = Math.exp(-Math.pow(x / 0.22, 2)), by = Math.exp(-Math.pow((s - 0.45) / 0.45, 2)); P.setZ(i, fold + k * 0.2 * bx * (0.55 + 0.45 * by)); }
     P.needsUpdate = true; c.geo.computeVertexNormals();
   },
-  /* 2026-11-16 足は人体模型の足（すね＋足）を使い、幽霊っぽい白の半透明に。光を受ける素材なので遠くで光らない */
+  /* 2026-12-26 足は女子の霊の体から足首から下だけを写し、上履きと黒い靴下の色を付ける（前は人体模型のすねで、切れ目が幕の前に見えていた）。幕のすぐ裏に立ち、すそから足だけが出る */
   mkFeet() {
-    if (this.mf !== undefined || typeof MANN === 'undefined' || !MANN.ready) return null;
-    const mat = new THREE.MeshLambertMaterial({ color: 0xe6eaee, transparent: true, opacity: 0.55, depthWrite: false }), gs = [];
-    MANN.root.updateMatrixWorld(true); const inv = MANN.root.matrixWorld.clone().invert();
-    MANN.root.traverse(o => { if (o.isMesh && /^part_(Foot|Shin)[LR]$/.test(o.name)) { const gm = o.geometry.clone(); if (gm.attributes.color) gm.deleteAttribute('color'); gm.applyMatrix4(inv.clone().multiply(o.matrixWorld)); gm.deleteAttribute('normal'); gm.computeVertexNormals(); gs.push(gm); } });
-    if (gs.length < 4) { this.mf = null; return null; }
-    const bb = new THREE.Box3(); for (const gm of gs) { gm.computeBoundingBox(); bb.union(gm.boundingBox); } const ctr = bb.getCenter(V());
-    const g = new THREE.Group(); for (const gm of gs) { gm.translate(-ctr.x, -bb.min.y, -ctr.z); const m = new THREE.Mesh(gm, mat); m.renderOrder = 3; g.add(m); }
-    g.visible = false; F2G.add(g); this.mf = g; return g;
+    if (this.mf !== undefined || !woman.ready || !woman.jk) return null; const src = woman.meshes[0], sg = src && src.geometry, P = sg && sg.attributes.position; if (!P || !sg.index) return this.mf = null;
+    const k = 1.42, top = 0.118, X = sg.index, map = new Map(), pos = [], col = [], ix = [], S = src.skeleton.bones, J = sg.attributes.skinIndex, leg = i => /^Leg/.test(S[J.getX(i)].name) && P.getY(i) < top;
+    const at = i => { let n = map.get(i); if (n === undefined) { n = pos.length / 3; map.set(i, n); pos.push(P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); { const y = P.getY(i), z = P.getZ(i), c = y > 0.05 ? [0.035, 0.036, 0.045] : y < 0.012 ? [0.42, 0.33, 0.2] : z > 0.045 ? [0.12, 0.26, 0.17] : [0.56, 0.54, 0.47]; col.push(...c); } } return n; };
+    for (let i = 0; i < X.count; i += 3) { const a = X.getX(i), b = X.getX(i + 1), c = X.getX(i + 2); if (leg(a) && leg(b) && leg(c)) ix.push(at(a), at(b), at(c)); } if (ix.length < 60) return this.mf = null;
+    let lo = 9; for (let i = 1; i < pos.length; i += 3) lo = Math.min(lo, pos[i]); for (let i = 1; i < pos.length; i += 3) pos[i] -= lo;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.visible = false; F2G.add(m); return this.mf = m;
   },
   update(dt) {
-    if (this.feet && this.mf === undefined && this.mkFeet()) { const o = this.feet; this.mf.position.copy(o.position); this.mf.rotation.copy(o.rotation); this.mf.visible = o.visible; o.visible = false; this.feet = this.mf; }   /* 人体模型が読み込めたら差し替え */
+    if (this.feet && this.mf === undefined && this.mkFeet()) { const o = this.feet; this.mf.position.copy(o.position); this.mf.position.x = 13.34; this.mf.rotation.copy(o.rotation); this.mf.visible = o.visible; o.visible = false; this.feet = this.mf; }   /* 女子の霊が読み込めたら差し替え */
     if (!this.c || world.state !== 'play') return;
     const c = this.c, p = V(13.2, LH + 1.5, c.z), d = Math.hypot(camera.position.x - p.x, camera.position.z - p.z);
     if (this.st === 'on') {
@@ -26507,7 +26544,7 @@ const SCIRM = {
       add(g, new THREE.BoxGeometry(0.2, 0.012, 0.13), M({ color: 0x4c3220 }), 0, 0.034, 0);
       const br = M({ color: 0x5a4632 }); const st = add(g, new THREE.CylinderGeometry(0.018, 0.024, 0.07, 8), br, 0.03, 0.075, 0.01); st.rotation.z = -0.25;
       const perch = add(g, new THREE.CylinderGeometry(0.017, 0.02, 0.2, 8), br, 0, 0.11, 0); perch.rotation.z = Math.PI / 2 + 0.06;
-      const bw = M({ map: back }), bl = M({ map: belly }), wg = M({ map: wingT });
+      const bw = M({ map: back, color: 0xb0aaa2 }), bl = M({ map: belly, color: 0xa0988c }), wg = M({ map: wingT, color: 0xa8a198 });   /* 2026-12-26 色が明るくおもちゃに見えたので、ほこりをかぶった剥製の色に */
       /* 胴（たまご形）・胸・尾 */
       const prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push(new THREE.Vector2(Math.max(0.001, Math.sin(Math.PI * Math.pow(t, 0.85)) * 0.082 * (1 - 0.25 * t)), t * 0.23)); }
       const body = add(g, new THREE.LatheGeometry(prof, 16), bw, 0, 0.115, 0); body.scale.set(1, 1, 0.86);
@@ -26521,13 +26558,13 @@ const SCIRM = {
       /* 頭（顔は +z に作り、いつものとおり半回転させて部屋の中へ向ける） */
       const h = new THREE.Group(); h.position.set(0, 0.335, -0.008); g.add(h);
       const hd = add(h, new THREE.SphereGeometry(0.07, 16, 14), bw, 0, 0, 0); hd.scale.set(1.08, 0.92, 0.95);
-      const dm = M({ map: disc });
+      const dm = M({ map: disc, color: 0x7c7468 });
       for (const s of [-1, 1]) {
         const d = add(h, new THREE.CircleGeometry(0.036, 20), dm, s * 0.031, 0.004, 0.058); d.rotation.y = s * 0.32;
-        const eye = add(h, new THREE.SphereGeometry(0.016, 14, 12), new THREE.MeshPhongMaterial({ color: 0xe09a18, emissive: 0x2a1400, specular: 0xffffff, shininess: 90 }), s * 0.03, 0.007, 0.062); eye.scale.z = 0.6;
-        const pu = add(h, new THREE.SphereGeometry(0.0085, 10, 8), new THREE.MeshPhongMaterial({ color: 0x050403, specular: 0xffffff, shininess: 120 }), s * 0.03, 0.007, 0.0715); pu.scale.z = 0.4;
+        const eye = add(h, new THREE.SphereGeometry(0.016, 14, 12), new THREE.MeshPhongMaterial({ color: 0x5e3606, emissive: 0x080300, specular: 0x2a2a2a, shininess: 60 }), s * 0.03, 0.007, 0.062); eye.scale.z = 0.6;
+        const pu = add(h, new THREE.SphereGeometry(0.0115, 12, 8), new THREE.MeshPhongMaterial({ color: 0x050403, specular: 0x3a3a3a, shininess: 70 }), s * 0.031, 0.005, 0.0695); pu.scale.z = 0.4;
         const brow = add(h, new THREE.BoxGeometry(0.04, 0.008, 0.012), M({ color: 0x2a1c12 }), s * 0.026, 0.03, 0.06); brow.rotation.z = -s * 0.38;
-        const tuft = add(h, new THREE.ConeGeometry(0.014, 0.06, 6), bw, s * 0.047, 0.07, 0.008); tuft.rotation.set(-0.15, 0, -s * 0.35);
+        const tuft = add(h, new THREE.ConeGeometry(0.013, 0.042, 6), bw, s * 0.045, 0.064, 0.004); tuft.rotation.set(-0.35, 0, -s * 0.6);
       }
       const beak = add(h, new THREE.ConeGeometry(0.009, 0.026, 6), M({ color: 0x2e2a26 }), 0, -0.012, 0.072); beak.rotation.x = Math.PI + 0.5;
       h.rotation.y = Math.PI; this.owlH = h; this.owlP = V(19.6, Y + 2.16, -33.35);
@@ -26973,6 +27010,18 @@ const SKBROW = (root, T) => {
   for (const sx of [-1, 1]) { const d = new T.Mesh(new T.CircleGeometry(0.0195, 14), dark); d.position.set(sx * 0.0425, 0.1, 0.0765); d.rotation.y = sx * 0.35; sk.add(d); socks.push(d); }
   return { face, socks, dark };
 };
+/* 2026-12-26 骸骨・石膏像の古び：点ごとの色だけで、しみ・手あか・ほこりを付ける（絵は足さない）。白く飛んで作り物に見えていた */
+const AGED = (o, plaster) => { const g = o.geometry = o.geometry.clone(), P = g.attributes.position; if (!g.attributes.normal) g.computeVertexNormals(); const N = g.attributes.normal, C = new Float32Array(P.count * 3), q = o.scale.x < 0.5 ? o.scale : { x: 1, y: 1, z: 1 };
+  const w = (x, y, z) => (Math.sin(x * 47 + Math.sin(z * 31) * 1.9) + Math.sin(y * 39 + Math.sin(x * 27 + 1.3) * 1.7) + Math.sin(z * 53 + Math.sin(y * 33 + 2.1) * 1.6)) / 3, ss = THREE.MathUtils.smoothstep;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i) * q.x, y = P.getY(i) * q.y, z = P.getZ(i) * q.z, a = w(x, y, z), b = w(x * 2.7 + 4, plaster ? y * 0.5 : y * 2.7, z * 2.7 + 9), under = ss(-N.getY(i), 0.1, 0.8), st = ss(b, 0.12, 0.6), k = (plaster ? 0.66 : 0.6) * (1 + a * 0.16) * (1 - under * 0.34) * (1 - st * 0.3);
+    const t = Math.min(1, st * 0.75 + under * 0.5); C[i * 3] = k; C[i * 3 + 1] = k * (1 - t * (plaster ? 0.07 : 0.16)); C[i * 3 + 2] = k * (1 - t * (plaster ? 0.17 : 0.38)); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const m = o.material = o.material.clone(); m.vertexColors = true; if ('roughness' in m) m.roughness = 0.95; };
+/* 瓶の目玉：血管の走る白目と、にごった虹彩 */
+const JAREYE = ey => { const part = k => ey.getObjectByName('Eye_' + k), e1 = part(1), e2 = part(2), e3 = part(3); if (!e1 || !e2 || !e3) return;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#c2b496'; x.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 34; i++) { let a = i / 34 * 256 + rnd(-3, 3), y = 128; x.strokeStyle = `rgba(${rnd(110, 150) | 0},22,18,${rnd(0.35, 0.8).toFixed(2)})`; x.lineWidth = rnd(0.7, 1.9); x.beginPath(); x.moveTo(a, y); const end = rnd(38, 80); while (y > end) { y -= rnd(5, 10); a += rnd(-6, 6); x.lineTo(a, y); if (Math.random() < 0.25) { x.moveTo(a, y); x.lineTo(a + rnd(-12, 12), y - rnd(5, 12)); x.moveTo(a, y); } } x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; e1.geometry = new THREE.SphereGeometry(0.043, 20, 14).rotateX(Math.PI / 2); e1.material = new THREE.MeshPhongMaterial({ map: t, color: 0xb0aca4, specular: 0x555049, shininess: 60 });
+  e2.material = new THREE.MeshPhongMaterial({ color: 0x2f3f3c, specular: 0x444444, shininess: 60 }); e3.material = new THREE.MeshPhongMaterial({ color: 0x020202, specular: 0x999999, shininess: 90 }); };
 const PROPS3D = {
   m: {}, ready: false,
   load() { if (this.loading) return; this.loading = true; const ld = new GLTFLoader();
@@ -26981,11 +27030,11 @@ const PROPS3D = {
   apply() {
     if (!this.ready) return;
     if (SCIRM.built && !SCIRM.p3) { SCIRM.p3 = true; const sk = this.m.skeleton;
-      if (sk) { SCIRM.skel.clear(); const o = sk.clone(); SCIRM.skel.add(o); SCIRM.eyeFill = SKBROW(o, THREE); }   /* 2026-11-16 目の上のすき間を骨で埋める（メガネに見えないように） */
+      if (sk) { SCIRM.skel.clear(); const o = sk.clone(); SCIRM.skel.add(o); SCIRM.eyeFill = SKBROW(o, THREE); o.traverse(m => { if (m.isMesh && /^(Body_[45]|Skull_|Jaw_|BrowFill)/.test(m.name)) AGED(m); }); }   /* 2026-11-16 目の上のすき間を骨で埋める（メガネに見えないように） */
       const sh = this.m.shelf; if (sh) { SCIRM.cabG.visible = false; SCIRM.jarG.visible = false; const o = sh.clone(); o.position.set(19.8, LH, -33.35); o.rotation.y = Math.PI; F2G.add(o); o.updateMatrixWorld(true);
         /* 瓶の目玉は、棚の中の目玉の瓶に移す（目で追う動き・判定は今まで通り） */
-        const ej = o.getObjectByName('EyeJar'), ey = o.getObjectByName('Eye'); if (ej && ey) { SCIRM.eyeObj = ej; SCIRM.eyePiv = ey; SCIRM.jarP = ey.getWorldPosition(new THREE.Vector3()); } } }
-    if (ARTRM.built && !ARTRM.p3) { ARTRM.p3 = true; const bu = this.m.bust, ea = this.m.easel, dl = this.m.doll; if (bu) { ARTRM.bust.clear(); ARTRM.bust.add(bu.clone()); }
+        const ej = o.getObjectByName('EyeJar'), ey = o.getObjectByName('Eye'); if (ej && ey) { SCIRM.eyeObj = ej; SCIRM.eyePiv = ey; SCIRM.jarP = ey.getWorldPosition(new THREE.Vector3()); JAREYE(ey); } } }
+    if (ARTRM.built && !ARTRM.p3) { ARTRM.p3 = true; const bu = this.m.bust, ea = this.m.easel, dl = this.m.doll; if (bu) { const o = bu.clone(); ARTRM.bust.clear(); ARTRM.bust.add(o); o.traverse(m => { if (m.isMesh) AGED(m, true); }); }
       if (ea) for (const g of ARTRM.easels) { const o = ea.clone(), cv = o.getObjectByName('Canvas'); g.userData.cv.visible = false; g.userData.cv3 = cv; for (const c of [...g.children]) if (c !== g.userData.cv) g.remove(c); g.add(o);
         /* 描き足されていくキャンバスは、モデルのキャンバスに今までの絵を貼る */
         if (g === ARTRM.canvG && cv) { const t = new THREE.CanvasTexture(ARTRM.canvC); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; ARTRM.canvT2 = t; cv.traverse(m => { if (m.isMesh) m.material = new THREE.MeshLambertMaterial({ map: t }); }); } }
@@ -27315,8 +27364,8 @@ function urahVoice(ctx, buf, out, side, t0, len = 2.6) {
 const REDHAND = {
   list: [], next: 0, mat: null,
   mk() { const g = new THREE.Group(); scene.add(g); return { g }; },   /* 2026-11-16 形はオフタリサマの腕（壁の腕と同じモデル）を赤くした物 */
-  arm(h, S) { const I = HANDS.red.find(x => !x.used); if (!I) return false; const sl = { N: S.n, p: S.p, ceil: false, lv: player.lv }; if (!HANDS.take.call({ pool: [I] }, sl)) return false;
-    h.I = I; h.ak = sl.k; I.skin.color.setHex(0xa80c0c); I.skin.emissive.setHex(0x4a0404); I.skin.opacity = 0.88; I.root.opacity = 0.7; h.pole = V(0, 1, 0).addScaledVector(S.n, -0.6); return true; },
+  arm(h, S) { const I = HANDS.red.find(x => !x.used); if (!I) return false; const sl = { N: S.n, p: S.p, ceil: false, lv: player.lv, b0: 0.55, red: true }; if (!HANDS.take.call({ pool: [I] }, sl)) return false;
+    h.I = I; h.ak = sl.k; if (I.te) return true; I.skin.color.setHex(0xa80c0c); I.skin.emissive.setHex(0x4a0404); I.skin.opacity = 0.88; I.root.opacity = 0.7; h.pole = V(0, 1, 0).addScaledVector(S.n, -0.6); return true; },
   drop(h) { if (h.I) HANDS.give(h); h.g.visible = false; },
   /* 置ける所：進む先（3.6〜6m先）の廊下の壁。手が出ても1.2m以上通れる幅が残る所だけ */
   spot() {
@@ -27334,7 +27383,8 @@ const REDHAND = {
     if (on && world.t > this.next && this.list.length < 3 && HANDS.red.some(x => !x.used)) { this.next = world.t + rnd(H.every[0], H.every[1]); const S = this.spot(); if (S && HANDS.src) { const h = this.list.find(h => !h.g.visible) || (this.list.push(this.mk()), this.list[this.list.length - 1]);
         if (!this.arm(h, S)) return; h.g.visible = true; h.g.position.copy(S.p); h.g.lookAt(S.p.clone().add(S.n)); h.t = 0; h.k = 0; h.hit = false; h.near = false; h.dodged = false; h.n = S.n; SND.knock(S.p, 0.5); if (TEST || DEV) console.log('REDHAND', S.p.x.toFixed(1), S.p.z.toFixed(1)); } }
     for (const h of this.list) { if (!h.g.visible) continue; h.t += dt; const out = h.t < 0.25 ? h.t / 0.25 : h.t > H.life - 0.4 ? Math.max(0, (H.life - h.t) / 0.4) : 1;
-      if (h.I) { const T = h.g.position.clone().addScaledVector(h.n, 0.05 + out * H.out); T.y += Math.sin(h.t * 7.3) * 0.05; warmIK(h.I, h.ak, T, h.pole);   /* 壁の中から伸びて、指がうごめく */
+      if (h.I && h.I.te) { const T = h.g.position.clone().addScaledVector(h.n, 0.05 + H.out); h.I.claw(dt, out, h.t, T, camera.position); }
+      else if (h.I) { const T = h.g.position.clone().addScaledVector(h.n, 0.05 + out * H.out); T.y += Math.sin(h.t * 7.3) * 0.05; warmIK(h.I, h.ak, T, h.pole);   /* 壁の中から伸びて、指がうごめく */
         poseHallFingers(h.I,h.ak,'red',h.t,out); }
       if (h.t >= H.life || !on && h.t > 0.5 && h.t < H.life - 0.4) { if (h.t >= H.life) this.drop(h); else h.t = H.life - 0.4; }
       const tip = h.g.position.clone().addScaledVector(h.n, out * H.out);
@@ -30375,7 +30425,7 @@ const BUSTX = {
   crash() {
     const A2 = ARTRM, b = A2.bust, g = b.parent; b.updateMatrixWorld(true); const c = b.getWorldPosition(V()); c.y = LH + 0.05; this.cp = c.clone(); b.visible = false; this.st = 'done'; this.t = 0;
     playSfx('vase_break', { pos: c.clone(), ref: 1.4, roll: 1.0, gain: 1.3, rate: 0.7 }) || (SND.glass && SND.glass(c)); SND.thud(c.clone(), 1.6); SND.knock(c.clone(), 1.0); world.vhs = Math.max(world.vhs || 0, 0.4);
-    const m = new THREE.MeshLambertMaterial({ color: 0xe8e4da }); for (let i = 0; i < 22; i++) { const s = new THREE.Mesh(i < 3 ? new THREE.DodecahedronGeometry(rnd(0.05, 0.09), 0) : new THREE.TetrahedronGeometry(rnd(0.015, 0.045), 0), m); const a = rnd(0, 6.28), r = rnd(0.05, 0.7); s.position.set(c.x + Math.cos(a) * r, LH + 0.02, c.z + Math.sin(a) * r); s.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); scene.add(s); this.shards.push(s); }   // かけらは床に残す
+    const m = new THREE.MeshLambertMaterial({ color: 0xa9a296 }); for (let i = 0; i < 22; i++) { const s = new THREE.Mesh(i < 3 ? new THREE.DodecahedronGeometry(rnd(0.05, 0.09), 0) : new THREE.TetrahedronGeometry(rnd(0.015, 0.045), 0), m); const a = rnd(0, 6.28), r = rnd(0.05, 0.7); s.position.set(c.x + Math.cos(a) * r, LH + 0.02, c.z + Math.sin(a) * r); s.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); scene.add(s); this.shards.push(s); }   // かけらは床に残す
   },
 };
 /* デッサン人形：近くで見ていると、関節がカク、カクと1か所ずつ動いて、こちらを指さす不気味なポーズに */
@@ -33394,25 +33444,27 @@ if (LANG === 'en') setLang('en', true);   /* 自動で決めた時は保存し�
 
 /* =========================================================
    2026-11-17 電気のつき方を周ごとに変える
-   ・ふつうの日（55%）：今まで通り
-   ・暗い日（25%）：ついている蛍光灯の半分くらいが、最初から消えている
-   ・点いたり消えたりの日（20%）：同じく半分くらい消えていて、そのうち6割は、近くにいるとたまに一瞬だけパッとついて、また消える
-   ・停電の演出などで全部つけ直しても、消えている蛍光灯は消えたまま。確認用 ?tubeday=dark|blink
+   2026-12-26 本人：ついている電気が多くて怖くない → ずっとついている蛍光灯は、1本ずつ20%の確率でだけ点く（CFG.lit）
+   ・そのまま残す：玄関まわり（z>0.5）、廊下の先やトイレの点滅（flicker）、階段の一瞬だけ点く灯り
+   ・美術室・理科室はいつも消えている（灯りそのものを置かない）。音楽室は、点いていてもピアノのふたが落ちた瞬間に消えて、もう点かない
+   ・20%の周は「点いたり消えたりの日」：消えている物の4割が、近くにいるとたまに一瞬だけパッとついて、また消える
+   ・停電の演出などで全部つけ直しても、消えている蛍光灯は消えたまま。確認用 ?tubeday=blink ／ ?tubeday=old（前の点き方）／ ?tubeday=lit（全部点く）
    ========================================================= */
 const TUBEDAY = {
-  off: [], mode: 'normal',
+  off: [], mode: 'dark', CFG: { lit: 0.2, blink: 0.4 },
+  kill(t) { if (!t || !t.light) return; t.dead = true; if (t.dayOff) return; t.dayOff = true; t.on = false; t.blink = null; t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); if (t.hum) t.hum.gain.value = 0; this.off.push(t); },
   reset() {
-    for (const t of this.off) { t.on = true; t.dayOff = false; t.blink = null; }   /* 前の周の分は元に戻す */
+    for (const t of tubes) t.dead = false; for (const t of this.off) { t.on = true; t.dayOff = false; t.blink = null; }   /* 前の周の分は元に戻す */
     this.off = []; const q = (TEST || BETA) && (location.search.match(/[?&]tubeday=(\w+)/) || [])[1];
-    const x = Math.random(); this.mode = q || (x < 0.55 ? 'normal' : x < 0.8 ? 'dark' : 'blink'); if (this.mode === 'normal') return;
-    for (const t of tubes) { if (t.state === 'off' || t.state === 'flicker' || !t.light || t.pos.z > 0.5 || Math.random() > 0.5) continue;   /* 玄関まわりは除く */
+    const old = q === 'old'; this.mode = q === 'blink' || (!q && Math.random() < 0.2) ? 'blink' : q || 'dark'; if (q === 'lit') return; if (old && Math.random() < 0.55) return;
+    for (const t of tubes) { if (t.state === 'off' || t.state === 'flicker' || !t.light || t.pos.z > 0.5 || STAIR_LAMPS.includes(t) || Math.random() < (old ? 0.5 : this.CFG.lit)) continue;
       t.dayOff = true; t.on = false; t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); if (t.hum) t.hum.gain.value = 0;
-      t.blink = this.mode === 'blink' && Math.random() < 0.6 ? { next: rnd(4, 15), on: 0 } : null; this.off.push(t); }
+      t.blink = this.mode === 'blink' && Math.random() < this.CFG.blink ? { next: rnd(4, 15), on: 0 } : null; this.off.push(t); }
     if (TEST || DEV) console.log('TUBEDAY', this.mode, this.off.length);
   },
   update(dt) {
     if (world.state !== 'play' || world.dark || world.blackout) return;
-    for (const t of this.off) { const B = t.blink; if (!B || t.manual) continue;
+    for (const t of this.off) { const B = t.blink; if (!B || t.manual || t.dead) continue;
       if (B.on > 0) { B.on -= dt; if (B.on <= 0) { t.on = false; B.n--; if (B.n > 0) B.gap = rnd(0.06, 0.18); else B.next = rnd(8, 25); } continue; }
       if (B.gap > 0) { B.gap -= dt; if (B.gap <= 0) { t.on = true; B.on = rnd(0.05, 0.15); } continue; }
       B.next -= dt; if (B.next > 0) continue; const near = Math.abs(t.pos.y - camera.position.y) < 2.4 && camera.position.distanceTo(t.pos) < 14; if (!near) { B.next = rnd(2, 5); continue; }
@@ -33421,7 +33473,7 @@ const TUBEDAY = {
   },
 };
 /* 2026-12-21 本人の指示：時間がたつほど、蛍光灯が1本ずつ切れていき、早めにほぼ全部消える。
-   ・始まって35秒から、7〜12秒ごとに1本（切れる前に数回チカチカして、ジジッと鳴る）。玄関まわり（z>0.5）は最後まで残す
+   ・始まって35秒から、7〜12秒ごとに1本（切れる前に数回チカチカして、ジジッと鳴る）。玄関まわり（z>0.5）と、点滅している物（廊下の先・トイレ。2026-12-26 本人：ホラーとして効いているので残したい）は最後まで残す
    ・だいたい3分で、玄関まわり以外のほぼ全部が消える。ブレーカーで全部つけ直しても、切れた物は消えたまま。確認用 ?tubefade=速さの倍率（例 4） */
 const TUBEFADE = { next: 35, dying: [],
   reset() { this.next = 35; this.dying = []; },
@@ -33433,7 +33485,7 @@ const TUBEFADE = { next: 35, dying: [],
       d.t = d.seq[d.k]; }
     this.dying = this.dying.filter(d => !d.done);
     this.next -= dt * sp; if (this.next > 0) return; this.next = rnd(7, 12);
-    const cand = tubes.filter(t => t.on && !t.dayOff && !t.manual && t.light && t.pos.z <= 0.5 && !STAIR_LAMPS.includes(t) && !this.dying.some(d => d.tube === t));
+    const cand = tubes.filter(t => t.on && !t.dayOff && !t.manual && t.light && t.state !== 'flicker' && t.pos.z <= 0.5 && !STAIR_LAMPS.includes(t) && !this.dying.some(d => d.tube === t));
     if (!cand.length) return; const t = pick(cand);
     this.dying.push({ tube: t, k: 0, t: 0, seq: [0.07, 0.12, 0.05, 0.3, 0.06, 0.08] });
     if (camera.position.distanceTo(t.pos) < 14) { try { playSfx('fl_chin', { pos: t.pos.clone(), ref: 1.0, roll: 3.0, gain: 0.8 }); } catch (e) { } }
