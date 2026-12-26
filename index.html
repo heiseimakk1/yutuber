@@ -10105,7 +10105,7 @@ const WD = {
     let d;
     if (this.interest > 0) {   // 一度目撃されると、少しずつプレイヤーの近くを通るようになる
       const want = this.interest === 1 ? 11 : 6;
-      const cs = this.dests.filter(k => k !== this.node).sort((a, b) => Math.abs(distTo(NAV[a][0], NAV[a][1]) - want) - Math.abs(distTo(NAV[b][0], NAV[b][1]) - want));
+      const cs = this.dests.filter(k => k !== this.node && NAV[k]).sort((a, b) => Math.abs(distTo(NAV[a][0], NAV[a][1]) - want) - Math.abs(distTo(NAV[b][0], NAV[b][1]) - want));
       d = pick(cs.slice(0, 3));
     } else { const ds0 = URAV.far(this.dests.filter(k => NAV[k]), k => nodePos(k)), ds1 = ds0.filter(k => !saltNear(nodePos(k))), ds = ds1.length ? ds1 : ds0; let g = 0; do d = pick(ds); while (d === this.node && g++ < 10); }   /* 2026-11-16 オフタリサマから12m以上離れた所へ */
     this.path = navSkip(this.pos, navPath(nearestNode(this.pos.x, this.pos.z, undefined, this.pos.y), d));   /* 2026-11-19 92番 */
@@ -10339,11 +10339,11 @@ const HIDE = {
     const spCh = typeof SP !== 'undefined' && SP.st === 'chase';
     if (CH.state === 'chase') {
       const d = distTo(WD.pos.x, WD.pos.z);
-      if (chance(pFound(d, seenEntering))) { this.ending = 'found'; this.foundBy = 'woman'; this.beginFound(); }
+      if (HFATE.roll('woman', d, seenEntering)) { this.ending = 'found'; this.foundBy = 'woman'; this.beginFound(); }
       else { this.ending = 'normal'; this.beginEnding(); }
     } else if (spCh) {
       const d = Math.hypot(SP.pos.x - player.x, SP.pos.z - player.z), seenSp = world.t - (SP.seenAt || -9) < 0.4;
-      if (chance(pFound(d, seenSp))) { this.ending = 'found'; this.foundBy = 'spider'; this.beginFound(); }
+      if (HFATE.roll('spider', d, seenSp)) { this.ending = 'found'; this.foundBy = 'spider'; this.beginFound(); }
     }
   },
   beginEnding() {
@@ -10416,11 +10416,11 @@ const HIDE = {
     const L2 = DIM.lightNear(lkP(lk, 0, 0, 0.94)); const la = lkLocal(lk, WD.pos.x, WD.pos.z)[0];
     switch (this.ph) {
       case 'approach': {   // 前を通り過ぎる
-        if (!WD.extra && !WD.path.length) { WD.extra = lkP(lk, this.passDir * 9, 0, 0.49); this.ph = 'pass'; }
+        if ((!WD.extra && !WD.path.length) || this.t > 8) { WD.path = []; WD.extra = lkP(lk, this.passDir * 9, 0, 0.49); this.ph = 'pass'; this.t = 0; }   /* 2026-12-26 近づけない時も、8秒で次へ進む */
         WD.stepAlong(dt, 1.6); break;
       }
       case 'pass': {
-        const done = WD.stepAlong(dt, 1.1);
+        const done = WD.stepAlong(dt, 1.1) || this.t > 9;   /* 2026-12-26 部屋の中のロッカーでは9m先が壁の向こうになり、ずっと前にとどまっていた */
         if (Math.abs(la) < 1.6 && !this.dimmed) { this.dimmed = true; if (L2) DIM.dimAt(L2, 3.2); }   // 前を通る瞬間、廊下が暗くなる
         if (Math.abs(la) < 0.6) this.passed = true;
         if (this.passed && Math.abs(la) > 1.2 && this.ending === 'opened') {
@@ -10428,7 +10428,7 @@ const HIDE = {
           WD.borrow(); WD.scripted = false; sgSetOpacity(0); this.ph = 'fakeSteps'; this.t = 0; this.fakeSteps();
           break;
         }
-        if (done) { this.dimmed = false; this.passed = false; this.ph = this.ending === 'longstay' ? 'long' : 'quiet'; WD.scripted = false; WD.wait = 0.01; WD.noDetectUntil = world.t + 25; WD.node = nearestNode(WD.pos.x, WD.pos.z); }
+        if (done) { this.dimmed = false; this.passed = false; this.ph = this.ending === 'longstay' ? 'long' : 'quiet'; WD.scripted = false; if (this.ph === 'long') { WD.wait = 0.01; WD.noDetectUntil = world.t + 25; WD.node = nearestNode(WD.pos.x, WD.pos.z, undefined, WD.pos.y); } else HFATE.away('woman'); }
         break;
       }
       case 'fakeSteps': if (this.t > 4.6) { this.ph = 'waitOpen'; } break;
@@ -11913,7 +11913,7 @@ const ACC = {
   mk: {
     // いかついサングラス：太い黒縁・角ばった大きな黒レンズ・小さな白い映り込み
     shades(A) {
-      const G = new THREE.Group(), E = A.E, z = 0.118, k = 4.5;
+      const G = new THREE.Group(), E = A.E, z = 0.118, k = avatar.N ? 2.5 : 4.5;
       const lens = sx => [[0.014, 0.024], [0.097, 0.027], [0.1, 0.004], [0.084, -0.027], [0.026, -0.03], [0.012, -0.006]].map(([x, y]) => [x * sx, y]);
       const outer = A.poly([[-0.108, 0.04], [0.108, 0.04], [0.111, 0.005], [0.091, -0.04], [0.02, -0.038], [0.009, -0.006], [-0.009, -0.006], [-0.02, -0.038], [-0.091, -0.04], [-0.111, 0.005]]);
       outer.holes.push(A.poly(lens(1)), A.poly(lens(-1).reverse()));
@@ -11927,13 +11927,13 @@ const ACC = {
         const l = new THREE.Mesh(A.bend(lg, k), lensM); l.position.set(0, E, z + 0.002); G.add(l);
         const rg = new THREE.ShapeGeometry(A.poly([[0.056, 0.017], [0.066, 0.017], [0.058, 0.007], [0.052, 0.007]].map(([x, y]) => [x * sx, y])));
         const rf = new THREE.Mesh(A.bend(rg, k), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); rf.position.set(0, E, z + 0.0035); G.add(rf);
-        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.011, 0.165), frameM); tm.position.set(0.109 * sx, E + 0.016, -0.02); tm.rotation.y = 0.03 * sx; G.add(tm);   // つる（耳へ）
+        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.011, 0.165), frameM); tm.position.set(0.109 * sx, E + (avatar.N ? 0.009 : 0.016), avatar.N ? -0.002 : -0.02); tm.rotation.y = 0.03 * sx; G.add(tm);   // つる（耳へ）
       }
       G.userData.c = V(0, E, z); return G;
     },
     // パーティーなサングラス：大きな黄色い星のフレームとピンクのレンズ
     party(A) {
-      const G = new THREE.Group(), E = A.E + 0.008, z = 0.12, k = 3.5, cx = 0.06, R = 0.064, r = 0.034;
+      const G = new THREE.Group(), E = A.E + 0.008, z = 0.12, k = avatar.N ? 2.3 : 3.5, cx = 0.06, R = 0.064, r = 0.034;
       const yM = A.M(0xffd21a, { roughness: 0.35, emissive: 0x2a1d00 }), pM = A.M(0xff5fa8, { roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.86, emissive: 0x3a0820 });
       for (const sx of [1, -1]) {
         const s = A.poly(A.star(cx * sx, 0, R, r)); const h = new THREE.Path(); h.absarc(cx * sx, -0.002, 0.024, 0, Math.PI * 2, true); s.holes.push(h);
@@ -11943,13 +11943,13 @@ const ACC = {
         const l = new THREE.Mesh(A.bend(lg, k), pM); l.position.set(0, E, z + 0.0005); G.add(l);
         const rg = new THREE.CircleGeometry(0.006, 8); rg.translate(cx * sx + 0.01, 0.01, 0);
         const rf = new THREE.Mesh(A.bend(rg, k), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); rf.position.set(0, E, z + 0.003); G.add(rf);
-        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.165), yM); tm.position.set(0.112 * sx, E + 0.01, -0.02); G.add(tm);
+        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.165), yM); tm.position.set(0.112 * sx, E + 0.01, avatar.N ? -0.002 : -0.02); G.add(tm);
       }
       G.userData.c = V(0, E, z); return G;
     },
     // 猫耳カチューシャ：細い黒のバンド＋三角の耳（内側は淡いピンク）
     ears(A) {
-      const G = new THREE.Group(), cy = 0.165, cz = 0.02, R = 0.121, sy = 1.1;
+      const G = new THREE.Group(), cy = 0.165, cz = 0.02, R = avatar.N ? 0.089 : 0.121, sy = avatar.N ? 1.335 : 1.1;
       const bM = A.M(0x141416, { roughness: 0.45 }), pM = A.M(0xf4b9c8, { roughness: 0.8 });
       const band = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0042, 6, 48, Math.PI + 0.42), bM); band.rotation.z = -0.21; band.scale.y = sy; band.position.set(0, cy, cz); G.add(band);
       const ear = A.poly([[-0.032, 0], [0.032, 0], [0.004, 0.068]]), inn = A.poly([[-0.019, 0.006], [0.019, 0.006], [0.003, 0.05]]);
@@ -11972,7 +11972,7 @@ const ACC = {
       const NU = 48, NV = 30, y0 = 0.372, y1 = -0.08, pos = [], uv = [], idx = [];
       const pt = (u, v) => {
         const y = y0 + (y1 - y0) * v, gp = gap(y), th = gp + u * (Math.PI * 2 - gp * 2), s = Math.sin(th), c = Math.cos(th);
-        let r = rAt(y); const fl = Math.max(0, r - 0.153); if (c < 0) r = 0.153 + fl * (0.4 + 0.6 * Math.abs(s));   // 後ろは広がりすぎない
+        let r = rAt(y); const fl = Math.max(0, r - 0.153); if (c < 0) r = Math.min(r, 0.153) + fl * (0.4 + 0.6 * Math.abs(s));   // 後ろは広がりすぎない
         const zs = 1.04 + 0.08 * c; return [r * s, y, r * c * zs - 0.022 - (y > 0.3 ? (y - 0.3) * 0.25 : 0)];
       };
       for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { pos.push(...pt(i / NU, j / NV)); uv.push(i / NU * 5, (1 - j / NV) * 2.4); }
@@ -12017,10 +12017,13 @@ const ACC = {
       return P;
     },
   },
+  /* 2026-12-26 新しい主人公は頭が小さい：前の体の大きさのままだと、サングラスが顔より広く浮き、猫耳のバンドも浮き、リコーダーは口の下から出ていた。
+     顔と髪の寸法を測って合わせた。s＝大きさ、x・y・z＝置く場所（頭の骨から）。?oldme の前の体では使わない */
+  FIT: { shades: { s: 0.72, y: 0.151 - 0.15 * 0.72, z: 0.11 - 0.118 * 0.72 }, party: { s: 0.66, y: 0.153 - 0.158 * 0.66, z: 0.111 - 0.12 * 0.66 }, ears: { x: 0.0105 }, recorder: { y: 0.076, z: 0.088 } },
   build() {
     if (this.built) return true; if (!avatar.ready || !avatar.bones.Head) return false;
     const hb = avatar.bones.Head;
-    for (const id in this.mk) { const g = this.mk[id](this); if (avatar.N && id === 'recorder') g.position.y -= 0.014; g.name = 'acc_' + id; g.visible = !!this.st[id]; g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); hb.add(g); this.g[id] = g; }
+    for (const id in this.mk) { const g = this.mk[id](this); if (avatar.N && this.FIT[id]) { const F = this.FIT[id]; if (F.s) g.scale.setScalar(F.s); for (const a of 'xyz') if (F[a] !== undefined) g.position[a] = F[a]; } g.name = 'acc_' + id; g.visible = !!this.st[id]; g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); hb.add(g); this.g[id] = g; }
     this.built = true;
     try { const v = avatar.root.visible, vis = {}; avatar.root.visible = true; for (const id in this.g) { vis[id] = this.g[id].visible; this.g[id].visible = true; } renderer.compile(avatar.root, selfCam, scene); for (const id in this.g) this.g[id].visible = vis[id]; avatar.root.visible = v; } catch (e) { console.warn('小物の準備', e); }   // 初めて映る瞬間に止まらないよう前もって作る
     return true;
@@ -17470,7 +17473,7 @@ const MANN = {
     if (world.mannRun) {
       /* 2026-11-15 つっかえ救済は、実際に動こうとしている時（歩き・追跡の「走る」）だけ。構え・胴体を回す・のけぞり・向きを変える間は計測しない。戻すのは画面に映っていない時だけ */
       const mv = this.st === 'walk' || (this.st === 'hunt' && this.hph === 'run');
-      if (['walk', 'hunt'].includes(this.st) || this._stuck) stuckWatch(this, this.pos, mv, dt, () => { if (onScreen(this.head(), 1.05) && clearLine(this.head(), [this.root])) return false; const n = nearestNode(this.pos.x, this.pos.z, undefined, this.pos.y), q = nodePos(n); this.pos.set(q.x, q.y || 0, q.z); this.apply(); this.path = []; this.rep = 0; if (this.st === 'walk') this.walkTo(pick(WD.dests)); });
+      if (['walk', 'hunt'].includes(this.st) || this._stuck) stuckWatch(this, this.pos, mv, dt, () => { if (onScreen(this.head(), 1.05) && clearLine(this.head(), [this.root])) return false; const n = nearestNode(this.pos.x, this.pos.z, undefined, this.pos.y), q = nodePos(n); this.pos.set(q.x, q.y || 0, q.z); this.apply(); this.path = []; this.rep = 0; if (this.st === 'walk') this.walkTo(pick(WD.dests.filter(k => NAV[k]))); });
       return this.updEnemy(dt);
     }
     if (this.runPlan) { this.finWatch(dt); return this.updRunEvent(dt); }
@@ -17732,21 +17735,21 @@ const MANN = {
       if ((world.batUsed || 0) < (world.mannRun ? (world.enemyAt ?? 20) : 20) && !/[?&]mannv=spawn_now\b/.test(location.search)) return;
       const ks = WD.dests.filter(k => NAV[k]), far = ks.filter(k => { const p = nodePos(k); return Math.hypot(p.x - player.x, p.z - player.z) > 12 && !onScreen(V(p.x, (p.y || 0) + 1.2, p.z), 1.1); });   /* 2026-11-15 dests は場所の名前（座標ではない）ので座標に直す */
       const p0 = nodePos(pick(far.length ? far : ks)); this.pos.set(p0.x, p0.y || 0, p0.z); this.heading = rnd(0, 6.28); this.apply();
-      this.setOp(1); this.hy = 0; this.hp = 0; this.lookHead(); this.st = 'walk'; this.play('Walk', 1); this.walkTo(pick(WD.dests)); if (TEST || DEV) console.log('MANN appeared', p0.x.toFixed(1), p0.z.toFixed(1));
+      this.setOp(1); this.hy = 0; this.hp = 0; this.lookHead(); this.st = 'walk'; this.play('Walk', 1); this.walkTo(pick(WD.dests.filter(k => NAV[k]))); if (TEST || DEV) console.log('MANN appeared', p0.x.toFixed(1), p0.z.toFixed(1));
       return;
     }
     if (this.st === 'stand') {   // 保健室の前に立っている（首が回っても、見つめ続けても走らない）
       const vis = onScreen(H, 1) && clearLine(H), d = Math.hypot(player.x - this.pos.x, player.z - this.pos.z);
       if (vis && d < 14) this.seenOnce = true;
       const go = this.ev === 'far' ? (d > 9 && !vis) : (this.seenOnce && !vis);   // 目を一瞬離した隙に／その場を離れたら
-      if (go && world.t > 8) { this.bonked = false; this.st = 'walk'; this.col.on = false; this.play('Walk', 1); this.hy = 0; this.hp = 0; this.lookHead(); this.walkTo(pick(WD.dests)); }
+      if (go && world.t > 8) { this.bonked = false; this.st = 'walk'; this.col.on = false; this.play('Walk', 1); this.hy = 0; this.hp = 0; this.lookHead(); this.walkTo(pick(WD.dests.filter(k => NAV[k]))); }
       return;
     }
     const near = Math.hypot(player.x - this.pos.x, player.z - this.pos.z), same = Math.abs(this.pos.y - player.y) < 1.0;
     if (same && near < 0.75 && !player.hidden && this.st !== 'stun' && !this.back && catchClear(this.pos, this.lv())) { this.capture(); return; }
     switch (this.st) {
       case 'walk': {
-        if (URAV.near(this.pos) && world.t > (this.fleeUntil || 0) && URAV.flee(this)) { this.fleeUntil = world.t + 6; this.walkTo(URAV.farthest(WD.dests, k => nodePos(k))); }   /* 2026-11-16 オフタリサマから走って逃げる */
+        if (URAV.near(this.pos) && world.t > (this.fleeUntil || 0) && URAV.flee(this)) { this.fleeUntil = world.t + 6; this.walkTo(URAV.farthest(WD.dests.filter(k => NAV[k]), k => nodePos(k))); }   /* 2026-11-16 オフタリサマから走って逃げる */
         let move = (world.t < (this.fleeUntil || 0) ? 1.6 : OMEN.spd('mann', 0.95)) * dt * (globalThis.PKH && globalThis.PKH(this) ? 0 : 1);   /* 2026-11-17 部屋をのぞいている間は止まる */
         while (move > 0 && this.path.length) {
           const t = this.path[0], dx = t.x - this.pos.x, dz = t.z - this.pos.z, d = Math.hypot(dx, dz);
@@ -17844,7 +17847,7 @@ const MANN = {
         const sees = this.seesPlayer(world.dark ? 20 : 14, 3.2);
         this.lostT = (sees || (this.prog && this.prog.t === 0) || stairZone(this.pos.x, this.pos.z)) ? 0 : (this.lostT || 0) + dt;
         if (this.hph !== 'rest' && this.canCharge()) { this.procOff(); this.face(this.toPlayer(), 1, 50); this.windup(0); }   /* 開けた所で距離があれば猛ダッシュ */
-        else if (this.lostT > 12 * beadsK() || this.t > 60 || player.hidden) { this.creepOff();   /* 2026-11-20 160番：数珠は内田くんにも */ this.st = 'walk'; this.bonked = false; this.rattleStop(); this.play('Walk', 1); this.walkTo(pick(WD.dests)); }
+        else if (this.lostT > 12 * beadsK() || this.t > 60 || player.hidden) { const hidNow = player.hidden; this.creepOff();   /* 2026-11-20 160番：数珠は内田くんにも */ this.st = 'walk'; this.bonked = false; this.rattleStop(); this.play('Walk', 1); this.walkTo(pick(WD.dests.filter(k => NAV[k]))); if (hidNow) HFATE.away('mann'); }
         break;
       }
       case 'stun': {   // 2026-11-14 壁に激突：のけぞって跳ね返り、首が1回転半してから、すごい勢いで追う相手を向く
@@ -19640,7 +19643,7 @@ hudTap($('#crouchBtn'), () => CROUCH.toggle());
    ・中では視線をほぼ横だけに（上下は少し・左右は外向きから±70°くらい）。動けない
    ・隠れただけで撮れ高（D・10）。追われていて見失わせたら（B・40）
    ・逆さ女に追われている時：入るところを見られていたら、来て覗き込まれ、そのまま襲われる
-     見失わせても、4割は「去った」と思わせてから、上から逆さの顔が下りてきて覗き込み、襲われる（A・70） */
+     見失わせても、2割（2026-12-26 4割から）は「去った」と思わせてから、上から逆さの顔が下りてきて覗き込み、襲われる（A・70） */
 const UNDER = {
   on: false, sp: null, cam: V(), yaw0: 0, t: 0, by: null, ph: '', pt: 0, back: null, trapAt: 0, seenIn: false,
   spots() {
@@ -19675,7 +19678,7 @@ const UNDER = {
     this.seenIn = CH.state === 'chase' && (world.t - CH.seenAt < 0.4 || CH.sees());
     this.by = CH.state === 'chase' ? 'woman' : (typeof SP !== 'undefined' && SP.st === 'chase') ? 'spider' : CROUCH.chasing() ? 'mann' : null;
     this.up = !CROUCH.on; this.from = this.up ? camera.position.clone() : null;   /* 立ったまま入った時は、出た時も立っている */
-    this.on = true; this.sp = sp; this.t = 0; this.ph = this.by === 'woman' && this.seenIn ? 'found' : ''; this.pt = 0;
+    this.on = true; this.sp = sp; this.t = 0; this.ph = this.by === 'woman' ? (HFATE.roll('woman', Math.hypot(WD.pos.x - player.x, WD.pos.z - player.z), this.seenIn) ? 'found' : 'lost') : ''; this.pt = 0; this.wT = 0; this.wD = 99; this.wS = 0; this.lkT = rnd(1.2, 2.4);
     this.back = { x: player.x, z: player.z }; this.cam.set(ix, sp.fy + sp.h, iz); this.out = V(dx, 0, dz).normalize();
     player.hidden = true; look.yaw = this.yaw0; look.pitch = 0; if (gyro.got) gyro.ref = gyro.acc;
     // 2026-11-15 下のすき間の高さ（床から、ベッド・ピアノの裏まで）。覗き込む顔の高さと向きに使う
@@ -19712,10 +19715,16 @@ const UNDER = {
     if (this.ph === '' && this.by) {   // 追ってきた怪異が見失った
       const still = this.by === 'woman' ? CH.state !== 'off' : this.by === 'spider' ? SP.st === 'chase' : CROUCH.chasing();
       if (!still && this.t > 1.2) { if (rec.active) award('underEscape', sp.name + 'の下でやり過ごす', 40); CHATLOG.add('underEscape');
-        if (this.by === 'woman' && womanOn() && chance(0.4)) { this.ph = 'trap'; this.trapAt = this.t + rnd(2.5, 4.5); }
+        if (this.by === 'woman' && womanOn() && chance(0.2)) { this.ph = 'trap'; this.trapAt = this.t + rnd(5, 8); }
         this.by = null; }
     }
-    if (this.ph === 'found' && (CH.state === 'off' || Math.hypot(WD.pos.x - this.back.x, WD.pos.z - this.back.z) < 2.2)) this.startPeek();
+    /* 2026-12-26 本人の指摘：もぐったあと、目の前で右往左往するだけで、襲わないし離れもしなかった（家具にさえぎられて行き先に着けず、あきらめる時間も無かった）
+       ・見つかった時：近づいて、それ以上寄れなくなったら（長くても7秒で）のぞき込んで襲う
+       ・見つからなかった時：近くまで来て1〜2秒見回し、離れた所へ行く（長くても6秒） */
+    if (this.ph === 'found' || this.ph === 'lost') { const d = Math.hypot(WD.pos.x - this.back.x, WD.pos.z - this.back.z), same = Math.abs(WD.pos.y - player.y) < 1.2; this.wT += dt; if (d < this.wD - 0.15) { this.wD = d; this.wS = 0; } else this.wS += dt;
+      if (this.ph === 'found') { if (CH.state === 'off' || d < 2.2 && same || d < 4.5 && same && this.wS > 0.7 || this.wT > 7) this.startPeek(); }
+      else if (CH.state === 'off') this.ph = '';
+      else if (d < 2.6 && same || this.wS > 0.9 || this.wT > 6) { if (CH.state !== 'search') { CH.state = 'search'; CH.searchT = 9; } this.lkT -= dt; if (this.lkT <= 0) { CH.stop(); HFATE.away('woman'); this.ph = ''; } } }
     if (this.ph === 'trap' && this.t >= this.trapAt) { if (womanOn() && !WD.borrowed && !CAP.on) { this.trap = true; this.startPeek(); } else this.ph = ''; }
     if (this.ph === 'peek') {
       this.pt += dt; const k = smooth(0, 0.55, this.pt); this.place(this.peekPos(k));
@@ -20157,7 +20166,7 @@ function tick(now) {
   }
   for (const fx2 of allFixtures) { if (fx2.jig > 0) { fx2.jig -= dt; fx2.cover.position.y = -0.07 + Math.sin(fx2.jig * 90) * 0.006; } }
   // スマホのライト（一瞬弱まる演出）
-  if (!world.dark) { flashDip = Math.max(0, flashDip - dt); flash.intensity = (RED.on ? 0.75 : 1) * (SP.wrap && SP.wrap.visible && (SP.st === 'drop' || SP.st === 'latch' || SP.st === 'peel') ? clamp(camera.position.distanceTo(SP.wrap.position) / 2.4, 0.12, 1) : 1) * (woman.root.visible && woman.opacity > 0.5 ? clamp(camera.position.distanceTo(headWorld(woman, V())) / 2.2, 0.2, 1) : 1) * (MD.ph === 'face' ? 9 : CAP.on ? LIT.int * clamp(CAP.dist / 1.6, 0.1, 1) : flashDip > 0 ? 3 : player.hidden ? 1.2 : LIT.int) * (GOLDLIT && !CAP.on && MD.ph !== 'face' ? 1.35 : 1) * (world.jyK > 0 || world.ptK > 0 ? 1 - 0.8 * Math.max(world.jyK || 0, world.ptK || 0) : 1) * (MD.ph === 'face' ? 1 : CHFLK.k); /* 顔が白飛びしないように。じゆうちょうをのぞいている間は弱める */ }
+  if (!world.dark) { flashDip = Math.max(0, flashDip - dt); flash.intensity = (RED.on ? 0.75 : 1) * (SP.wrap && SP.wrap.visible && (SP.st === 'drop' || SP.st === 'latch' || SP.st === 'peel') ? clamp(camera.position.distanceTo(SP.wrap.position) / 2.4, 0.12, 1) : 1) * (woman.root.visible && woman.opacity > 0.5 ? clamp(camera.position.distanceTo(headWorld(woman, V())) / 2.2, 0.2, 1) : 1) * (MD.ph === 'face' ? 9 : CAP.on ? LIT.int * clamp(CAP.dist / 1.6, 0.1, 1) : flashDip > 0 ? 3 : player.hidden ? 1.2 : LIT.int) * (GOLDLIT && !CAP.on && MD.ph !== 'face' ? 1.35 : 1) * (world.jyK > 0 || world.ptK > 0 ? 1 - 0.8 * Math.max(world.jyK || 0, world.ptK || 0) : 1) * (MD.ph === 'face' ? 1 : CHFLK.k) * (world.t - (world.nomiAt ?? -9) < 0.1 ? world.nomiK : 1);   /* のみ込まれる場面：目の前の手と歯が白く飛ばないように */ /* 顔が白飛びしないように。じゆうちょうをのぞいている間は弱める */ }
   updateStalls(dt); TDOOR.update(dt);
   updateInteractions();
   DIM.update(dt); applyLights(dt); FL.update(dt); STAIRBLINK.update(dt);
@@ -23113,7 +23122,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.215';
+const VERSION = '1.0.218';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -27491,10 +27500,12 @@ const URGAIT = {
     for (const L of this.legs) {
       let T = L.P, curl = 0.1; const out = V(Math.cos(U.by) * L.side, 0, -Math.sin(U.by) * L.side);   // 体の外側
       if (L.sw) { const u = clamp(L.sw.t / L.sw.dur, 0, 1), e = u * u * (3 - 2 * u); T = L.sw.a.clone().lerp(L.sw.b, e);
-        if (L.sw.front) { T.y += Math.sin(Math.PI * Math.min(1, u * 1.25)) * 0.75 * s; T.addScaledVector(out, Math.sin(Math.PI * u) * 0.15 * s); curl = 0.9 - u * 0.8; }   // 前足：大きく振り上げて、伸ばして遠くへ振り下ろす
+        if (L.sw.front) { T.y += Math.sin(Math.PI * Math.min(1, u * 1.25)) * 0.75 * s; T.addScaledVector(out, Math.sin(Math.PI * u) * (U.neo ? 0.36 : 0.15) * s); curl = 0.9 - u * 0.8; }   // 前足：大きく振り上げて、伸ばして遠くへ振り下ろす
         else { T.y += Math.sin(Math.PI * u) * 0.5 * s; T.addScaledVector(out, Math.sin(Math.PI * u) * 0.3 * s); curl = 0.7; } }   // 後ろ足：外へ開いて振りかぶり、ひじを締める
+      if (U.neo) { const S = U.bones[L.k + 'Shoulder'].getWorldPosition(V()), m = 1.10 * s, h = Math.hypot(T.x - S.x, T.z - S.z); T = T.clone(); if (h < m) T.y = Math.max(L.P.y, Math.min(T.y, S.y - Math.sqrt(m * m - h * h)));
+        /* 体の下・着物の中に入った手は、外へずらす */ const cx = U.root.position.x, cz = U.root.position.z; let dx = T.x - cx, dz = T.z - cz; const cs = Math.cos(U.by), sn = Math.sin(U.by); let lx = dx * cs - dz * sn, lz = dx * sn + dz * cs; const sd = L.side; if (lx * sd < 0.30 * s && Math.abs(lz) < 0.95 * s) lx = sd * 0.30 * s; const rr = Math.hypot(lx, lz), R0 = 0.60 * s; if (rr < R0) { lx *= R0 / Math.max(rr, 1e-3); lz *= R0 / Math.max(rr, 1e-3); } const nx = cx + lx * cs + lz * sn, nz = cz - lx * sn + lz * cs; if (Math.hypot(nx - T.x, nz - T.z) > 1e-4) { T.x = nx; T.z = nz; if (!L.sw) { L.P.x = nx; L.P.z = nz; } } }
       const fwd = V(Math.sin(U.by), 0, Math.cos(U.by)).multiplyScalar(L.fz);
-      const pole = up.clone().multiplyScalar(1.0).addScaledVector(out, 0.55).addScaledVector(fwd, L.sw && !L.sw.front ? -0.35 : 0.15);
+      const pole = up.clone().multiplyScalar(1.0).addScaledVector(out, U.neo ? 1.15 : 0.55).addScaledVector(fwd, L.sw && !L.sw.front ? -0.35 : 0.15);
       this.solve(L.k, T, pole);
       for (let i = 0; i < 5; i++) { const fb = U.bones[L.k + 'Finger' + i]; if (fb) fb.quaternion.copy(U.rest[L.k + 'Finger' + i]).multiply(_uq.setFromEuler(_ue.set(curl, 0, 0))); }
     }
@@ -27936,6 +27947,7 @@ const URPREY = {
   },
   feed(dt) {
     const U = URAH, C = this.cur, A2 = this.K[C.k], t = C.t, SINK0 = 1.0, SINK = 2.6, DEPTH = 2.3;
+    if (U.neo && !C.sunk) { const dx = C.x - U.pos.x, dz = C.z - U.pos.z, d = Math.hypot(dx, dz); if (d > 1.0) { const m = Math.min(d - 1.0, dt * 1.6) / d; U.pos.x += dx * m; U.pos.z += dz * m; } }   /* お腹の口が届く所まで、かぶさる */
     /* つかむ：天井のクモ女は引きずり下ろす（0.6秒） */
     const pull = C.k === 'spider' ? clamp(t / 0.6, 0, 1) : 1, topY = C.k === 'spider' ? lerp(C.top0, C.y0 + 0.5, pull * pull) : C.y0 + 0.9;
     if (C.k === 'spider' && pull >= 1 && !SP.onFloor) SP.onFloor = true;
@@ -28425,7 +28437,14 @@ const URAH = {
   EXTRA: { ue0: [24.2, -30.6, 'B', 0], ue1: [23.1, -28.7, 'ES', 0], ue2: [23.1, -28.7, 'EU', LH], ue3: [23.1, -30.9, '2D', LH] },
   sp(kind) { const C = URAH_CFG, W = CONFIG.walkSpeed, k = clamp((world.t - (this.chaseAt ?? world.t)) / C.rampT, 0, 1), r = C[kind + 'K']; if (kind === 'walk' && OMEN.S.urah) return OMEN.spd('urah', 0); return W * (kind === 'walk' ? (this.wk ?? r[0]) : lerp(r[0], r[1], k) * (this.st === 'alert' ? 1 : RUNX.chase())) * (this.eatMul || 1); },   /* 2026-11-16 ほかの怪異を食べるたびに1.08倍 */
   sc() { const q = (TEST || BETA || DEV) ? +new URLSearchParams(location.search).get('urahscale') : 0; return q > 0.5 && q < 2 ? q : URAH_CFG.scale; },
+  /* 2026-12-26 新しい体（ofutari/）。?oldur で前の体。読めない時も前の体に戻る */
   async load() {
+    if (!/[?&]oldur\b/.test(location.search)) try {
+      const dir = (BETA ? '../' : './') + 'ofutari/', M = await import(dir + 'ofutari.js'), g = await new GLTFLoader().loadAsync(dir + 'ofutari.glb'); await M.setup(THREE, this, g);
+      this.root.rotation.order = 'YXZ'; this.root.add(g.scene); scene.add(this.root); this.root.visible = false; this.mixer = new THREE.AnimationMixer(g.scene);
+      for (const n of ['Noh_Walk', 'Hannya_Chase', 'Idle', 'Noh_Detect', 'Hannya_Detect', 'Noh_GrabBite', 'Hannya_GrabBite', 'ArmReach']) { const c = THREE.AnimationClip.findByName(g.animations, n); if (c) this.act[n] = this.mixer.clipAction(c); }
+      this.loadEnd(g); return;
+    } catch (e) { console.warn('新しいオフタリサマを読めませんでした', e); while (this.root.children.length) this.root.remove(this.root.children[0]); this.bones = {}; this.act = {}; this.rest = {}; this.rp = {}; this.glow = { noh: [], hannya: [] }; this.mouth = this.neo = null; }
     try {
       const g = await new GLTFLoader().parseAsync(Uint8Array.from(atob(await __AW(URAH_B64)), c => c.charCodeAt(0)).buffer, '');
       g.scene.traverse(o => {
@@ -28460,21 +28479,24 @@ const URAH = {
       this.mixer = new THREE.AnimationMixer(g.scene);
       const clip = n => THREE.AnimationClip.findByName(g.animations, n);
       for (const n of ['Noh_Walk', 'Hannya_Chase', 'Idle', 'Noh_Detect', 'Hannya_Detect', 'Noh_GrabBite', 'Hannya_GrabBite', 'ArmReach']) { const c = clip(n); if (c) this.act[n] = this.mixer.clipAction(c); }
+      this.loadEnd(g);
+    } catch (e) { console.warn('オフタリサマを読み込めませんでした', e); }
+  },
+  loadEnd(g) {
       for (const k of ['Noh_Detect', 'Hannya_Detect', 'Noh_GrabBite', 'Hannya_GrabBite']) if (this.act[k]) { this.act[k].setLoop(THREE.LoopOnce, 1); this.act[k].clampWhenFinished = true; }
       for (const k in this.bones) { const b = this.bones[k]; this.rest[k] = b.quaternion.clone(); this.rp[k] = b.position.clone(); }
       /* 首のまわりの口はしまい、帯の下に大きく裂けた口を作る */
       for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].scale.setScalar(0.001);
       for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].visible = false;   /* 2026-11-16 お面の下の口はなし */
-      { const M2 = URMOUTH.build(), h = new THREE.Group(); h.position.set(0, 0.35, 0); h.add(M2.g); if (this.bones.Body) this.bones.Body.add(h); this.mouth = { g: h, sides: [{ m: M2.center }], set: M2.set }; }   /* 2026-11-16 胴の口を作り直し（URMOUTH） */
+      if (!this.neo) { const M2 = URMOUTH.build(), h = new THREE.Group(); h.position.set(0, 0.35, 0); h.add(M2.g); if (this.bones.Body) this.bones.Body.add(h); this.mouth = { g: h, sides: [{ m: M2.center }], set: M2.set }; }   /* 2026-11-16 胴の口を作り直し（URMOUTH） */
       /* 腕を伸ばしきった時の手の位置（体の中） */
       { const a = this.act.ArmReach; if (a) { a.reset().play(); this.mixer.setTime(0.6); g.scene.updateMatrixWorld(true); const h = this.bones.FrontRHand.getWorldPosition(V()); this.reachA = Math.atan2(h.x, h.z); this.reachL = Math.hypot(h.x, h.z); this.reachY = h.y; a.stop(); this.restPose(); } }
       this.ready = true; this.reset();
       if (TEST || DEV) console.log('URAH loaded', (this.reachL || 0).toFixed(2), (this.reachA || 0).toFixed(2));
-    } catch (e) { console.warn('オフタリサマを読み込めませんでした', e); }
   },
   /* 帯の下：大きくぱっくり裂けた口。中は真っ赤で、不揃いな歯がびっしり（前と後ろの両方） */
   mouthSet(k) { if (this.mouth && this.mouth.set) this.mouth.set((k - 0.15) / 0.85); },
-  restPose() { for (const k in this.rest) { const b = this.bones[k]; b.quaternion.copy(this.rest[k]); b.position.copy(this.rp[k]); } },
+  restPose() { for (const k in this.rest) { const b = this.bones[k]; b.quaternion.copy(this.rest[k]); b.position.copy(this.rp[k]); if (this.neo && /^Front[RL](Elbow|Hand)$/.test(k)) b.scale.setScalar(1); } },
   play(n, ts = 1, fade = 0.2) {
     if (!this.mixer) return; if (!n) { for (const k of ['Noh_Walk', 'Hannya_Chase', 'Idle', 'ArmReach']) this.act[k] && this.act[k].stop(); this.cur = ''; return; }
     const a = this.act[n]; if (!a) return; a.timeScale = ts; if (this.cur === n) return;
@@ -28730,8 +28752,9 @@ const URAH = {
     for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].scale.setScalar(0.001);   /* 2026-11-16 お面の下の口：動きで大きくならないよう毎フレームしまう */
     let hy = 0; if (this.hop) { this.hop.t += 1 / 60; const u = clamp(this.hop.t / 0.5, 0, 1); hy = 0.7 * Math.sin(Math.PI * u); if (u >= 1) this.hop = null; }
     const g = this.gaitOn() && URGAIT.on ? URGAIT.bob || 0 : 0;
-    this.root.position.set(this.pos.x, this.pos.y + this.cy + hy + g, this.pos.z); this.root.rotation.set(this.pitch || 0, this.by, this.roll || 0);
+    this.root.position.set(this.pos.x, this.pos.y + this.cy + hy + g, this.pos.z); if (this.neo) { const a = world.t - (this.chaseAt ?? -9), L = this.neo.lean(Math.max(this.gDt || 0, 1e-4), { t: world.t, ph: URGAIT.on ? URGAIT.ph || 0 : 0, moving: URGAIT.on && URGAIT.f > 0, st: this.st, face: this.face, frozen: this.frozen, a }); this.root.rotation.set((this.pitch || 0) + L.p, this.by + L.y, (this.roll || 0) + L.r); } else this.root.rotation.set(this.pitch || 0, this.by, this.roll || 0);
     if (this.gaitOn() && this.gDt > 0) { URGAIT.tick(this.gDt, this.st === 'chase' && this.face === 'hannya' ? 'trot' : 'walk'); URGAIT.pose(); } else if (URGAIT.on && !this.gaitOn()) URGAIT.reset();
+    if (this.neo && this.root.visible) this.neo.avoid(Math.max(this.gDt || 0, 1 / 120), this.pos.y, this.gaitOn() ? null : (k, T, o) => URGAIT.solve(k, T, o));
     if (this.clothMotion && !this.frozen) {
       const dt = this.gDt || 0;
       const tension = URGAIT.on ? Math.sin(((URGAIT.ph || 0) % 1) * Math.PI * 4 - .72) * Math.min(1, (URGAIT.f || 0) * .8) : 0;
@@ -28808,7 +28831,7 @@ const URAH = {
     if (!this.frozen) { this.mixer.update(dt); if (!this.gaitOn()) this.feet(this.st === 'walk' ? 0.5 : this.face === 'noh' ? 0.6 : 0.8); }
     this.headTick(dt); this.glowTick(dt); if (!OMEN.S.urah) URAHV.tick(dt); URASP.update(dt);
     /* 帯の下の口：追う時はガブガブ */
-    { const ch = this.chasing() && !this.frozen; this.mouthK = ch ? 0.35 + 0.65 * Math.abs(Math.sin(world.t * (this.face === 'noh' ? 11 : 8))) : 0.12 + 0.05 * Math.sin(world.t * 1.3); this.mouthSet(this.mouthK); if (ch && Math.sin(world.t * (this.face === 'noh' ? 11 : 8)) > 0.97 && Math.random() < 0.3) SND.knock(this.pos.clone().setY(this.pos.y + 0.5), 0.3); }
+    { const ch = this.chasing() && !this.frozen; this.mouthK = ch ? 0.35 + 0.65 * Math.abs(Math.sin(world.t * (this.face === 'noh' ? 11 : 8))) : 0.12 + 0.05 * Math.sin(world.t * 1.3); if (this.neo) { const a = world.t - (this.chaseAt ?? -9); if (this.st === 'feed') this.mouthK = 0.30 + 1.0 * Math.abs(Math.sin(world.t * 7.5)); else if (this.st === 'rest') this.mouthK = 0.20 + 0.10 * Math.abs(Math.sin(world.t * 4.6)); else if (this.frozen && this.chasing()) this.mouthK = 0.42 + 0.22 * Math.sin(world.t * 0.9) + 0.04 * Math.sin(world.t * 7); else if (ch && a < 0.75) this.mouthK = 0.2 + 1.2 * Math.sin(Math.PI * clamp(a / 0.75, 0, 1)); } this.mouthSet(this.mouthK); if (ch && Math.sin(world.t * (this.face === 'noh' ? 11 : 8)) > 0.97 && Math.random() < 0.3) SND.knock(this.pos.clone().setY(this.pos.y + 0.5), 0.3); }
     if (this.st === 'climb') { this.climbTick(dt); this.apply(); return; }
     if (this.st === 'squeeze') { this.updSqueeze(dt); this.apply(); return; }
     switch (this.st) {
@@ -28860,9 +28883,12 @@ const URAH = {
     this.play(noh ? 'Noh_Walk' : 'Hannya_Chase', noh ? 2.6 * Math.max(0.05, this.spd / nohMax) : this.spd / 2.4);   /* （巻き戻し中は上で逆再生） */
     /* 隠れた所を見られていたら、引きずり出す */
     if (player.hidden || this.stallP()) { if (this.hideT === null) { this.hideT = world.t; this.seenAtHide = this.lastSeen; this.stLo = 0; this.stGive = rnd(C.stallGive[0], C.stallGive[1]); }
-      if (this.hideT - this.seenAtHide < 2.5) { this.toGrab(); return; }   /* 隠れる所（個室に入る・鍵をかける）を見られていたら、引きずり出す */
-      if (this.stallP() && (this.stLo += dt) > this.stGive) { this.giveUp('stall'); return; } }   /* 2026-11-19 88番：見られていなければ、個室の前をしばらくうろついて、あきらめる */
-    else { this.hideT = null; this.stLo = 0; }
+      /* 2026-12-26 隠れた瞬間に一度だけ、見つかるかを決める（距離と、見られていたか）。見つからなければ、近くまで来て見回し、離れていく（前はベッドの前などで10〜25秒うろうろしていた） */
+      if (this.hFate === undefined) { this.hFate = HFATE.roll('urah', dist, this.hideT - this.seenAtHide < 0.6); this.stGive = rnd(3, 5); }
+      if (this.hFate) { this.toGrab(); return; }
+      if ((this.stLo += dt) > this.stGive) { this.giveUp('hide'); HFATE.away('urah'); return; }
+      if (dist < 3 && Math.abs(player.y - this.pos.y) < 1.2) { this.spd = 0; this.frozen = false; this.play('Idle', 0.8); this.by += Math.sin(world.t * 1.7) * dt * 0.7; return; } }   /* 2026-11-19 88番：見られていなければ、個室の前をしばらくうろついて、あきらめる */
+    else { this.hideT = null; this.stLo = 0; this.hFate = undefined; }
     const room = this.roomOf(player.x, player.z, player.y);
     if (room && this.lostT < C.lostT) {
       if (this.rep <= 0 || !this.D || this.D.room !== room) { this.rep = 0.6; this.D = this.pickDoor(room); if (this.D) this.goTo(this.standAt(this.D, 'reach')); }
@@ -28900,19 +28926,21 @@ const URAH = {
     else if (UNDER.on && UNDER.back) G = { kind: 'bed', at: V(UNDER.back.x, this.pos.y, UNDER.back.z) };
     else if (this.stallP()) { const st = this.stallP(); G = { kind: 'stall', at: V(9.0, this.pos.y, st.zc), st }; }
     if (!G) { this.toWalk(); return; }
-    G.t = 0; G.ph = 'go'; this.gr = G; this.st = 'grab'; this.goTo(G.at);
+    G.t = 0; G.ph = 'go'; G.d = 99; G.s = 0; this.gr = G; this.st = 'grab'; this.goTo(G.at);
   },
   updGrab(dt) {
     const G = this.gr; G.t += dt;
     if (!player.hidden && !this.stallP()) { this.restArm(); this.st = 'chase'; this.rep = 0; return; }
-    if (G.ph === 'go') { this.play(this.face === 'noh' ? 'Noh_Walk' : 'Hannya_Chase', 1.2); const arrived = this.move(dt, this.sp('hannya')); if (arrived || Math.hypot(this.pos.x - G.at.x, this.pos.z - G.at.z) < 0.6 || G.t > 12) { G.ph = 'act'; G.t = 0; } return; }
+    if (G.ph === 'go') { this.play(this.face === 'noh' ? 'Noh_Walk' : 'Hannya_Chase', 1.2); const arrived = this.move(dt, this.sp('hannya')); const gd = Math.hypot(this.pos.x - G.at.x, this.pos.z - G.at.z); if (gd < G.d - 0.15) { G.d = gd; G.s = 0; } else G.s += dt; if (arrived || gd < 0.6 || G.s > 0.7 && gd < 4 || G.t > 8) { G.ph = 'act'; G.t = 0; } return; }
     const tgt = V(player.x, 0, player.z); this.by += clamp(uAng(Math.atan2(tgt.x - this.pos.x, tgt.z - this.pos.z), this.by), -5 * dt, 5 * dt);
     if (G.kind === 'locker') {   /* 扉をこじ開けて、かみつく */
       if (G.t < 0.6) { if (Math.random() < 0.3) SND.rattle && SND.rattle(G.lk.center.clone(), 0.8); }
       else { G.lk.hinge.rotation.y = Math.min(1.5, (G.t - 0.6) * 6); if (G.t > 0.9) { HIDE.lk = null; player.hidden = false; lockerInside.visible = false; this.capture(this.face); } }
     } else if (G.kind === 'bed') {   /* ベッドの下をのぞき込み、腕を入れてまさぐる */
-      this.pitch += (0.55 - this.pitch) * Math.min(1, dt * 4); this.cy += (-0.35 - this.cy) * Math.min(1, dt * 4); this.reachPose(G.t, true);
-      if (G.t > 2.2) { UNDER.on = false; player.hidden = false; if (UNDER.back) { player.x = UNDER.back.x; player.z = UNDER.back.z; } this.pitch = 0; this.cy = 0; this.capture(this.face); }
+      if (G.t < 0.7) { this.pitch += (0.55 - this.pitch) * Math.min(1, dt * 4); this.cy += (-0.35 - this.cy) * Math.min(1, dt * 4); this.reachPose(G.t, true); }
+      else if (!G.pk) { G.pk = G.t; this.pitch = 0; this.cy = 0; this.restArm(); }   /* 2026-12-26 一拍おいて、逆さの面が上から一気に下りてきてのぞき込む（位置は HFATE.urPeek） */
+      if (G.pk && G.t > G.pk + 0.12 && !G.st1) { G.st1 = 1; jumpSting('jump_a', 1, 3); world.vhs = Math.max(world.vhs || 0, 0.5); }
+      if (G.t > 2.4) { UNDER.on = false; player.hidden = false; if (UNDER.back) { player.x = UNDER.back.x; player.z = UNDER.back.z; } this.pitch = 0; this.cy = 0; this.capture(this.face); }
     } else if (G.kind === 'stall') {   /* 個室の戸を叩き開ける */
       if (G.t < 0.8) { if (!G.b1) { G.b1 = 1; playSfx('door_pound', { pos: V(10, 1, G.st.zc), ref: 1.2, gain: 1.2 }) || SND.knock(V(10, 1, G.st.zc), 1.5); } }
       else { if (!G.op) { G.op = 1; try { setStall(G.st, false, false); } catch (e) { } world.inStall = null; } if (G.t > 1.1) { player.hidden = false; this.capture(this.face); } }
@@ -28949,7 +28977,7 @@ const URAH = {
     if (HIDE.lk) { const lk = HIDE.lk; lk.hinge.rotation.y = 1.5; HIDE.lk = null; player.hidden = false; lockerInside.visible = false; }
     world.capture = 0.0001; PAD.hit(1); $('#hud').classList.add('off'); $('#actBtn').classList.remove('show');
     this.root.scale.setScalar(this.sc()); this.sq = null;
-    this.restArm(); this.st = 'cap'; this.cap = { t: 0, side, next: 0 }; this.play(null); this.restPose(); this.cy = 0; this.pitch = 0; this.roll = 0; this.frozen = false;
+    if (this.neo && this.neo.near) this.neo.near.value = 0; this.restArm(); this.st = 'cap'; this.cap = { t: 0, side, next: 0 }; this.play(null); this.restPose(); this.cy = 0; this.pitch = 0; this.roll = 0; this.frozen = false;
     for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].scale.setScalar(0.001);
     look.yaw = Math.atan2(-(this.pos.x - player.x), -(this.pos.z - player.z)); look.pitch = -0.25; this.camYaw = look.yaw; this.camPitch = -0.25;   /* 2026-11-16 ジャイロ・スワイプでも、必ずこちらを向かせる */
     const f = V(-Math.sin(look.yaw), 0, -Math.cos(look.yaw)); this.by = Math.atan2(f.x, f.z) + Math.PI;   /* 体の前（+Z）をこちらへ */
@@ -28962,10 +28990,20 @@ const URAH = {
   updCap(dt) {
     const C = this.cap; C.t += dt; const U = postMat.uniforms; this.mixer.update(dt); this.headTick(dt);
     for (const k of ['NohThroat', 'HannyaThroat']) if (this.bones[k]) this.bones[k].scale.setScalar(0.001);
-    this.mouthSet(clamp(0.6 + C.t * 0.8, 0, 1.6) * (0.85 + 0.15 * Math.sin(C.t * 30)));   /* かみつく：大きく開く */
+    if (this.neo) { world.nomiAt = world.t; world.nomiK = 0.85; if (this.neo.near) this.neo.near.value = 1; const t = C.t, sm = (a, b) => { const x = clamp((t - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+      const open = 0.15 + 0.22 * sm(0.25, 0.42) + 0.30 * sm(0.52, 0.64) + 0.95 * sm(0.74, 1.25), shut = clamp((t - 2.20) / 0.13, 0, 1); this.mouthSet((open + (t > 1.25 ? 0.10 * Math.sin(t * 26) : 0)) * (1 - shut * shut) + 0.40 * shut * shut);
+      const f = V(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw)), eat = sm(1.5, 2.15), d = lerp(1.02, 0.80, sm(0, 0.9)) - 0.50 * eat; this.root.updateMatrixWorld(true);
+      const mp = this.mouth.sides[0].m.getWorldPosition(V()), want = camera.position.clone().addScaledVector(f, d); want.y = camera.position.y - lerp(0.30, 0.0, eat); this.root.position.add(want.sub(mp)); this.pos.copy(this.root.position); this.root.updateMatrixWorld(true);
+      /* 両手で、画面の左右をつかむ */
+      const gr = sm(0.05, 0.38), sd = V(-f.z, 0, f.x), qR = this.root.getWorldQuaternion(new THREE.Quaternion());
+      if (!C.cut) for (const [k, q] of [['FrontL', 1], ['FrontR', -1]]) { const hb = this.bones[k + 'Hand'], h0 = hb.getWorldPosition(V()), T = camera.position.clone().addScaledVector(sd, q * (lerp(0.78, 0.47, gr) - 0.155 * sm(0.26, 0.52)) + q * 0.095 * sm(0.55, 0.85)).addScaledVector(f, lerp(0.75, 0.52, gr)); T.y += -0.13 + 0.012 * Math.sin(t * 23 + q); h0.lerp(T, sm(0, 0.12));
+        { const q2 = lerp(1, 0.62, sm(0, 0.12)); this.bones[k + 'Elbow'].scale.setScalar(q2); hb.scale.setScalar(1 / q2); this.root.updateMatrixWorld(true); }   /* 目の前では腕が長すぎるので、つかむ間だけ前腕を短く */ URGAIT.solve(k, h0, V(0, 0.7, 0).addScaledVector(sd, q * 1.3)); const pq = hb.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); hb.quaternion.copy(pq.multiply(qR.clone().multiply(_uq.setFromEuler(_ue.set(-0.25, -q * 0.95, q * 1.15)))));
+        for (let i = 0; i < 5; i++) { const b = this.bones[k + 'Finger' + i]; if (b) b.quaternion.copy(this.rest[k + 'Finger' + i]).multiply(_uq.setFromEuler(_ue.set(lerp(-0.25, 0.55 + 0.1 * Math.sin(t * 17 + i), sm(0.24, 0.52)), 0, 0))); } }
+      if (t < 2.5 && t > 0.52 && !C.r1) { C.r1 = 1; SND.creak(this.pos, 0.5, 1.2); } if (t < 2.5 && t > 0.76 && !C.r2) { C.r2 = 1; try { playSfx('throat_rasp', { ear: 0, gain: 0.9, rate: 0.6, dur: 1.2 }); } catch (e) { } } if (t < 2.5 && t > 2.30 && !C.r3) { C.r3 = 1; SND.bang(camera.position.clone(), 1.6); SND.thud(camera.position.clone(), 1.6); PAD.hit(1); } }
+    else this.mouthSet(clamp(0.6 + C.t * 0.8, 0, 1.6) * (0.85 + 0.15 * Math.sin(C.t * 30)));   /* かみつく：大きく開く */
     if (C.t >= C.next && C.t < 2.3) { C.next = C.t + rnd(0.07, 0.13); U.tear.value = rnd(0.03, 0.16); world.vhs = Math.max(world.vhs, rnd(0.3, 0.6)); SND.glitch(0.06); U.stat.value = Math.random() < 0.2 ? 0.4 : 0; this.root.rotation.z = rnd(-0.05, 0.05); }
     if (C.t > 2.3 && C.t < 2.5) { U.tear.value = 0.7; U.stat.value = Math.random() < 0.4 ? 0.8 : 0; }
-    if (C.t >= 2.5 && !C.cut) { C.cut = 1; U.black.value = 1; U.stat.value = 0; U.tear.value = 0; this.root.visible = false; if (A.ctx) { A.master.gain.cancelScheduledValues(A.ctx.currentTime); A.master.gain.setValueAtTime(0, A.ctx.currentTime + 0.02); } }
+    if (C.t >= 2.5 && !C.cut) { C.cut = 1; if (this.neo) for (const k of ['FrontR', 'FrontL']) { this.bones[k + 'Elbow'].scale.setScalar(1); this.bones[k + 'Hand'].scale.setScalar(1); } U.black.value = 1; U.stat.value = 0; U.tear.value = 0; this.root.visible = false; if (A.ctx) { A.master.gain.cancelScheduledValues(A.ctx.currentTime); A.master.gain.setValueAtTime(0, A.ctx.currentTime + 0.02); } }
     if (C.t > 2.9 && !C.done) {
       if (REVIVE.tryRevive('urah')) return;
       C.done = 1; world.state = 'over'; if (rec.active) stopRec('capture'); $('#hud').classList.add('off');
@@ -32208,25 +32246,32 @@ const ENDING = {
   /* 2026-11-17 見回すと、校舎のあちこちに怪異がこっそり立っている（ふつうに見ている向きには映らない所） */
   /* 2026-11-17 怪異は1体ずつ、最初の4つの場面に1回ずつ（クレジットの間に全部出る）。逆さ女だけ後ろから歩いて近づく。ほかは動かない
      人体模型・オフタリサマはやや遠目（場面の始まりの位置の後ろ）で手を振る。クモ女はカメラの真上の天井 */
-  figInit() { this.figK = shuffle(['woman', 'spider', 'mann', 'urah']); this.anc = {}; this.figT = null; },
+  figInit() { this.figK = shuffle(['woman', 'mann', 'urah']); this.figK.splice(1, 0, 'spider');   /* 2026-12-26 新しいクモ女は体が大きく、顔が見えるには約5m要る。広さが足りる「1階の廊下」に必ず出す。ほかの3体は順番おまかせ */ this.anc = {}; this.off = {}; this.figT = null; },
   figHide() { try { for (const o of [MANN.root, SP.wrap, URAH.root]) if (o) o.visible = false; if (SG.ready) sgSetOpacity(0); } catch (e) { } },
   figShow() { const now = performance.now() / 1000, dt = Math.min(0.1, now - (this.figT || now)); this.figT = now; const i = TOUR.i | 0, k = (this.figK || [])[i];
     try { if (URAH.root && k !== 'urah') URAH.root.visible = false; if (MANN.root && k !== 'mann') MANN.root.visible = false; if (!k) return;
       const S = TOUR.SHOTS[i], c = camera.position, yw = camera.rotation.y, lv = c.y > LH ? 1 : 0, fy = lv ? LH : 0;
-      const back = (px, pz, yaw, d0, dmin) => { const bx = Math.sin(yaw), bz = Math.cos(yaw); let d = d0; while (d > dmin && (segBlocked(px, pz, px + bx * (d + 0.4), pz + bz * (d + 0.4), lv, 0.25) || /^X/.test(zoneOf(px + bx * d, pz + bz * d, fy + 1)))) d -= 0.1; return [px + bx * d, pz + bz * d]; };
+      /* 2026-12-26 真後ろがすぐ壁の時（教室のすみ）は、壁の中に立たないよう、少し横へずらした空いている所を選ぶ。場面の間は同じ向きのまま */
+      const free = (px, pz, yaw, d0) => { const bx = Math.sin(yaw), bz = Math.cos(yaw), m = k === 'urah' ? 0.95 : 0.4, z0 = zoneOf(px, pz, fy + 1), room = /^(R|2[A-Z])/.test(z0); let d = 0; while (d < d0) { const e = d + 0.1; if (segBlocked(px, pz, px + bx * (e + m), pz + bz * (e + m), lv, 0.25)) break; const zz = zoneOf(px + bx * (e + m), pz + bz * (e + m), fy + 1); if (/^X/.test(zz) || (room && zz !== z0)) break; d = e; } return d; };
+      const back = (px, pz, yaw, d0, dmin) => { const O = this.off || (this.off = {}), key = i + k; if (O[key] == null) { let bo = 0, bd = -1; const want = Math.min(d0, 2.6); for (const o of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9, 1.2, -1.2, 1.5, -1.5, 1.8, -1.8]) { const f = free(px, pz, yaw + o, d0); if (f > bd + 0.05) { bd = f; bo = o; } if (f >= want) break; } O[key] = bo; }
+        const a = yaw + O[key], d = Math.max(Math.min(dmin, 1.2), free(px, pz, a, d0)); return [px + Math.sin(a) * d, pz + Math.cos(a) * d]; };
       if (k === 'mann' || k === 'urah') { const A0 = this.anc[i] || (this.anc[i] = back(S[0][0], S[0][2], S[2], k === 'urah' ? 5.2 : 3.2, 1.6)); const [x, z] = A0, f = Math.atan2(c.x - x, c.z - z);
         if (k === 'mann') { if (!MANN.ready && !MANN.root) return; if (!this.mOp) { this.mOp = 1; MANN.setOp && MANN.setOp(1); } MANN.root.position.set(x, fy, z); MANN.root.rotation.y = f; MANN.root.visible = true; }
         else { if (!URAH.root) return; URAH.root.position.set(x, fy, z); URAH.root.rotation.y = f; URAH.root.visible = true; }
         this.wave(k, now); }
       else if (k === 'woman') { if (!SG.ready) return; const u = now - TOUR.t0, [x, z] = back(c.x, c.z, yw, Math.max(2.4, 6.5 - u * 0.65), 1.2); if (SG_NEW) { const mv = 6.5 - u * 0.65 > 2.4; SG.ovYaw = SG.ovPitch = SG.ovRoll = 0; SGN.go(mv ? 'Stand_Walk' : 'Idle_Tremble', 0.35, mv ? 0.75 : 1); }   /* 2026-12-24 新しい逆さ女：滑らず、足で歩いて近づく。止まったら佇んで震える */ else if (!this.wWalk) { this.wWalk = 1; try { sgPlay('Walk'); } catch (e) { } } try { SG.mixer.update(dt); } catch (e) { }
         sgSetOpacity(1); SG.root.position.set(x, fy, z); SG.root.rotation.set(0, Math.atan2(c.x - x, c.z - z), 0); SG.root.visible = true; }
-      else if (k === 'spider') { if (!SP.ready || !SP.wrap) return; SP.pos = SP.pos || V(); SP.lv = lv; const [sx, sz] = back(c.x, c.z, yw, 3.3, 1.2); SP.pos.set(sx, spCeil(lv), sz); SP.yaw = yw + Math.PI;   /* 2026-11-17 少し遠目（後ろ上の天井）で、顔をカメラに向ける */ SP.apply(); SP.wrap.visible = true; } } catch (e) { } },
+      else if (k === 'spider') { if (!SP.ready || !SP.wrap) return; SP.pos = SP.pos || V(); SP.lv = lv; const [sx, sz] = back(c.x, c.z, yw, 4.9, 1.2); SP.pos.set(sx, spCeil(lv), sz); SP.yaw = Math.atan2(c.x - sx, c.z - sz);   /* 2026-11-17 少し遠目（後ろ上の天井）で、顔をカメラに向ける */ SP.apply(); SP.wrap.visible = true; } } catch (e) { } },
   /* 手を振る：片腕をまっすぐ上へ伸ばし、肩（根元）を起点に左右に大きく振る */
   WAVE: { mann: { up: ['UpperR', 'x', -2.75], sw: ['UpperR', 'z', 0.38], st: ['ForeR', 'x', 0] }, urah: { up: ['FrontRShoulder', 'x', -1.6], sw: ['FrontRShoulder', 'z', 0.38], st: ['FrontRElbow', 'x', 0] } },
   wave(k, t) { const O = k === 'mann' ? MANN : URAH, W = this.WAVE[k]; if (!O.bones || !O.rest) return; if (O.mixer) try { O.mixer.stopAllAction(); } catch (e) { }
     for (const n in O.rest) { const b = O.bones[n]; if (b && O.rest[n] && O.rest[n].isQuaternion) b.quaternion.copy(O.rest[n]); }
     const q = (ax, a) => new THREE.Quaternion().setFromAxisAngle(ax === 'x' ? _MX : ax === 'y' ? _MY : _MZ, a), b = O.bones[W.up[0]];
     if (b) b.quaternion.copy(O.rest[W.up[0]]).multiply(q(W.sw[1], Math.sin(t * 5.2) * W.sw[2])).multiply(q(W.up[1], W.up[2]));
+    /* 2026-12-26 新しい内田くん：骨の向きが前の体と違い、手が顔の前に来ていた。腕を「横上へまっすぐ」に向けてから左右に振る */
+    if (k === 'mann' && O.U && b && O.bones.ForeR) { const R0 = O.root, up = b, fo = O.bones.ForeR, ha = fo.children.find(x => x.isBone) || fo.children[0]; if (ha) { R0.updateMatrixWorld(true); const qr = R0.getWorldQuaternion(new THREE.Quaternion()), side = Math.sign(R0.worldToLocal(up.getWorldPosition(V())).x) || 1, sw = Math.sin(t * 5.2) * 0.3;
+        const aim = (bn, ch, dir) => { const p0 = bn.getWorldPosition(V()), d0 = ch.getWorldPosition(V()).sub(p0).normalize(), dq = new THREE.Quaternion().setFromUnitVectors(d0, dir.normalize().applyQuaternion(qr)), w = dq.multiply(bn.getWorldQuaternion(new THREE.Quaternion())), pq = bn.parent.getWorldQuaternion(new THREE.Quaternion()).invert(); bn.quaternion.copy(pq.multiply(w)); bn.updateMatrixWorld(true); };
+        aim(up, fo, V(side * 0.75, 0.75, 0.12)); aim(fo, ha, V(side * (0.12 + sw * 1.4), 1, 0.1)); return; } }
     const e = O.bones[W.st[0]]; if (e && O.rest[W.st[0]]) e.quaternion.copy(O.rest[W.st[0]]).multiply(q(W.st[1], W.st[2])); },
   /* 盛り上がった場面のコメント：画面の上の方に、時間どおりに流す（最新6件） */
   comments(list) { const el = $('#endCm'); if (!el) return; for (const t of this.cmT || []) clearTimeout(t); this.cmT = []; el.innerHTML = ''; el.classList.toggle('on', !!list);
@@ -33898,6 +33943,33 @@ const NAG49 = ['chBack', 'chLocker', 'chZoom', 'chSelfie', 'chBuzzer', 'chSalt',
    ・ほかの怪異（オフタリサマ）は、無理やり「バン！」と開ける
    確認用：?sphunt（クモ女がかならず探し当てる）
    ========================================================= */
+/* =========================================================
+   2026-12-26 隠れた瞬間の「見つかる／助かる」（本人の決定：見られていても運で助かることがある。目の前で入ったら必ず見つかる）
+   ・ロッカー・ベッドの下・ピアノの下・個室、逆さ女・クモ女・オフタリサマで共通。内田くんは今まで通り、隠れたらあきらめる
+   ・見られていた時：3m以内は必ず。離れるほど助かりやすい（10m以上で約45%見つかる）／見られていない時：近いほど見つかる（10〜55%）。ハードは少し厳しい
+   確認用：?hidefound（必ず見つかる）／?hidelost（必ず助かる）
+   ========================================================= */
+const HFATE = {
+  CFG: { face: 3, seen: [0.9, 0.45], far: 10, un: [0.55, 0.1], hard: 0.1 },
+  p(d, seen) { const C = this.CFG, H = typeof DIFF !== 'undefined' && DIFF.hard(), f = C.face * (H ? 1.5 : 1); if (seen && d < f) return 1; const k = clamp((d - C.face) / (C.far - C.face), 0, 1), q = seen ? C.seen : C.un; return Math.min(1, lerp(q[0], q[1], k) + (H ? C.hard : 0)); },
+  roll(who, d, seen) { const p = this.p(d, seen); let r = chance(p); if (WF('hidefound')) r = true; if (WF('hidelost')) r = false; if (TEST || DEV) console.log('HFATE', who, d.toFixed(1), seen ? '見られた' : '見られていない', p.toFixed(2), r ? '見つかる' : '助かる'); return r; },
+  urArms(k) { if (k === 1 && !this.armOff) return; this.armOff = k !== 1; for (const n of ['FrontRShoulder', 'FrontLShoulder', 'BackRShoulder', 'BackLShoulder']) { const b = URAH.bones && URAH.bones[n]; if (b) b.scale.setScalar(k); } },
+  /* オフタリサマ：体ごと逆さにして、面をベッド・ピアノのふちから下ろす（体は家具の向こうに隠れる） */
+  urPeek() { const U = URAH, G = U.gr; if (U.st !== 'grab' || !G || !G.pk || !UNDER.on) { this.urArms(1); return; } const u = clamp((G.t - G.pk) / 0.22, 0, 1), k = 1 - Math.pow(1 - u, 3), T = UNDER.peekPos(k), o = UNDER.out, c = UNDER.cam; { const low = UNDER.gap < 0.5, D = low ? 0.16 : 0.3; T.x += o.x * D; T.z += o.z * D; if (low) T.y = Math.max(T.y, UNDER.sp.fy + 0.3); }
+    if (!G.cv) { G.cv = []; const bd = F2.beds && F2.beds.find(q => q.bb === UNDER.sp.b); if (bd) for (const x of bd.curt || []) { const m = x.isObject3D ? x : x.o || x.m || x.mesh || x[0]; if (m && m.isObject3D && m.visible) { m.visible = false; G.cv.push(m); } } setTimeout(() => { for (const m of G.cv) m.visible = true; }, 2600); }   /* 間のカーテンは、のぞき込む間だけ消す */
+    this.urArms(0.001);   /* 逆さにすると腕が面の前にかぶるので、この間だけ腕を消す（暗がりで、つけ根は見えない） */
+    const sh = G.t > G.pk + 0.5 ? 0.05 : 0, hb = U.bones.Head, fw = Math.atan2(c.x - T.x, c.z - T.z); U.root.quaternion.setFromAxisAngle(V(0, 0, 1), Math.PI); U.root.updateMatrixWorld(true);
+    const f = U.head(U.face).sub(hb.getWorldPosition(V())), a = Math.atan2(f.x, f.z);   /* いまの面が向いている方を測って、カメラへ向ける */
+    U.root.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), fw - a)).premultiply(new THREE.Quaternion().setFromAxisAngle(V(Math.sin(fw), 0, Math.cos(fw)), 0.2 + Math.sin(G.t * 31) * sh)); U.root.updateMatrixWorld(true);
+    U.root.position.add(T.sub(U.head(U.face))); U.root.updateMatrixWorld(true); },
+  /* 離れた所（12m以上先）へ行かせる。着くまでの間は見つけ直さない */
+  away(who) { try {
+    const far = L => { const a = L.map(k => [k, who === 'urah' ? URAH.npos(k) : nodePos(k)]).filter(x => x[1] && Math.hypot(x[1].x - player.x, x[1].z - player.z) > 12); return a.length ? pick(a) : null; };
+    if (who === 'woman') { const q = far(WD.dests.filter(k => NAV[k])); if (!q) return; WD.wait = 0; WD.extra = null; WD.node = q[0]; WD.path = navSkip(WD.pos, navPath(nearestNode(WD.pos.x, WD.pos.z, undefined, WD.pos.y), q[0])); WD.noDetectUntil = world.t + 14; }
+    else if (who === 'mann') { const q = far(WD.dests.filter(k => NAV[k])); if (q) MANN.walkTo(q[0]); }
+    else if (who === 'urah') { const q = far(Object.keys(URAH.N).filter(k => !/^ue/.test(k) && !(URAH.TIGHT[URAH.N[k][2]] && !/^S/.test(URAH.N[k][2])))); if (!q) return; URAH.goTo(q[1]); URAH.giveUntil = world.t + 12; }
+  } catch (e) { if (TEST || DEV) console.warn('HFATE away', e); } },
+};
 const HIDEX = {
   spot() { if (world.inStall && stallOf(player.x, player.z) === world.inStall) return 'stall'; if (typeof UNDER !== 'undefined' && UNDER.on && UNDER.sp && UNDER.sp.name === 'ベッド') return 'bed'; if (HIDE.lk) return 'locker'; if (UNDER.on) return 'under'; return null; },
   any() { return !!(HIDE.lk || (typeof UNDER !== 'undefined' && UNDER.on) || (world.inStall && stallOf(player.x, player.z) === world.inStall)); },
@@ -33907,11 +33979,12 @@ const HIDEX = {
     const sp0 = this.spot(), sp = sp0 === 'under' && UNDER.sp && UNDER.sp.name === 'ピアノ' ? 'bed' : sp0, SPc = ['chase', 'fcrawl', 'land', 'jump', 'descend'];   /* ピアノの下も、ベッドの下と同じ */
     if (sp !== 'stall' && sp !== 'bed') { SP.hunt = null; this.was = sp; return; }
     if (this.was !== sp) { this.was = sp; SP.hunt = null;
-      if (SP.ready && SPc.includes(SP.st) && SP.lv === player.lv) { const saw = world.t - (SP.seenAt ?? -99) < 2; if (chance(DIFF.hard() ? (saw ? 0.85 : 0.45) : (saw ? 0.65 : 0.25)) || WF('sphunt')) SP.hunt = { kind: sp, t: 0 }; if (TEST || DEV) console.log('SPHUNT', sp, SP.hunt ? 'hunt' : 'lost'); } }
+      if (SP.ready && SPc.includes(SP.st) && SP.lv === player.lv) { const saw = world.t - (SP.seenAt ?? -99) < 0.6; if (HFATE.roll('spider', Math.hypot(player.x - SP.pos.x, player.z - SP.pos.z), saw) || WF('sphunt')) SP.hunt = { kind: sp, t: 0 }; if (TEST || DEV) console.log('SPHUNT', sp, SP.hunt ? 'hunt' : 'lost'); } }
     const H = SP.hunt; if (!H) return; H.t += dt; if (!SPc.includes(SP.st)) return;
     const dH = Math.hypot(player.x - SP.pos.x, player.z - SP.pos.z);
-    if (H.t > 14) { SP.hunt = null; return; }   /* 見つけられないまま、あきらめる */
-    if (dH < 2.2 || (H.t > 2 && dH < 3.5)) {   /* 天井からなら、少し離れていても届く */
+    if (H.t > 9 && dH > 5 || H.t > 14) { SP.hunt = null; return; }   /* 見つけられないまま、あきらめる */
+    if (dH < H.d - 0.15 || H.d === undefined) { H.d = dH; H.s = 0; } else H.s += dt;   /* 2026-12-26 それ以上寄れない時は、うろうろせずにすぐ襲う */
+    if (dH < 2.2 || (H.t > 2 && dH < 3.5) || H.s > 0.8 && dH < 5) {   /* 天井からなら、少し離れていても届く */
       SP.hunt = null;
       if (H.kind === 'bed' && SP.startUnder && UNDER.on) {   /* 目の前に降りてきて、のぞき込んでから襲う */
         const o = UNDER.out; let x = UNDER.cam.x, z = UNDER.cam.z; const at = d => { const [a, b] = collide(UNDER.cam.x + o.x * d, UNDER.cam.z + o.z * d, 0.3, player.lv); return { x: a, z: b }; }, s0 = at(0.88), far = at(1.42); x = s0.x; z = s0.z; SP.lv = player.lv;
@@ -33931,7 +34004,9 @@ const HIDEX = {
   woTick(dt) {
     const ps = stallOf(player.x, player.z), st = world.inStall || (ps && ps.target === 0 ? ps : null); if (!st || CH.state === 'off' || WD.borrowed || player.lv !== 0) { this.wo = null; return; }
     const closed = st.target === 0 || st.locked, dDoor = Math.hypot(WD.pos.x - 9.9, WD.pos.z - st.zc);
-    if (!closed) { this.wo = null; return; }
+    if (!closed) { this.wo = null; this.wf = null; return; }
+    if (!this.wo && (!this.wf || this.wf.st !== st || world.t - this.wf.at > 1)) this.wf = { st, ok: HFATE.roll('woman', Math.hypot(WD.pos.x - player.x, WD.pos.z - player.z), world.t - CH.seenAt < 0.6), t: 0, k: rnd(3, 5), at: world.t };
+    if (this.wf) { this.wf.at = world.t; if (!this.wf.ok) { if (dDoor < 4 || (this.wf.w = (this.wf.w || 0) + dt) > 5) this.wf.t += dt; if (this.wf.t > this.wf.k) { this.wf = null; CH.stop(); HFATE.away('woman'); } return; } }   /* 2026-12-26 見つからなければ、戸の前で少し様子を見て離れる */
     if (!this.wo && dDoor < 1.6 && Math.abs(WD.pos.y) < 0.5) { this.wo = { st, t: 0 }; CH.lastSeen.set(st.center.x, 0, st.zc); CH.state = 'chase'; if (TEST || DEV) console.log('WOMAN stall'); }
     const W = this.wo; if (!W) return; W.t += dt; WD.path = []; WD.extra = null;
     if (W.t > 0.5 && !W.k) { W.k = 1; st.knobTarget = 0.5; try { const lp = V(10.6, 1.05, st.zc); SND.rattle && SND.rattle(lp, 0.5); } catch (e) { } }   /* ノブをゆっくり回す */
@@ -33939,8 +34014,8 @@ const HIDEX = {
   },
   /* 内田くん：隠れたらあきらめる */
   mnTick() {
-    if (!MANN.ready || !this.any() || world.mannRun) return; const runSt = ['spot', 'windup', 'dash', 'skid', 'hunt'];
-    if (runSt.includes(MANN.st)) { try { MANN.creepOff && MANN.creepOff(); MANN.procOff && MANN.procOff(); } catch (e) { } MANN.st = 'walk'; MANN.bonked = false; try { MANN.rattleStop(); } catch (e) { } MANN.play('Walk', 1); MANN.walkTo(pick(WD.dests)); if (TEST || DEV) console.log('MANN gave up (hidden)'); }
+    if (!MANN.ready || !this.any()) return; const runSt = ['spot', 'windup', 'dash', 'skid', 'hunt'];
+    if (runSt.includes(MANN.st)) { try { MANN.creepOff && MANN.creepOff(); MANN.procOff && MANN.procOff(); } catch (e) { } MANN.st = 'walk'; MANN.bonked = false; try { MANN.rattleStop(); } catch (e) { } MANN.play('Walk', 1); MANN.walkTo(pick(WD.dests.filter(k => NAV[k]))); HFATE.away('mann'); if (TEST || DEV) console.log('MANN gave up (hidden)'); }   /* 2026-12-26 追ってくる回（mannRun）で働いていなかったのを直した */
   },
 };
 { const H0 = SP.hiddenNow; SP.hiddenNow = function () { if (this.hunt) return false; return H0.call(this); }; }
@@ -33960,6 +34035,7 @@ const HIDEX = {
 { const U0 = CH.update.bind(CH); CH.update = function (dt) { try { HIDEX.woTick(dt); } catch (e) { if (TEST || DEV) console.warn('woTick', e); } if (HIDEX.wo) return; return U0(dt); }; }
 { const C0 = MANN.capture.bind(MANN); MANN.capture = function () { if (HIDEX.any() && !this.cap) { HIDEX.mnTick(); return; } return C0(); }; }
 { const U0 = MANN.update.bind(MANN); MANN.update = function (dt) { try { if (world.state === 'play') HIDEX.mnTick(); } catch (e) { } return U0(dt); }; }
+{ const C0 = URAH.capture.bind(URAH); URAH.capture = function () { HFATE.urArms(1); return C0.apply(null, arguments); }; const U0 = URAH.update.bind(URAH); URAH.update = function (dt) { const r = U0(dt); try { HFATE.urPeek(); } catch (e) { if (TEST || DEV) console.warn('urPeek', e); } return r; }; }
 /* オフタリサマ：ロッカー・個室は無理やり「バン！」と開ける */
 { const G0 = URAH.updGrab.bind(URAH); URAH.updGrab = function (dt) { const G = this.gr, t0 = G ? G.t : 0; const r = G0(dt); try { if (G && G.ph === 'act') { if (G.kind === 'locker' && t0 < 0.6 && G.t >= 0.6) HIDEX.bang(G.lk.center.clone()); if (G.kind === 'stall' && t0 < 0.8 && G.t >= 0.8) HIDEX.bang(V(10.5, 1, G.st.zc)); } } catch (e) { } return r; }; }
 /* 2026-11-18 トイレの個室：毎周「1つだけ閉まっていてノックが要る」をやめる。
@@ -36818,7 +36894,7 @@ window.KSH = (() => {
   /* 本番の捕獲につなぐ（2026-12-21 本人の指示：採用した案を反映） */
   { const c0 = CAP.start.bind(CAP); CAP.start = function () { const was = this.on; const r = c0(...arguments); if (!was && this.on && !this.ceil) K.real(typeof PHAN !== 'undefined' && PHAN.on ? 'naka' : 'woman', () => { /* 2026-12-22 公開前の監修：ムービーに替えてから付かなくなっていた撮れ高を戻す。天井の逆さ女は元の捕獲のまま（顔の切れ・「上からくるぞ」が付かないのを防ぐ） */ if (rec.active) award('capture', '逆さ女に襲われた瞬間', 120); CAP.t = Math.max(CAP.t, 2.5); CAP.seenS = 1; CAP.mo = 1; }); return r; }; }
   { const c0 = MANN.capture.bind(MANN); MANN.capture = function () { const was = !!this.cap; const r = c0(...arguments); if (!was && this.cap) K.real('mann', () => { if (MANN.cap) MANN.cap.t = Math.max(MANN.cap.t, 2.5); }); return r; }; }
-  { const c0 = URAH.capture.bind(URAH); URAH.capture = function (side) { const was = this.st === 'cap'; const r = c0(...arguments); if (!was && this.st === 'cap') K.real(side === 'hannya' ? 'hannya' : 'noh', () => { if (URAH.cap) URAH.cap.t = Math.max(URAH.cap.t, 2.5); }); return r; }; }
+  { const c0 = URAH.capture.bind(URAH); URAH.capture = function (side) { const was = this.st === 'cap'; const r = c0(...arguments); if (!was && this.st === 'cap' && !(this.neo && (((TEST || BETA) && /[?&]nomi\b/.test(location.search)) || Math.random() < 1 / 3))) K.real(side === 'hannya' ? 'hannya' : 'noh', () => { if (URAH.cap) URAH.cap.t = Math.max(URAH.cap.t, 2.5); }); return r; }; }
   { const u = SP.update; SP.update = function (dt) { const was = this.st; const r = u.call(this, dt); /* おまもり・お札・つっかえ棒があれば、元のとおり身代わりで助かる（死ぬ場面のムービーは出さない） */ if (was !== 'latch' && this.st === 'latch' && !K.on && !(ITEM.have.stick || ITEM.have.ofuda || ITEM.have.omamori || (PERM.active('cape') && !CAPE.used))) K.real('spider', () => { if (SP.st === 'latch') { SP.t = Math.max(SP.t, 1.21); SP.hit = true; } }); return r; }; }
   { const u = PHAN.update.bind(PHAN); PHAN.update = function (dt) { if (K.on && K.who === 'naka') return; return u(dt); }; }
   { const u = MANN.update.bind(MANN); MANN.update = function (dt) { if (K.on && K.model() === 'mann') { if (this.mixer && !K.ext) this.mixer.update(dt); return; } return u(dt); }; }   // 走る動きなどは進める
