@@ -251,6 +251,9 @@ html.pcFrame #stick{display:none!important}
 #notice h2{margin:0 0 4px;font-size:19px;color:#fff;text-align:center;letter-spacing:.04em}
 #notice .nL{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.65}#notice .nL i{font-style:normal;flex:none;width:24px;text-align:center}
 #notice .nL.warn{color:#ffd34d;font-weight:700}#notice .nS{font-size:12px;color:#9a958c;margin:-6px 0 0 34px;line-height:1.6}
+#notice .nSec{display:flex;flex-direction:column;gap:9px}#notice .nSec h3{margin:0 0 4px;font-size:18px;font-weight:800;color:#fff;text-align:center;letter-spacing:.04em}#notice .nSec.nPriv{gap:5px;margin-top:4px}#notice .nNb{white-space:nowrap}
+#notice .nSec~.nBtns{position:sticky;bottom:calc(-18px - var(--sab));margin:0 0 calc(-18px - var(--sab));padding:10px 0 calc(var(--sab) + 18px);background:linear-gradient(rgba(5,5,5,0),#050505 10px)}
+#notice .nKp{word-break:keep-all;overflow-wrap:anywhere}#notice .nPv{display:flex;gap:4px}#notice .nPv i{font-style:normal;flex:none}
 #notice .nBtns{display:flex;flex-direction:column;gap:9px;margin-top:10px}
 #notice button{padding:14px;border-radius:14px;border:1px solid #55524c;background:#1c1c1f;color:#fff;font:700 15px system-ui}#notice button.pri{background:#e9e4da;color:#111;border-color:#e9e4da}
 #notice button.yel{background:#ffd60a;border-color:#ffd60a;color:#1a1400;font-size:17px;font-weight:800;padding:16px}#notice .nHi{color:#ffd34d;font-weight:700}   /* 2026-12-22 「両方使う」は一番下・黄色。大事な言葉も黄色 */
@@ -300,6 +303,7 @@ html.curHide,html.curHide *{cursor:none!important}
 #start .opts,#start .howto{padding:10px 14px;background:rgba(5,5,6,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);border-radius:14px}        
 #start .logoTitle{margin-top:auto!important}#start .howto{margin-bottom:auto}    
 #yomiRow{display:none}
+#nameOk{display:none;align-items:center;justify-content:flex-end;gap:10px;min-height:44px}#nameOk.show{display:flex}#nameOkT{color:#ffd34d;font-size:13px;font-weight:700}#nameOkB{flex:none;min-width:104px;height:44px;padding:0 20px;border:0;border-radius:12px;background:#ffd34d;color:#1a1400;font:800 16px system-ui,-apple-system,"Hiragino Sans",sans-serif;text-shadow:none;cursor:pointer;touch-action:manipulation}#nameOkB:active{transform:scale(.96);background:#e6b92e}#nameOk.done #nameOkB{display:none}
 #yomiRow.show{display:flex} html[lang=en] #yomiRow{display:none!important}
 #fxBtn,#wvBtn,#ltBtn{display:none}
 #settings{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:flex-start;background:rgba(4,4,6,.95);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:0;overflow:hidden;touch-action:pan-y}
@@ -1222,6 +1226,7 @@ body>.heroSp{position:fixed;z-index:70}
   <div class="opts">
     <div class="opt"><div class="nmL">名前<small>※コメントでの呼び名</small></div><input id="chName" maxlength="12" placeholder="心霊チャンネル"></div>
     <div class="opt" id="yomiRow"><div>よみがな</div><input id="chYomi" maxlength="12" placeholder="ひらがなで入力"></div>
+    <div id="nameOk"><span id="nameOkT" role="status"></span><button type="button" id="nameOkB">決定</button></div>
     <div id="nameNg" style="display:none;color:#ff6a5a;font-size:13px;font-weight:600;text-align:center;padding:2px 4px"></div>
     <div class="opt" id="startRow" style="display:none"><div id="startLbl">スタート地点</div><div class="stSeg"><button type="button" data-st="front">玄関から</button><button type="button" data-st="exit">2階の非常口から</button></div></div>
   </div>
@@ -22366,21 +22371,32 @@ const NOTICE = {
   el() { let el = $('#notice'); if (!el) { el = document.createElement('div'); el.id = 'notice'; this.nEl = el; document.body.appendChild(el); for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'click', 'keydown']) el.addEventListener(ev, e => e.stopPropagation()); } return el; },
   lines() {
     const en = LANG === 'en';
+    return [   /* 2026-12-26 本人：長すぎるので短く（文は本人の案）。ジャイロと声の説明は、このあとのマイク・ジャイロの画面にある */
+      ['⚠', en ? 'Contains horror, sudden loud sounds and flashing images.' : 'ホラー表現・|大きな音・|点滅が|あります。', 'warn'],
+      ['🌐', en ? 'Best played in a browser such as Safari or Chrome, on Wi-Fi.' : 'Safariや|Chromeなどの|ブラウザ、|<span class="nNb">Wi-Fi環境での</span>|プレイを|おすすめします。'],
+      ['🎧', en ? 'With headphones, it is easier to tell where sounds come from.' : 'イヤホンで聴くと、|音の方向が|わかりやすいです。'],
+      ['🎙', en ? 'You can play and finish without a mic, but turning it on adds more to enjoy.' : 'マイクなしでも|遊べて|クリアも|できますが、|オンにすると|楽しめる要素が|増えます。'],
+    ];
+  },
+  br(t) { return t.split('|').join('<wbr>'); },   /* 言葉の途中で改行しない */
+  /* 2026-12-26 本人：注意事項（上）とプライバシー（下）は分ける。声の話もプライバシーへ。「端末の中」は分かりにくいので「今遊んでいるブラウザの中」と書く */
+  priv() {
+    const en = LANG === 'en';
     return [
-      ['⚠', en ? 'This game contains horror content, loud sounds, jump scares and flashing images.' : 'このゲームには、ホラー表現・大きな音・急に驚かす演出・画面の点滅があります。', 'warn'],
-      ['🌐', en ? 'Please play in a browser such as Safari or Chrome. It may not work properly inside social media apps. Playing on Wi-Fi is recommended.' : 'SafariやChromeなどのブラウザで遊んでください。<br>SNSなどのアプリ内で開くと、うまく動かないことがあります。<br>Wi-Fi環境でのプレイをおすすめします。'],   /* 2026-11-20 188番：短くして Wi-Fi のおすすめを足す */   // 2026-11-15 ブラウザでのプレイを推奨
-      ['🎧', en ? 'Headphones recommended.' : 'イヤホンでのプレイがおすすめです。'],
-      ['🎙', en ? 'You can play without a mic, but turning it on makes it more fun. Talk, scream — your voice might become a highlight!?' : 'マイクなしでも遊べますが、マイクをオンにするともっと楽しめます。<br>実況したり叫んだり、あなたの声が撮れ高になるかも！？', '', en ? '* Your voice only goes into your recording. It is never sent anywhere.' : '※ 声は録画に入るだけで、どこにも送られません。'],
-      this.mobile() ? ['📱', en ? 'Tilt your phone to look around (gyro). You can turn this on/off later in Settings.' : 'スマホを傾けると、その方向を見回せます（ジャイロ）。あとから設定でオン・オフできます。'] : null,
+      en ? 'Your videos, voice, captures and settings are saved only in this browser and are never sent anywhere. Clearing browser data deletes them.' : '動画・|声・|撮れ高・|設定は、|今遊んでいる|ブラウザの中だけに|保存され、|どこにも送られません。|（ブラウザのデータを|消すと|消えます）',
+      WR.on ? (en ? 'World ranking: public only when you tap the join button (your name, records and an ID that prevents duplicates are sent).' : '世界ランキングは、|載せるボタンを|押した時だけ|公開されます。|（送る物：|名前・記録・重複を防ぐ番号）') : '',
+      en ? 'We count plays with Google Analytics (cookies) and similar.' : 'Google|アナリティクス|（Cookie）|などで、|遊ばれた回数を|数えています。',
     ].filter(Boolean);
   },
-  html() { return this.lines().map(([i, t, c, sub]) => `<div class="nL${c ? ' ' + c : ''}"><i>${i}</i><div>${t}</div></div>${sub ? `<div class="nS">${sub}</div>` : ''}`).join(''); },
+  html() { const en = LANG === 'en';
+    return `<section class="nSec"><h3>${en ? 'Notes' : '注意事項'}</h3>${this.lines().map(([i, t, c]) => `<div class="nL${c ? ' ' + c : ''}"><i>${i}</i><div class="nKp">${this.br(t)}</div></div>`).join('')}</section>
+      <section class="nSec nPriv nKp"><h3>${en ? 'Privacy' : 'プライバシー'}</h3>${this.priv().map(t => `<div class="nPv"><i>・</i><span>${this.br(t)}</span></div>`).join('')}${MK.PRIVACY_URL ? `<a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</section>`; },
   // 読み込み後：初めてなら注意書きを出してから next（タイトル）へ
   gate(next) {
     this.nx = next;
     const wl = $('#warnLine'); if (this.seen()) { if (wl) wl.classList.add('show'); next(); return; }
     const el = this.el(), en = LANG === 'en';
-    el.innerHTML = `${LANGTOP.html()}<div class="nBox"><h2>${en ? 'Before you play' : 'はじめに'}</h2>${this.html()}<div class="nBtns"><button class="pri" id="nOk">${en ? 'Got it, start' : 'わかった、はじめる'}</button></div></div>`;
+    el.innerHTML = `${LANGTOP.html()}<div class="nBox">${this.html()}<div class="nBtns"><button class="pri" id="nOk">${en ? 'Got it, start' : 'わかった、はじめる'}</button></div></div>`;
     el.classList.add('show'); LANGTOP.bind(el);
     $('#nOk').onclick = () => { try { localStorage.setItem(this.KEY, '1'); } catch (e) { } el.classList.remove('show'); try { ensureAudio(); PACALL.unlock(); } catch (e) { } LOADFLOW.paint().then(next); };   /* 先に画面を切り替える */   // ここで音の準備（スマホは押した瞬間でないと音が出せない）
   },
@@ -22411,8 +22427,7 @@ const NOTICE = {
   // 設定から：注意事項・プライバシー
   info() {
     const el = this.el(), en = LANG === 'en';
-    el.innerHTML = `<div class="nBox"><h2>${en ? 'Notes & Privacy' : '注意事項・プライバシー'}</h2>${this.html()}
-      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${WR.on ? (en ? '• World ranking: only when you tap a join button, the public name you chose and your likes, comments and captures counts are sent, with a random number that keeps one entry per player (it does not identify you).<br>' : '・世界ランキング：載せるボタンを押した時だけ、公開する名前と、いいね数・コメント数・撮れ高数を送ります。押さなければ送りません。同じ人の記録を1件にまとめるため、でたらめな番号も付けて送ります（個人は分かりません）。<br>') : ''}${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は、この記録には入りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
+    el.innerHTML = `<div class="nBox">${this.html()}
       <div class="nBtns"><button class="pri" id="nClose">${en ? 'Close' : '閉じる'}</button></div></div>`;
     $('#nClose').onclick = () => el.classList.remove('show'); el.classList.add('show');
   },
@@ -22965,6 +22980,16 @@ const NAME_NG = {
   const check = () => { const bad = NAME_NG.bad(n.value) || NAME_NG.bad(y.value); ng.textContent = LANG === 'en' ? "That name can't be used. Please choose another." : 'その名前は使えません。別の名前にしてください'; ng.style.display = bad ? 'block' : 'none'; go.disabled = bad; go.style.opacity = bad ? '0.4' : ''; return bad; };
   const sync = () => { if (Array.from(n.value).length > 12) n.value = cut(n.value); if (Array.from(y.value).length > 12) y.value = cut(y.value); row.classList.toggle('show', n.value.trim() !== '' && LANG !== 'en'); check(); try { localStorage.setItem('yt_chName', n.value); localStorage.setItem('yt_chYomi', y.value); } catch (e) { } };
   n.addEventListener('input', sync); y.addEventListener('input', sync); sync();
+  /* 2026-12-26 本人：名前とよみがなに決定ボタン（よみがなの右下）。名前はこれまで通り打った時に保存されるので、押さずに始めても使われる。
+     出すのは、書いている間と、書きかえてまだ決定していない間だけ。決定したら「決定しました」を少し出して消える。ホームでは名前の編集も閉じる */
+  { const box = $('#nameOk'), b = $('#nameOkB'), msg = $('#nameOkT'), val = () => n.value + '\n' + y.value; let ok = val(), tm = 0;
+    const show = () => { const f = document.activeElement === n || document.activeElement === y; box.classList.remove('done'); msg.textContent = ''; b.textContent = LANG === 'en' ? 'OK' : '決定'; box.classList.toggle('show', f || val() !== ok || $('#start').classList.contains('hbEdit')); };
+    const decide = () => { if (check()) { (NAME_NG.bad(n.value) ? n : y).focus(); return; } ok = val(); n.blur(); y.blur(); clearTimeout(tm); box.classList.add('show', 'done'); msg.textContent = LANG === 'en' ? '✓ Saved' : '✓ 決定しました';
+      tm = setTimeout(() => { box.classList.remove('show', 'done'); const st = $('#start'); if (st.classList.contains('hbEdit')) { st.classList.remove('hbEdit'); HUB.render(); } }, 900); };
+    for (const i of [n, y]) { i.addEventListener('focus', () => { clearTimeout(tm); show(); }); i.addEventListener('input', show); i.addEventListener('blur', () => { clearTimeout(tm); tm = setTimeout(show, 250); });
+      i.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; e.preventDefault(); e.stopPropagation(); if (i === n && row.classList.contains('show') && !y.value.trim()) y.focus(); else decide(); }); }
+    for (const ev of ['pointerdown', 'touchstart', 'mousedown']) b.addEventListener(ev, e => { e.stopPropagation(); if (ev === 'mousedown') e.preventDefault(); }, { passive: ev === 'touchstart' });
+    b.addEventListener('click', e => { e.stopPropagation(); decide(); }); }
   go.addEventListener('click', e => { if (check()) { e.stopImmediatePropagation(); e.preventDefault(); } }, true); }
 /* =========================================================
    2026-11-14 あとに残る怪異の痕跡：起きた瞬間を撮っていなくても、残っている間に映せば撮れ高（血溜まり・手形・黒板の文字など）
@@ -23088,7 +23113,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.214';
+const VERSION = '1.0.215';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -25004,8 +25029,8 @@ const HUB = {
 /* 2026-12-25 本人の指示：心霊アーカイブ・ショップ・持ち物は、最初のタイトルと同じ見た目（ここでは形を変えない） */
 #start.hub #shopRow{margin:0 auto}#start.hub #wrBtn{order:4}
 #start.hub .opts>*{display:none!important}#start.hub .opts>#startRow{display:flex!important}
-#start.hub.hbEdit .hbPen{background:#ffd34d!important;border:none!important;color:#1a1400!important;font-weight:800!important;opacity:1!important}
-#start.hub.hbEdit .opts>.opt:first-child,#start.hub.hbEdit .opts>#yomiRow{display:flex!important}#start.hub.hbEdit .opts>#nameNg:not([style*="display: none"]):not([style*="display:none"]){display:block!important}
+#start.hub.hbEdit .hbPen{display:none!important}#start.hub.hbEdit .hbPen{background:#ffd34d!important;border:none!important;color:#1a1400!important;font-weight:800!important;opacity:1!important}
+#start.hub.hbEdit .opts>.opt:first-child,#start.hub.hbEdit .opts>#yomiRow.show,#start.hub.hbEdit .opts>#nameOk.show{display:flex!important}#start.hub.hbEdit .opts>#nameNg:not([style*="display: none"]):not([style*="display:none"]){display:block!important}
 #start.hub .opts{margin-top:14px}#start.hub.hbEdit .opts{order:2;margin-top:6px}#start.hub.hbEdit #hubHead{margin-bottom:10px}
 #start.hub #goBtn{margin-top:auto;font-size:19px;width:min(92%,380px);padding-top:16px;padding-bottom:16px}
 #start.hub .opts:has(#startRow[style*="display: none"]){margin:0}
