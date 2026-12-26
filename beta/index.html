@@ -22411,7 +22411,7 @@ const NOTICE = {
   info() {
     const el = this.el(), en = LANG === 'en';
     el.innerHTML = `<div class="nBox"><h2>${en ? 'Notes & Privacy' : '注意事項・プライバシー'}</h2>${this.html()}
-      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${WR.on ? (en ? '• World ranking: only when you tap a join button, the public name you chose and your likes, comments and captures counts are sent.<br>' : '・世界ランキング：載せるボタンを押した時だけ、公開する名前と、いいね数・コメント数・撮れ高数を送ります。押さなければ送りません。<br>') : ''}${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は、この記録には入りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
+      <div class="nPriv"><b>${en ? 'Privacy' : 'プライバシー'}</b>${WR.on ? (en ? '• World ranking: only when you tap a join button, the public name you chose and your likes, comments and captures counts are sent, with a random number that keeps one entry per player (it does not identify you).<br>' : '・世界ランキング：載せるボタンを押した時だけ、公開する名前と、いいね数・コメント数・撮れ高数を送ります。押さなければ送りません。同じ人の記録を1件にまとめるため、でたらめな番号も付けて送ります（個人は分かりません）。<br>') : ''}${en ? '• Your mic audio only goes into your recording. It is never sent outside.<br>• Gyro (tilt) data is only used to look around. It is never sent outside.<br>• Your footage collection, top episodes and settings are saved only on this device. Clearing your browser data deletes them.<br>• To see how the game is played, we use Google Analytics (uses cookies) and count only starts, results and shares. Your voice, footage and channel name are not included.' : '・マイクの声は録画に入るだけで、外部には送りません。<br>・ジャイロ（傾き）の情報は見回しに使うだけで、外部には送りません。<br>・撮れ高・神回ランキング・設定は、この端末の中だけに保存されます。ブラウザのデータを消すと消えます。<br>・遊ばれ方を知るために、Googleアナリティクス（Cookieを使います）と、開始・結果・シェアの回数の記録を使っています。声・映像・チャンネル名は、この記録には入りません。'}${MK.PRIVACY_URL ? `<br><a href="${MK.PRIVACY_URL}" target="_blank" rel="noopener" style="color:inherit">${en ? 'Privacy policy' : 'プライバシーポリシー'}</a>` : ''}</div>
       <div class="nBtns"><button class="pri" id="nClose">${en ? 'Close' : '閉じる'}</button></div></div>`;
     $('#nClose').onclick = () => el.classList.remove('show'); el.classList.add('show');
   },
@@ -23087,7 +23087,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.211';
+const VERSION = '1.0.212';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23359,7 +23359,7 @@ const ACH = {
    ・確認用：?wr=demo 見本のデータで動かす（どこにも送らない）
    ========================================================= */
 const WR = {
-  LIVE: false, HOST: 'https://makki-metrics.heiseimakki.workers.dev', TOP: 100, LIMIT: 100, ANON: ['名無しの幽tuber', 'Nameless yutuber'],
+  LIVE: true, HOST: 'https://makki-metrics.heiseimakki.workers.dev', TOP: 100, LIMIT: 100, ANON: ['名無しの幽tuber', 'Nameless yutuber'],
   MAX: { likes: 30000, cm: 5000, caps: 500 },   /* ありえる最大より少し上。これを超える数は送らない */
   KIND: { likes: ['いいね数', 'Likes', 'いいね', ' likes'], cm: ['コメント数', 'Comments', 'コメント', ' comments'], caps: ['撮れ高数', 'Captures', '回', ' captures'] },
   demo: (BETA || TEST) && /[?&]wr=demo\b/.test(location.search), cache: {}, k: 'likes', per: 'all', PERS: ['all'], cur: null,   /* 期間は通算だけ（2026-12-26 本人の希望）。人が増えたら ['all', 'week'] で今週も出せる */
