@@ -23087,7 +23087,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.212';
+const VERSION = '1.0.213';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -26081,19 +26081,18 @@ const CURTF = {
       const bx = Math.exp(-Math.pow(x / 0.22, 2)), by = Math.exp(-Math.pow((s - 0.45) / 0.45, 2)); P.setZ(i, fold + k * 0.2 * bx * (0.55 + 0.45 * by)); }
     P.needsUpdate = true; c.geo.computeVertexNormals();
   },
-  /* 2026-11-16 足は人体模型の足（すね＋足）を使い、幽霊っぽい白の半透明に。光を受ける素材なので遠くで光らない */
+  /* 2026-12-26 足は女子の霊の体から足首から下だけを写し、上履きと黒い靴下の色を付ける（前は人体模型のすねで、切れ目が幕の前に見えていた）。幕のすぐ裏に立ち、すそから足だけが出る */
   mkFeet() {
-    if (this.mf !== undefined || typeof MANN === 'undefined' || !MANN.ready) return null;
-    const mat = new THREE.MeshLambertMaterial({ color: 0xe6eaee, transparent: true, opacity: 0.55, depthWrite: false }), gs = [];
-    MANN.root.updateMatrixWorld(true); const inv = MANN.root.matrixWorld.clone().invert();
-    MANN.root.traverse(o => { if (o.isMesh && /^part_(Foot|Shin)[LR]$/.test(o.name)) { const gm = o.geometry.clone(); if (gm.attributes.color) gm.deleteAttribute('color'); gm.applyMatrix4(inv.clone().multiply(o.matrixWorld)); gm.deleteAttribute('normal'); gm.computeVertexNormals(); gs.push(gm); } });
-    if (gs.length < 4) { this.mf = null; return null; }
-    const bb = new THREE.Box3(); for (const gm of gs) { gm.computeBoundingBox(); bb.union(gm.boundingBox); } const ctr = bb.getCenter(V());
-    const g = new THREE.Group(); for (const gm of gs) { gm.translate(-ctr.x, -bb.min.y, -ctr.z); const m = new THREE.Mesh(gm, mat); m.renderOrder = 3; g.add(m); }
-    g.visible = false; F2G.add(g); this.mf = g; return g;
+    if (this.mf !== undefined || !woman.ready || !woman.jk) return null; const src = woman.meshes[0], sg = src && src.geometry, P = sg && sg.attributes.position; if (!P || !sg.index) return this.mf = null;
+    const k = 1.42, top = 0.118, X = sg.index, map = new Map(), pos = [], col = [], ix = [], S = src.skeleton.bones, J = sg.attributes.skinIndex, leg = i => /^Leg/.test(S[J.getX(i)].name) && P.getY(i) < top;
+    const at = i => { let n = map.get(i); if (n === undefined) { n = pos.length / 3; map.set(i, n); pos.push(P.getX(i) * k, P.getY(i) * k, P.getZ(i) * k); { const y = P.getY(i), z = P.getZ(i), c = y > 0.05 ? [0.035, 0.036, 0.045] : y < 0.012 ? [0.42, 0.33, 0.2] : z > 0.045 ? [0.12, 0.26, 0.17] : [0.56, 0.54, 0.47]; col.push(...c); } } return n; };
+    for (let i = 0; i < X.count; i += 3) { const a = X.getX(i), b = X.getX(i + 1), c = X.getX(i + 2); if (leg(a) && leg(b) && leg(c)) ix.push(at(a), at(b), at(c)); } if (ix.length < 60) return this.mf = null;
+    let lo = 9; for (let i = 1; i < pos.length; i += 3) lo = Math.min(lo, pos[i]); for (let i = 1; i < pos.length; i += 3) pos[i] -= lo;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })); m.visible = false; F2G.add(m); return this.mf = m;
   },
   update(dt) {
-    if (this.feet && this.mf === undefined && this.mkFeet()) { const o = this.feet; this.mf.position.copy(o.position); this.mf.rotation.copy(o.rotation); this.mf.visible = o.visible; o.visible = false; this.feet = this.mf; }   /* 人体模型が読み込めたら差し替え */
+    if (this.feet && this.mf === undefined && this.mkFeet()) { const o = this.feet; this.mf.position.copy(o.position); this.mf.position.x = 13.34; this.mf.rotation.copy(o.rotation); this.mf.visible = o.visible; o.visible = false; this.feet = this.mf; }   /* 女子の霊が読み込めたら差し替え */
     if (!this.c || world.state !== 'play') return;
     const c = this.c, p = V(13.2, LH + 1.5, c.z), d = Math.hypot(camera.position.x - p.x, camera.position.z - p.z);
     if (this.st === 'on') {
@@ -26544,7 +26543,7 @@ const SCIRM = {
       add(g, new THREE.BoxGeometry(0.2, 0.012, 0.13), M({ color: 0x4c3220 }), 0, 0.034, 0);
       const br = M({ color: 0x5a4632 }); const st = add(g, new THREE.CylinderGeometry(0.018, 0.024, 0.07, 8), br, 0.03, 0.075, 0.01); st.rotation.z = -0.25;
       const perch = add(g, new THREE.CylinderGeometry(0.017, 0.02, 0.2, 8), br, 0, 0.11, 0); perch.rotation.z = Math.PI / 2 + 0.06;
-      const bw = M({ map: back }), bl = M({ map: belly }), wg = M({ map: wingT });
+      const bw = M({ map: back, color: 0xb0aaa2 }), bl = M({ map: belly, color: 0xa0988c }), wg = M({ map: wingT, color: 0xa8a198 });   /* 2026-12-26 色が明るくおもちゃに見えたので、ほこりをかぶった剥製の色に */
       /* 胴（たまご形）・胸・尾 */
       const prof = []; for (let i = 0; i <= 14; i++) { const t = i / 14; prof.push(new THREE.Vector2(Math.max(0.001, Math.sin(Math.PI * Math.pow(t, 0.85)) * 0.082 * (1 - 0.25 * t)), t * 0.23)); }
       const body = add(g, new THREE.LatheGeometry(prof, 16), bw, 0, 0.115, 0); body.scale.set(1, 1, 0.86);
@@ -26558,13 +26557,13 @@ const SCIRM = {
       /* 頭（顔は +z に作り、いつものとおり半回転させて部屋の中へ向ける） */
       const h = new THREE.Group(); h.position.set(0, 0.335, -0.008); g.add(h);
       const hd = add(h, new THREE.SphereGeometry(0.07, 16, 14), bw, 0, 0, 0); hd.scale.set(1.08, 0.92, 0.95);
-      const dm = M({ map: disc });
+      const dm = M({ map: disc, color: 0x7c7468 });
       for (const s of [-1, 1]) {
         const d = add(h, new THREE.CircleGeometry(0.036, 20), dm, s * 0.031, 0.004, 0.058); d.rotation.y = s * 0.32;
-        const eye = add(h, new THREE.SphereGeometry(0.016, 14, 12), new THREE.MeshPhongMaterial({ color: 0xe09a18, emissive: 0x2a1400, specular: 0xffffff, shininess: 90 }), s * 0.03, 0.007, 0.062); eye.scale.z = 0.6;
-        const pu = add(h, new THREE.SphereGeometry(0.0085, 10, 8), new THREE.MeshPhongMaterial({ color: 0x050403, specular: 0xffffff, shininess: 120 }), s * 0.03, 0.007, 0.0715); pu.scale.z = 0.4;
+        const eye = add(h, new THREE.SphereGeometry(0.016, 14, 12), new THREE.MeshPhongMaterial({ color: 0x5e3606, emissive: 0x080300, specular: 0x2a2a2a, shininess: 60 }), s * 0.03, 0.007, 0.062); eye.scale.z = 0.6;
+        const pu = add(h, new THREE.SphereGeometry(0.0115, 12, 8), new THREE.MeshPhongMaterial({ color: 0x050403, specular: 0x3a3a3a, shininess: 70 }), s * 0.031, 0.005, 0.0695); pu.scale.z = 0.4;
         const brow = add(h, new THREE.BoxGeometry(0.04, 0.008, 0.012), M({ color: 0x2a1c12 }), s * 0.026, 0.03, 0.06); brow.rotation.z = -s * 0.38;
-        const tuft = add(h, new THREE.ConeGeometry(0.014, 0.06, 6), bw, s * 0.047, 0.07, 0.008); tuft.rotation.set(-0.15, 0, -s * 0.35);
+        const tuft = add(h, new THREE.ConeGeometry(0.013, 0.042, 6), bw, s * 0.045, 0.064, 0.004); tuft.rotation.set(-0.35, 0, -s * 0.6);
       }
       const beak = add(h, new THREE.ConeGeometry(0.009, 0.026, 6), M({ color: 0x2e2a26 }), 0, -0.012, 0.072); beak.rotation.x = Math.PI + 0.5;
       h.rotation.y = Math.PI; this.owlH = h; this.owlP = V(19.6, Y + 2.16, -33.35);
@@ -27010,6 +27009,18 @@ const SKBROW = (root, T) => {
   for (const sx of [-1, 1]) { const d = new T.Mesh(new T.CircleGeometry(0.0195, 14), dark); d.position.set(sx * 0.0425, 0.1, 0.0765); d.rotation.y = sx * 0.35; sk.add(d); socks.push(d); }
   return { face, socks, dark };
 };
+/* 2026-12-26 骸骨・石膏像の古び：点ごとの色だけで、しみ・手あか・ほこりを付ける（絵は足さない）。白く飛んで作り物に見えていた */
+const AGED = (o, plaster) => { const g = o.geometry = o.geometry.clone(), P = g.attributes.position; if (!g.attributes.normal) g.computeVertexNormals(); const N = g.attributes.normal, C = new Float32Array(P.count * 3), q = o.scale.x < 0.5 ? o.scale : { x: 1, y: 1, z: 1 };
+  const w = (x, y, z) => (Math.sin(x * 47 + Math.sin(z * 31) * 1.9) + Math.sin(y * 39 + Math.sin(x * 27 + 1.3) * 1.7) + Math.sin(z * 53 + Math.sin(y * 33 + 2.1) * 1.6)) / 3, ss = THREE.MathUtils.smoothstep;
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i) * q.x, y = P.getY(i) * q.y, z = P.getZ(i) * q.z, a = w(x, y, z), b = w(x * 2.7 + 4, plaster ? y * 0.5 : y * 2.7, z * 2.7 + 9), under = ss(-N.getY(i), 0.1, 0.8), st = ss(b, 0.12, 0.6), k = (plaster ? 0.66 : 0.6) * (1 + a * 0.16) * (1 - under * 0.34) * (1 - st * 0.3);
+    const t = Math.min(1, st * 0.75 + under * 0.5); C[i * 3] = k; C[i * 3 + 1] = k * (1 - t * (plaster ? 0.07 : 0.16)); C[i * 3 + 2] = k * (1 - t * (plaster ? 0.17 : 0.38)); }
+  g.setAttribute('color', new THREE.BufferAttribute(C, 3)); const m = o.material = o.material.clone(); m.vertexColors = true; if ('roughness' in m) m.roughness = 0.95; };
+/* 瓶の目玉：血管の走る白目と、にごった虹彩 */
+const JAREYE = ey => { const part = k => ey.getObjectByName('Eye_' + k), e1 = part(1), e2 = part(2), e3 = part(3); if (!e1 || !e2 || !e3) return;
+  const c = document.createElement('canvas'); c.width = 256; c.height = 128; const x = c.getContext('2d'); x.fillStyle = '#c2b496'; x.fillRect(0, 0, 256, 128);
+  for (let i = 0; i < 34; i++) { let a = i / 34 * 256 + rnd(-3, 3), y = 128; x.strokeStyle = `rgba(${rnd(110, 150) | 0},22,18,${rnd(0.35, 0.8).toFixed(2)})`; x.lineWidth = rnd(0.7, 1.9); x.beginPath(); x.moveTo(a, y); const end = rnd(38, 80); while (y > end) { y -= rnd(5, 10); a += rnd(-6, 6); x.lineTo(a, y); if (Math.random() < 0.25) { x.moveTo(a, y); x.lineTo(a + rnd(-12, 12), y - rnd(5, 12)); x.moveTo(a, y); } } x.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; e1.geometry = new THREE.SphereGeometry(0.043, 20, 14).rotateX(Math.PI / 2); e1.material = new THREE.MeshPhongMaterial({ map: t, color: 0xb0aca4, specular: 0x555049, shininess: 60 });
+  e2.material = new THREE.MeshPhongMaterial({ color: 0x2f3f3c, specular: 0x444444, shininess: 60 }); e3.material = new THREE.MeshPhongMaterial({ color: 0x020202, specular: 0x999999, shininess: 90 }); };
 const PROPS3D = {
   m: {}, ready: false,
   load() { if (this.loading) return; this.loading = true; const ld = new GLTFLoader();
@@ -27018,11 +27029,11 @@ const PROPS3D = {
   apply() {
     if (!this.ready) return;
     if (SCIRM.built && !SCIRM.p3) { SCIRM.p3 = true; const sk = this.m.skeleton;
-      if (sk) { SCIRM.skel.clear(); const o = sk.clone(); SCIRM.skel.add(o); SCIRM.eyeFill = SKBROW(o, THREE); }   /* 2026-11-16 目の上のすき間を骨で埋める（メガネに見えないように） */
+      if (sk) { SCIRM.skel.clear(); const o = sk.clone(); SCIRM.skel.add(o); SCIRM.eyeFill = SKBROW(o, THREE); o.traverse(m => { if (m.isMesh && /^(Body_[45]|Skull_|Jaw_|BrowFill)/.test(m.name)) AGED(m); }); }   /* 2026-11-16 目の上のすき間を骨で埋める（メガネに見えないように） */
       const sh = this.m.shelf; if (sh) { SCIRM.cabG.visible = false; SCIRM.jarG.visible = false; const o = sh.clone(); o.position.set(19.8, LH, -33.35); o.rotation.y = Math.PI; F2G.add(o); o.updateMatrixWorld(true);
         /* 瓶の目玉は、棚の中の目玉の瓶に移す（目で追う動き・判定は今まで通り） */
-        const ej = o.getObjectByName('EyeJar'), ey = o.getObjectByName('Eye'); if (ej && ey) { SCIRM.eyeObj = ej; SCIRM.eyePiv = ey; SCIRM.jarP = ey.getWorldPosition(new THREE.Vector3()); } } }
-    if (ARTRM.built && !ARTRM.p3) { ARTRM.p3 = true; const bu = this.m.bust, ea = this.m.easel, dl = this.m.doll; if (bu) { ARTRM.bust.clear(); ARTRM.bust.add(bu.clone()); }
+        const ej = o.getObjectByName('EyeJar'), ey = o.getObjectByName('Eye'); if (ej && ey) { SCIRM.eyeObj = ej; SCIRM.eyePiv = ey; SCIRM.jarP = ey.getWorldPosition(new THREE.Vector3()); JAREYE(ey); } } }
+    if (ARTRM.built && !ARTRM.p3) { ARTRM.p3 = true; const bu = this.m.bust, ea = this.m.easel, dl = this.m.doll; if (bu) { const o = bu.clone(); ARTRM.bust.clear(); ARTRM.bust.add(o); o.traverse(m => { if (m.isMesh) AGED(m, true); }); }
       if (ea) for (const g of ARTRM.easels) { const o = ea.clone(), cv = o.getObjectByName('Canvas'); g.userData.cv.visible = false; g.userData.cv3 = cv; for (const c of [...g.children]) if (c !== g.userData.cv) g.remove(c); g.add(o);
         /* 描き足されていくキャンバスは、モデルのキャンバスに今までの絵を貼る */
         if (g === ARTRM.canvG && cv) { const t = new THREE.CanvasTexture(ARTRM.canvC); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; ARTRM.canvT2 = t; cv.traverse(m => { if (m.isMesh) m.material = new THREE.MeshLambertMaterial({ map: t }); }); } }
@@ -30413,7 +30424,7 @@ const BUSTX = {
   crash() {
     const A2 = ARTRM, b = A2.bust, g = b.parent; b.updateMatrixWorld(true); const c = b.getWorldPosition(V()); c.y = LH + 0.05; this.cp = c.clone(); b.visible = false; this.st = 'done'; this.t = 0;
     playSfx('vase_break', { pos: c.clone(), ref: 1.4, roll: 1.0, gain: 1.3, rate: 0.7 }) || (SND.glass && SND.glass(c)); SND.thud(c.clone(), 1.6); SND.knock(c.clone(), 1.0); world.vhs = Math.max(world.vhs || 0, 0.4);
-    const m = new THREE.MeshLambertMaterial({ color: 0xe8e4da }); for (let i = 0; i < 22; i++) { const s = new THREE.Mesh(i < 3 ? new THREE.DodecahedronGeometry(rnd(0.05, 0.09), 0) : new THREE.TetrahedronGeometry(rnd(0.015, 0.045), 0), m); const a = rnd(0, 6.28), r = rnd(0.05, 0.7); s.position.set(c.x + Math.cos(a) * r, LH + 0.02, c.z + Math.sin(a) * r); s.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); scene.add(s); this.shards.push(s); }   // かけらは床に残す
+    const m = new THREE.MeshLambertMaterial({ color: 0xa9a296 }); for (let i = 0; i < 22; i++) { const s = new THREE.Mesh(i < 3 ? new THREE.DodecahedronGeometry(rnd(0.05, 0.09), 0) : new THREE.TetrahedronGeometry(rnd(0.015, 0.045), 0), m); const a = rnd(0, 6.28), r = rnd(0.05, 0.7); s.position.set(c.x + Math.cos(a) * r, LH + 0.02, c.z + Math.sin(a) * r); s.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); scene.add(s); this.shards.push(s); }   // かけらは床に残す
   },
 };
 /* デッサン人形：近くで見ていると、関節がカク、カクと1か所ずつ動いて、こちらを指さす不気味なポーズに */
