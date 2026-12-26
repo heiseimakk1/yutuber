@@ -104,6 +104,23 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:-appl
 #touch{position:fixed;inset:0;touch-action:none;z-index:2}
 #hud{position:fixed;inset:0;z-index:3;pointer-events:none;transition:opacity .15s}
 #hud.off{opacity:0}
+/* 2026-12-26 生配信モード */
+#lvMode{display:flex;align-items:center;justify-content:space-between;width:min(92%,380px);margin:18px auto 4px;touch-action:pan-y;-webkit-user-select:none;user-select:none}#start.hub #lvMode{order:5}
+#lvMode button{width:48px;height:60px;background:none;border:0;padding:0;opacity:1;display:grid;place-items:center;cursor:pointer}#lvMode button i{width:13px;height:13px;border:solid #fff;border-width:3px 0 0 3px;transform:rotate(-45deg)}#lvMode button[data-d="1"] i{transform:rotate(135deg)}#lvMode:not(.m1) button[data-d="0"],#lvMode.m1 button[data-d="1"]{opacity:.2}#lvMode button:active i{border-color:#ffd60a}
+#lvMode .lvM{flex:1;text-align:center;line-height:1.35}#lvMode b{display:block;font-size:20px;font-weight:800;letter-spacing:-.01em}#lvMode small{display:block;font-size:13px;opacity:.82;margin-top:3px;white-space:nowrap}#lvMode u{display:flex;gap:8px;justify-content:center;margin-top:8px;text-decoration:none}#lvMode u i{width:7px;height:7px;border-radius:50%;background:#fff;opacity:.3}#lvMode:not(.m1) u i:first-child,#lvMode.m1 u i:last-child{opacity:1}
+#goBtn.lvGo{background:#fff;color:#111}#goBtn.lvGo:active{background:#ddd}#goBtn.lvGo::before{content:"";display:inline-block;width:17px;height:17px;border-radius:50%;background:#ff3b30;margin-right:11px;vertical-align:-2px}
+html.lvOn #rec,html.lvOn #cap{display:none!important}html.lvEnd #recBtn,html.lvEnd #recKey{display:none!important}
+#lv{position:absolute;inset:0;pointer-events:none;contain:layout style}#lv[hidden]{display:none}#hud.fixMode #lv,#hud.piano #lv{display:none!important}
+#lvTop{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 12px);display:flex;align-items:center;gap:7px;font-weight:800;font-size:15px;line-height:1;text-shadow:0 1px 2px #000}
+#lvTop .lvC{display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;border-radius:8px;background:rgba(0,0,0,.5)}#lvTop .lvC>i{width:9px;height:9px;border-radius:50%;background:#ff3b30}
+#lvOdo{display:flex;font-size:16px;height:1.3em;line-height:1.3em;overflow:hidden;font-variant-numeric:tabular-nums}#lvOdo .d{display:block;height:1.3em;overflow:hidden}#lvOdo .d>span{display:block;will-change:transform}#lvOdo .d i{display:block;font-style:normal;height:1.3em}
+#lvPlus{font-size:16px;opacity:0;transform:translateX(-6px);transition:opacity .2s,transform .2s;font-variant-numeric:tabular-nums}#lvPlus.on{opacity:1;transform:none}#lvPlus.up{color:#ffd60a}#lvPlus.dn{color:#b9b9be}
+#lvCm{position:absolute;left:calc(var(--sal) + 12px);bottom:calc(var(--sab) + 196px);width:min(68%,300px);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.lvL{display:flex;align-items:center;gap:8px;max-width:100%;font-size:15px;font-weight:700;line-height:1.3;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 1px #000;animation:lvIn .18s ease-out;transition:opacity .35s;background:none;border:0;padding:0;text-align:left;font-family:inherit}.lvL svg{flex:none;width:23px;height:23px;fill:var(--c);background:rgba(0,0,0,.55);border:1.5px solid var(--c);border-radius:50%;box-sizing:border-box}
+.lvL.old{opacity:.55}.lvL.gone{opacity:0}.lvL.tr,.lvF.tr{color:#ff6a60;pointer-events:auto;cursor:pointer}.lvL.tr{padding:5px 8px 5px 0;margin:-5px 0}.lvL.tr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bn{opacity:.6!important}@keyframes lvIn{from{opacity:0;transform:translateY(8px)}}
+#lvSide{position:absolute;inset:0;overflow:hidden}.lvF{position:absolute;left:100%;white-space:nowrap;font-size:19px;font-weight:800;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 1px #000;will-change:transform;background:none;border:0;padding:6px 0;font-family:inherit}
+#lvRing{position:absolute;left:50%;bottom:calc(var(--sab) + 28px);width:92px;height:92px;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .15s}#lvRing.on{opacity:1}#lvRing circle{fill:none;stroke:#ffd60a;stroke-width:5;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%}#lvRing p{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);margin:0;white-space:nowrap;font-size:14px;font-weight:700;background:rgba(0,0,0,.66);padding:7px 13px;border-radius:9px}
+#lvRes{position:fixed;inset:0;z-index:9000;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}#lvRes h2{margin:0;font-size:24px}#lvRes .g{width:min(100%,380px)}#lvRes canvas{width:100%;display:block}#lvRes dl{display:grid;grid-template-columns:1fr 1fr;gap:16px 36px;margin:0}#lvRes dt{font-size:13px;opacity:.7}#lvRes dd{margin:2px 0 0;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}#lvRes button{margin-top:10px;font-size:17px;font-weight:700;padding:14px 34px;border-radius:14px;border:0;background:#fff;color:#111}
 #hud .btn{pointer-events:auto;touch-action:none}
 #topL{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 12px);display:flex;gap:8px}
 .chip{font-size:12px;font-weight:600;padding:7px 11px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff}
@@ -9530,7 +9547,10 @@ const RECA = {
   },
 };
 setInterval(() => RECA.tick(), 100);
+/* 2026-12-26 生配信モード（本体は最後のほう）。公開版では OK が偽なので、録画モードには何も起きない */
+const LIVE = { OK: BETA, on: false, S: null, cut() { return this.on && !!(this.S && this.S.over); } };
 function startRec() {
+  if (LIVE.cut()) return;   /* 一度切った配信は、その回では再開できない */
   if (world.state !== 'play' || world.dark || rec.time >= CONFIG.recMaxSec - 0.05) return;
   if (rec.ghost) RECG.stop();   /* 2026-11-19 86番：定点カメラだけの録画の区間を閉じてから、自分の録画を始める */
   RECV.hold = false; rec.active = true; CHATLOG.segStart();   // チャット用：録画の区間の頭
@@ -9540,7 +9560,7 @@ function startRec() {
   if (rec.active) playSfx('record_on', { dest: uiOut() });   // 開始が成立した時だけ
   syncRecUI();
 }
-function stopRec(reason) { if (reason === 'capture') world.capRec = true;   /* 2026-11-17 捕まる瞬間まで録画していた */
+function stopRec(reason) { if (LIVE.on && reason !== 'pause' && reason !== 'user') LIVE.end(reason); if (reason === 'capture') world.capRec = true;   /* 2026-11-17 捕まる瞬間まで録画していた */
   if (!rec.active) return; CHATLOG.segStop(); rec.active = false;
   if (rec.micGain) rec.micGain.gain.setTargetAtTime(0, A.ctx.currentTime, 0.01);
   if (rec.available && rec.recorder) {
@@ -9553,7 +9573,7 @@ function stopRec(reason) { if (reason === 'capture') world.capRec = true;   /* 2
   syncRecUI(); world.lastRecStop = world.t;
   for (const f of recStopListeners) f(reason);
 }
-function toggleRec() { if (world.state !== 'play' || world.dark) return; try { KH.use('rec'); } catch (e) { } rec.active ? stopRec('user') : startRec(); }
+function toggleRec() { if (LIVE.on) return;   /* 生配信は長押しで終了 */ if (world.state !== 'play' || world.dark) return; try { KH.use('rec'); } catch (e) { } rec.active ? stopRec('user') : startRec(); }
 /* ---------- 動画の最後に付ける結果カード（2026-11-13） ----------
    帰還・やられた時に、録画をもう一度回して約3秒、結果（いいね数・上位の撮れ高・ゲーム名とURL）を映してから止める。
    SNSに動画だけ投稿されても結果とURLが伝わるように。画面にもそのまま映る（結果画面へのつなぎ）。 */
@@ -15800,7 +15820,7 @@ const ITEM = {
   use(id) {
     if (!this.have[id]) return false;
     if (id === 'pmask') { if (typeof PMASK === 'undefined' || !PMASK.use()) return false; this.have.pmask = false; return true; }   // 2026-11-15 石膏のお面
-    if (id === 'memcard') { CONFIG.recMaxSec += 15; this.have.memcard = false; this.seCharge(); toast(TR('録画できる時間が15秒増えた'), 2000); syncRecUI(); try { award('memcardAw', 'メモカで増える撮影時間', 15); } catch (e) { }   /* 2026-11-20 170番：録画していなくても取れる */ return true; }
+    if (id === 'memcard') { if (LIVE.on) { toast(LANG === 'en' ? "Can't be used while live" : '配信モードでは使えない', 2000); return false; } CONFIG.recMaxSec += 15; this.have.memcard = false; this.seCharge(); toast(TR('録画できる時間が15秒増えた'), 2000); syncRecUI(); try { award('memcardAw', 'メモカで増える撮影時間', 15); } catch (e) { }   /* 2026-11-20 170番：録画していなくても取れる */ return true; }
     if (id === 'battery2') { if (world.battery >= 99.5) { toast(TR('電池はもう満タン'), 1600); return false; } world.battery = Math.min(100, world.battery + 15); this.have.battery2 = false; this.seCharge(); CHATLOG.add('useBat'); return true; }
     return false;
   },
@@ -16317,7 +16337,7 @@ const PIANO = {
   // 弾いている間の1フレーム：時間は止め、録画・電池・画面だけ進める
   tick(rawDt) {
     if (!world.dark) {
-      const use = (rec.active ? CONFIG.battery.recPerSec : CONFIG.battery.idlePerSec) * rawDt * (PERM.active('batt') ? 0.9 : 1);   /* 2026-11-14 予備バッテリー */ world.battery -= use; world.batUsed = (world.batUsed || 0) + use;
+      const use = (rec.active ? CONFIG.battery.recPerSec : CONFIG.battery.idlePerSec) * rawDt * (PERM.active('batt') ? 0.9 : 1);   /* 2026-11-14 予備バッテリー */ world.battery -= LIVE.on && rec.active ? use * LIVE.CFG.bat : use; world.batUsed = (world.batUsed || 0) + use;
       if (rec.active && !RECA.wait) { rec.time += rawDt; if (rec.time >= CONFIG.recMaxSec) { rec.time = CONFIG.recMaxSec; stopRec('full'); } }
       if (world.battery <= 0) { world.battery = 0; this.exit(); batteryDead(); return; }
     }
@@ -20152,7 +20172,7 @@ function tick(now) {
   }
   // 電池
   if (!world.dark) {
-    { const use = (rec.active ? CONFIG.battery.recPerSec : CONFIG.battery.idlePerSec) * rawDt * (PERM.active('batt') ? 0.9 : 1);   /* 2026-11-14 予備バッテリー */ world.battery -= use; world.batUsed = (world.batUsed || 0) + use; }
+    { const use = (rec.active ? CONFIG.battery.recPerSec : CONFIG.battery.idlePerSec) * rawDt * (PERM.active('batt') ? 0.9 : 1);   /* 2026-11-14 予備バッテリー */ world.battery -= LIVE.on && rec.active ? use * LIVE.CFG.bat : use; world.batUsed = (world.batUsed || 0) + use; }
     if (rec.ghost && !rec.active) { rec.time += rawDt; CONFIG.recMaxSec += rawDt; }   /* 2026-11-19 86番：定点カメラだけの録画は、動画の時間だけ進めて、残りの容量は減らさない */
     if (rec.active && !RECA.wait) { rec.time += rawDt; /* 実時間で数える（動画とずれないように） */ if (rec.time >= CONFIG.recMaxSec) { rec.time = CONFIG.recMaxSec; stopRec('full'); toast('撮影できる時間を使い切りました（探索は続けられます）'); } }
     if (!world.chime30 && (world.batUsed || 0) > 70) { world.chime30 = true; world.redAt = world.t + 1.5; if (typeof KEHAI !== 'undefined') KEHAI.pre('red', 'darken', 1.5);   /* 2026-11-15 気配の音：赤くなる1.5秒前から鳴らす */   /* 電池を合計70%ぶん使ったら（モバイルバッテリーで回復しても数え直さない） */ playSfx('chime_30', { dest: A.paOut }); }   // 残量30%未満に初めてなった時に一度だけ
@@ -20804,7 +20824,7 @@ function escape() {
   if (rec.active) stopRec('end');
   $('#hud').classList.add('off'); postMat.uniforms.black.value = 1; render();
   if (A.ctx) A.master.gain.setTargetAtTime(0.0, A.ctx.currentTime, 0.5);
-  if (!DEMO && typeof ENDING !== 'undefined' && ENDING.due()) {   /* 2026-11-20 152番：最高の撮れ高を撮って帰還した時は、帰還 → エンディング → リザルト（初めての1回だけ） */
+  if (!DEMO && !LIVE.on && typeof ENDING !== 'undefined' && ENDING.due()) {   /* 2026-11-20 152番：最高の撮れ高を撮って帰還した時は、帰還 → エンディング → リザルト（初めての1回だけ） */
     void sfxDecode('ending_bgm');
     const cv = document.createElement('div'); cv.id = 'endPre'; cv.style.cssText = 'position:fixed;inset:0;background:#000;z-index:9990'; document.body.appendChild(cv);
     finalizeRec().then(b => { showResult(b); const st = world.state; setTimeout(() => ENDING.play(() => { world.state = st; const c = $('#endPre'); if (c) c.remove(); setTimeout(() => { try { RBGM.start(); } catch (e) { } }, 1300); }), 300); setTimeout(() => { const c = $('#endPre'); if (c) c.remove(); if (!ENDING.running) try { RBGM.start(); } catch (e) { } }, 2500);   /* エンディングの画面が上に出たら黒い幕は外す（出なかった時もリザルトが見えるように） */ });
@@ -20889,6 +20909,7 @@ let resEarly = false;
 new MutationObserver(() => { const h = $('#resTitle'); h.classList.toggle('long', h.textContent.length > 6); }).observe($('#resTitle'), { childList: true, characterData: true, subtree: true });
 function setResMeta(line2) { $('#resMeta').innerHTML = `${TR('撮影')} ${fmt(rec.time)}　${TR(line2)}`; }   // 2026-11-14 1行に
 function showResult(blobs) {
+  if (LIVE.on) { LIVE.result(); return; }   /* 生配信の結果画面は、まだ仮 */
   FRESH.done(); MK.send('complete');   /* 2026-12-22 計測：結果画面に着いた（1プレイ1回） */
   if (resEarly) { resEarly = false; attachVideo(blobs || []); return; }
   if (false) { const mc = $('#musicCred'); if (mc) { mc.style.display = 'block'; mc.textContent = 'BGM' + (F2.clairHeard ? '・' : '：') + MUSIC_CREDIT.replace(/^音楽室のピアノ：/, F2.clairHeard ? '音楽室のピアノ：' : ''); } }
@@ -22483,6 +22504,7 @@ $('#goBtn').addEventListener('click', async () => {
   NEWEV.decide(); TDOOR.reset(); PUDX.reset(); try { if (EV.puddle) EV.puddle.began = false; } catch (e) { } PHAN.begin(); ENEMY.decide(); OUMA.decide(); MANN.reset(); WD.init(); WARP.reset(); VO.stopAll(); FIXCAM.reset(); CROUCH.reset(); RUNX.reset(); OMEN.reset(); UNDER.reset(); CALL.reset(); FDET.reset(); if (LID.list.length) LID.reset(); DIR.planRun(); OUMA.plan(); MINOR.reset(); SELF.reset(); MD.reset(); DOORS2.reset(); TAP.reset(); F2.reset(); SP.reset(); NEKO.reset(); OFUDA.reset();
   await LOADFLOW.step(transfer,62,'持ち物と仕掛けを準備中','Preparing items and events');
   ITEM.reset(); MAZE.after(); SNAKE.reset(); UWA.reset(); TEN.reset(); SHOP.beginRun(); GG.reset(); POLT.reset(); MF.reset(); STREETFIG.reset(); try { KAGE.reset(); } catch (e) { } EXITF.reset(); STAY.reset(); RED.reset(); MG.reset();
+  LIVE.OK && LIVE.begin();
   if (MIC30) CONFIG.recMaxSec = 30;   // 2026-11-14 開発用の30秒テスト（本番の120秒は変えない）
   await LOADFLOW.step(transfer,75,'入口の画面を準備中','Preparing the entrance');
   $('#start').classList.remove('show');
@@ -23122,7 +23144,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.218';
+const VERSION = '1.0.219';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23625,7 +23647,7 @@ function chatRng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5)
 const CHATLOG = {
   ev: [], segs: [], st: {}, tagHit: {}, tagDone: {}, end: null,
   reset() { this.ev = []; this.segs = []; this.st = { zone: null, chase: false, piano: false, selfie: false, dark: false, darkT: 0, zoom: 1, bat: false, near: false }; this.tagHit = {}; this.tagDone = {}; this.end = null; this.nagD = {}; this.nag = null; this.w0 = undefined; this.loudN = 0; this.loudT = -99; this.lastVoice = undefined; this.lastLaugh = undefined; this.bh = null; MICLV.hot.length = 0; VOICE.reset(); },
-  add(k, o) { if (!rec.active) return; if (this.ev.length > 900) return; this.ev.push(Object.assign({ t: Math.round(rec.time * 100) / 100, k }, o || {})); },
+  add(k, o) { if (!rec.active) return; if (this.ev.length > (LIVE.on ? 2600 : 900)) return; const e = Object.assign({ t: Math.round(rec.time * 100) / 100, k }, o || {}); this.ev.push(e); if (LIVE.on) try { LIVE.onEv(e); } catch (x) { if (TEST || DEV) console.warn('LIVE.onEv', x); } },
   /* 2026-11-14 プレイヤーの行動（録画に映る動きだけ）。誤反応を減らすため、はっきりした時だけ記録する。秒数などは BHV にまとめる */
   behave(S) {
     const B = this.bh || (this.bh = { yawH: [], posH: [], zoomH: [], selH: [], pitH: [], last: {}, kicks: 0, pianoN: 0 }), now = rec.time, f = camFwd(), yaw = Math.atan2(f.x, f.z), C = BHV;
@@ -37936,6 +37958,185 @@ CMT.J = [["cat",["item_pickup"],[["それ持ってくの？","you're taking that
   C.view_clock.push(keep['時計止まってない？']); C.view_shuji.push(keep['掲示物そのままなんだね']); C.view_board = [keep['黒板に何か書いてありそう']];
   CHATTAG.push(['board', () => CLASS_BOARDS.some(b => { if (b.lv !== player.lv || b.mesh.visible === false) return false; const p = b.mesh.getWorldPosition(V()); return camera.position.distanceTo(p) < 6 && seen(p, { maxD: 6 }); })]);
   delete CHAT_DICT.ev['保険がおりた']; }
+
+/* =========================================================
+   2026-12-26 生配信モード（試し版だけ・テストプレイ用の段階1と2）
+   ・録画のしくみはそのまま使う（配信中はずっと rec.active）。違うのは、上限なし・電池300秒・途中で止めたら終わり・コメントと人数が出る、の4つ
+   ・コメントは新しく書き起こさず、今の辞書（SCN・CROWD・FOUND・CHAT_DICT）と CHATLOG の記録から、その場で1つずつ選ぶ
+   ・公開版では出ない（OK が偽）。結果画面は仮。記録・お金・ランキングには何も残さない
+   ========================================================= */
+Object.assign(LIVE, {
+  CFG: {
+    bat: 2 / 3,                       // 電池の減り方（録画は0.5%/秒＝200秒 → 0.333%/秒＝300秒）
+    maxSec: 360,                      // 予備の電池を使っても、配信はここまで（少しだけ超えてよい）
+    /* zero：はじめの0人の秒数／base：いつもの人数／award：撮れ高（Bランク）1回／chase：怪異に追われた時／cap：いちばん多い時の上限／floor：退屈な時の底／jump：一気に増える分（残りは、じわじわ入ってくる） */
+    ranks: [
+      { zero: 9, base: 4, award: 7, chase: 43, cap: 120, floor: 0, jump: 1 },
+      { zero: 5, base: 22, award: 13, chase: 105, cap: 700, floor: .15, jump: .9 },
+      { zero: 0, base: 120, award: 35, chase: 320, cap: 3500, floor: .3, jump: .7 },
+      { zero: 0, base: 2400, award: 420, chase: 5100, cap: 45000, floor: .4, jump: .5 },
+      { zero: 0, base: 16000, award: 2600, chase: 36000, cap: 180000, floor: .45, jump: .42 },
+      { zero: 0, base: 70000, award: 11000, chase: 150000, cap: 500000, floor: .5, jump: .36 }],
+    rk: { D: .3, C: .6, B: 1, A: 1.6, S: 2.6, SS: 4, PH: 6 },
+    boreFrom: 40, boreTo: 110,        // 何も起きない時間が40秒を超えると減りはじめ、110秒で底
+    keep: 38,                         // 急に増えた人が、だんだん帰っていく速さ（秒）
+    rate: v => v < 1 ? 0 : .05 * Math.log2(1 + v) * (1 + Math.log10(1 + v) / 7),   // 1秒あたりのコメント数（落ち着いている時）
+    rows: 5, life: 8.5,
+  },
+  NG: /動画|再生|録画|投稿|編集|サムネ|概要欄|巻き戻|見返|止めて見|切り抜き|撮影|チャンネル登録|高評価|もう一回見|もう一回今の|もう一度見せ|容量|残量みて|アップした|一本撮れ|1本|保存した|うぽつ|1コメ|一コメ|何コメ|一番乗り|アーカイブ|字幕|倍速|スキップ|飛ばし|オススメに出|おすすめに出|今日のおすすめ|最後まで見|このあと|この後来る|シークバー|ここすき|何回見|何周|周目|撮り直し|カット|BGM入れ|コメント欄|\d:\d\d|分\d|video|record|edit|upload|rewind|replay|subscrib|thumbnail/i,
+  T: {
+    hello: [['初見です', 'first time here'], ['きた', 'hey'], ['おじゃまします', 'coming in'], ['今来た', 'just got here'], ['間に合った', 'made it in time'], ['こんばんは', 'evening'], ['動画見て来ました', 'came from your videos'], ['お、やってる', "oh, you're live"]],
+    alone: [['俺しかいない？', 'am I the only one here?'], ['1人じゃないよ', "you're not alone"], ['見てるよー', "I'm watching"]],
+    up: [['人増えてきた', 'more people are coming'], ['何があったの？', 'what happened?'], ['おすすめから来た', 'came from my feed'], ['なんか人増えてない？', 'are there more people now?'], ['急に人きた', 'whoa, sudden crowd'], ['友達に聞いて来た', 'a friend told me'], ['今北、どういう状況？', "just got here, what's going on?"], ['ざわざわしてるから来た', 'heard the buzz']],
+    upBig: [['同接えぐい', 'viewer count is insane'], ['人やばい', 'so many people'], ['祭りか？', 'is this a festival?'], ['数字バグってる', 'the numbers are broken']],
+    quiet: [['音ありで見るの怖い', 'scary with the sound on'], ['空気が重い', 'the air feels heavy'], ['ちゃんと見てる', "I'm watching properly"], ['イヤホン片方外した', 'took one earbud out'], ['今のところ平和', 'peaceful so far'], ['毛布かぶって見てる', 'watching from under a blanket'], ['応援してる', 'rooting for you'], ['一人で偉い', 'brave, all alone'], ['生で見るの初めて', 'first time catching this live'], ['リアルタイムなの怖い', "scary that it's live"]],
+    ask: [['後ろ見て', 'look behind you'], ['そっち行かないで', "don't go that way"], ['気をつけてね', 'be careful'], ['無理しないで', "don't push yourself"], ['一回止まって', 'stop for a sec']],
+    bored: [['そろそろ何か撮れそう？', 'think something will show up?'], ['ずっと歩いてるなｗ', 'just walking lol'], ['幽霊も休憩中か', 'ghosts on a break?'], ['今のところ学校案内', 'so far it is a school tour'], ['ゆっくりでいいよ', 'take your time'], ['何も出なくて平和だな', 'nothing showing up, peaceful'], ['ちょっと風呂入ってくる', 'gonna take a bath']],
+    low: [['電池やばくない？', 'battery looking bad?'], ['切れる前に帰って', 'get out before it dies'], ['電池大丈夫？', 'is the battery ok?'], ['切れたら終わりだぞ', "it's over if it dies"]],
+  },
+  S: null, on: false, mode: 0, flow: 'v',
+  $: null, tk: 0,
+  t() { return this.S ? this.S.t : 0; },
+  /* ---------- タイトル：モードの切り替え ---------- */
+  init() {
+    if (!this.OK) return;
+    try { this.mode = localStorage.getItem('yt_mode') === 'live' ? 1 : 0; this.flow = localStorage.getItem('yt_lv_flow') === 'h' ? 'h' : 'v'; } catch (e) { }
+    if (/[?&]live\b/.test(location.search)) this.mode = 1;
+    const g = document.getElementById('goBtn'), r = document.createElement('div'); r.id = 'lvMode'; r.innerHTML = '<button type="button" data-d="0" aria-label="録画モード / Recording"><i></i></button><div class="lvM" aria-live="polite"><b></b><small></small><u><i></i><i></i></u></div><button type="button" data-d="1" aria-label="生配信モード / Live"><i></i></button>'; g.before(r); this.row = r;
+    const set = m => { this.mode = m; try { localStorage.setItem('yt_mode', m ? 'live' : 'rec'); } catch (e) { } this.title(); };
+    r.addEventListener('click', e => { const b = e.target.closest('button'); if (b) set(+b.dataset.d); }); let x0 = null; r.addEventListener('pointerdown', e => x0 = e.clientX); r.addEventListener('pointerup', e => { if (x0 !== null && Math.abs(e.clientX - x0) > 34) set(e.clientX < x0 ? 1 : 0); x0 = null; });
+    new MutationObserver(() => { if (g.dataset.lv !== g.textContent) { this.g0 = g.textContent; this.title(); } }).observe(g, { childList: true, characterData: true, subtree: true }); this.g0 = g.textContent; this.title();
+    /* 設定：コメントの流れ方 */
+    const o = document.createElement('div'); o.className = 'opt'; o.id = 'setLvFlow'; o.innerHTML = '<div>生配信のコメント<small>左下に積む形か、横に流れる形か</small></div><div class="seg"><button type="button" data-v="v">左下</button><button type="button" data-v="h">横</button></div>';
+    const f = document.getElementById('setFpsRow'); if (f) { f.before(o); const dr = () => { const en = LANG === 'en'; o.querySelector('div').firstChild.textContent = en ? 'Live chat style' : '生配信のコメント'; o.querySelector('small').textContent = en ? 'Stacked at the lower left, or scrolling across' : '左下に積む形か、横に流れる形か'; const B = o.querySelectorAll('button'); B[0].textContent = en ? 'Stack' : '左下'; B[1].textContent = en ? 'Scroll' : '横'; B.forEach(b => b.classList.toggle('on', b.dataset.v === this.flow)); }; o.querySelector('.seg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; this.flow = b.dataset.v; try { localStorage.setItem('yt_lv_flow', this.flow); } catch (x) { } this.wipe(); dr(); }); dr(); this.flowUI = dr; }
+  },
+  title() {
+    if (!this.row) return; const g = document.getElementById('goBtn'), en = LANG === 'en', m = this.mode, q = s => this.row.querySelector(s);
+    q('b').textContent = m ? (en ? 'Live mode' : '生配信モード') : (en ? 'Recording mode' : '録画モード'); q('small').textContent = m ? (en ? 'Chat reacts while you explore.' : '視聴者のコメントが、その場で流れる。') : (en ? 'Film it, take it home, post it.' : '撮って持ち帰って、投稿する。');
+    this.row.classList.toggle('m1', !!m); g.classList.toggle('lvGo', !!m); const t = m ? (en ? 'Go live' : '配信をはじめる') : this.g0; g.dataset.lv = t; if (g.textContent !== t) g.textContent = t; if (this.flowUI) this.flowUI();
+  },
+  /* ---------- 始まり（goBtn の準備の中から） ---------- */
+  begin() {
+    this.on = this.OK && this.mode === 1; document.documentElement.classList.toggle('lvOn', this.on); document.documentElement.classList.remove('lvEnd'); if (!this.on) return;
+    const q = location.search.match(/[?&]rk=([0-5])/), rk = q ? +q[1] : clamp(world.chatRk | 0, 0, 5); if (q) { world.chatRk = rk; world.chatM = YRANK[rk][3]; }
+    CONFIG.recMaxSec = 3600;   /* 上限では止めない（Infinity は残容量の計算が壊れる） */
+    this.S = { rk, k: this.CFG.ranks[rk], t: 0, v: 0, peak: 0, n: 0, extra: 0, wait: 0, hype: 0, ev: 0, heat: 0, nx: 3, dr: 2, q: [], used: new Set(), sN: {}, last: [], hv: [[0, 0]], log: [], kick: -99, busy: -99, chT: -99, saved: -99, tr: 0, wT: -9, W: [], fU: new Set(), off: 0, el: 0, b0: 100, ms: 0, msN: 0, msMax: 0 };
+    { const S = this.S, P = typeof PHAN !== 'undefined' ? PHAN : null, st = P ? P.runSt : 0, n = !P ? 0 : P.troll0 ? 2 : st === 1 ? 4 : st === 2 ? 12 : 0; S.trolls = Array.from({ length: n }, (_, i) => 24 + (i + Math.random() * .8) * (st === 2 ? 20 : 260 / Math.max(1, n))); }
+    this.pools(); this.ui(); clearInterval(this.tk); this.last = performance.now(); this.tk = setInterval(() => this.tick(), 100);
+  },
+  pools() {
+    const T = CHAT_DICT.t, G = CHAT_DICT.g || {}, bad = new Set([].concat(G.hall || [], G.aw || [], G.calm || [], G.micDep || [], G.gameDep || [], G.reply || [])), ban = new Set(CBAN.load().t);
+    const ok = x => x && !this.NG.test(x[0]) && !this.NG.test(x[1]) && !x[0].includes('{') && !ban.has(x[0]) && !ban.has(x[1]) && !CHATGEN.NOT_YET.includes(x[0]) && !(PRIORN() < 2 && REPEATCM.test(x[0])); this.ok = ok;
+    this.cat = c => (CHAT_DICT.c[c] || []).filter(id => T[id] && (!bad.has(id) || /^(mic|heard|reply|view)_/.test(c))).map(id => T[id]).filter(ok);
+    const mk = (own, cw, cats) => [].concat((this.T[own] || []).filter(ok), ...(cw || []).map(k => (CROWD.L[k] || []).filter(ok)), ...(cats || []).map(c => this.cat(c))), rk = this.S.rk;
+    this.P = { hello: mk('hello', [], ['hello']), quiet: mk('quiet', ['idle'], ['idle_chat', 'idle_watch', 'quiet_unease', 'quiet_chat']), bored: mk('bored', [], ['bored_mild', 'bored_slang']), ask: mk('ask'), up: mk('up').concat(rk >= 2 ? this.T.upBig : []), fear: mk('', ['fear'], ['fear_short', 'scared', 'surprise']), peril: mk('', ['peril'], ['escape_short', 'peril_slang', 'fear_short']), laugh: mk('', ['laugh'], ['laugh']), skill: mk('', ['skill'], ['skill_short', 'approval']), small: mk('', ['small'], ['small_surprise']), hype: mk('', ['hype']), relief: mk('', ['relief'], ['relief_short']), low: mk('low'), alone: mk('alone'), neu: rk <= 1 ? SCN.P['p.new'].l.filter(ok) : rk >= 4 ? SCN.P['p.leg'].l.filter(ok) : [], fast: rk >= 3 ? SCN.P['p.fast'].l.filter(ok) : [] };
+  },
+  /* ---------- 画面 ---------- */
+  ui() {
+    let r = document.getElementById('lv'); if (!r) { r = document.createElement('div'); r.id = 'lv'; r.innerHTML = '<div id="lvTop"><span class="lvC"><i></i>LIVE</span><span class="lvC lvN"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.2" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.600 6.500-10 6.500S2 12 2 12z"/><circle cx="12" cy="12" r="2.800"/></svg><span id="lvOdo"></span></span><span id="lvPlus"></span></div><div id="lvCm"></div><div id="lvSide"></div>'; document.getElementById('hud').appendChild(r);
+      const b = document.getElementById('recBtn'), s = document.createElement('div'); s.id = 'lvRing'; s.innerHTML = '<svg viewBox="0 0 92 92"><circle cx="46" cy="46" r="43" pathLength="100"/></svg><p></p>'; b.after(s);
+      const dn = e => { if (!this.on || this.S.over || world.state !== 'play') return; this.hold = performance.now(); try { b.setPointerCapture(e.pointerId); } catch (x) { } this.ring(); }, up = () => { this.hold = 0; }; b.addEventListener('pointerdown', dn); for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(k, up); }
+    r.hidden = false; this.el = { cm: document.getElementById('lvCm'), side: document.getElementById('lvSide'), plus: document.getElementById('lvPlus'), odo: document.getElementById('lvOdo'), ring: document.getElementById('lvRing') }; this.wipe(); this.el.plus.className = ''; this.od.u = -1; this.od.draw(0);
+  },
+  wipe() { if (this.el) { this.el.cm.textContent = ''; this.el.side.textContent = ''; } },
+  /* 長押しで配信終了（0.9秒） */
+  ring() {
+    if (this.ringOn) return; this.ringOn = true; const E = this.el.ring, c = E.querySelector('circle'); E.querySelector('p').textContent = LANG === 'en' ? 'Hold to end the stream' : '押し続けると配信終了'; E.classList.add('on');
+    const f = () => { const p = this.hold ? clamp((performance.now() - this.hold) / 900, 0, 1) : 0; c.style.strokeDasharray = p * 100 + ' 100'; if (p >= 1) { this.hold = 0; this.ringOn = false; E.classList.remove('on'); this.end('user'); return; } if (!this.hold || this.S.over || world.state !== 'play') { this.hold = 0; this.ringOn = false; c.style.strokeDasharray = '0 100'; setTimeout(() => this.ringOn || E.classList.remove('on'), 650); return; } requestAnimationFrame(f); }; requestAnimationFrame(f);
+  },
+  /* 数字：上の桁から回り、最後の数人だけカタ、カタと止まる。桁の部品は覚えておき、動く時だけ描く */
+  od: { u: 0, run: 0, n: 0, d: [], q: [],
+    draw(u) { const n = Math.max(1, String(Math.floor(u)).length), el = LIVE.el.odo; if (this.n !== n || !el.firstChild) { this.n = n; let h = ''; for (let k = n - 1; k >= 0; k--) { h += '<span class="d"><span>' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map(d => `<i>${d}</i>`).join('') + '</span></span>'; if (k && k % 3 === 0) h += '<span>,</span>'; } el.innerHTML = h; this.d = [...el.querySelectorAll('.d>span')]; this.q = []; }
+      for (let i = 0; i < n; i++) { const p = 10 ** (n - 1 - i), lo = u % p, y = Math.round((Math.floor(u / p) % 10 + (p === 1 ? u % 1 : Math.max(0, lo - (p - 1)))) * 100) / 100; if (this.q[i] !== y) { this.q[i] = y; this.d[i].style.transform = `translateY(${-y * 1.3}em)`; } } this.u = u; },
+    go(to) { const id = ++this.run, from = Math.max(0, this.u || 0), D = to - from, s = Math.sign(D), n = Math.abs(D); if (!n) return; const big = n > 40, tail = big ? 0 : Math.min(n, 4), mid = to - s * tail, t0 = performance.now(), Z = n > 6 ? clamp(500 + Math.log10(n) * 330, 600, 1900) : 0, st = n > 6 ? [110, 190, 290, 420] : [240, 240, 240, 240];
+      const f = t => { if (id !== this.run) return; let e = t - t0, u; if (e < Z) { const p = Math.max(0, e / Z); u = from + (mid - from) * (1 - (1 - p) ** 3); if (n > 6) u = Math.floor(u * (n > 60 ? 1 : 10)) / (n > 60 ? 1 : 10); } else { e -= Z; u = mid; for (let i = 0; i < tail; i++) { const w = st[Math.max(0, 4 - tail) + i] || 240; if (e >= w) { u += s; e -= w; } else { const p = clamp((e - (w - 110)) / 110, 0, 1); u += s * p * p * (3 - 2 * p); e = -1; break; } } if (e >= 0) u = to; } u = Math.max(0, u); this.draw(u); if (u !== to) requestAnimationFrame(f); }; requestAnimationFrame(f); } },
+  setV(to, badge) { const S = this.S; to = clamp(Math.round(to), 0, S.k.cap); const d = to - S.v; if (!d) return; S.v = to; S.peak = Math.max(S.peak, to); S.hv.push([Math.round(S.t * 10) / 10, to]);
+    if (badge) { const p = this.el.plus; p.textContent = (d > 0 ? '+' : '−') + Math.abs(d).toLocaleString('en-US'); p.className = 'on ' + (d > 0 ? 'up' : 'dn'); S.pT = S.t + 2.8; setTimeout(() => { if (this.S === S && !S.over) this.od.go(S.v); }, 550); } else this.od.go(to); },
+  /* 上限に近づくほど、増え方がゆるくなる */
+  soft(x) { const c = this.S.k.cap * 1.16, a = c * .5; return x <= a ? x : a + (c - a) * (1 - Math.exp(-(x - a) / (c - a))); },
+  target() { const S = this.S, k = S.k, C = this.CFG, r = S.t < k.zero ? 0 : k.zero ? Math.min(1, .25 + (S.t - k.zero) / 45) : 1 - .85 * Math.exp(-S.t / 22), q = S.t - S.ev, b = 1 - (1 - k.floor) * clamp((q - C.boreFrom) / (C.boreTo - C.boreFrom), 0, 1); return this.soft((k.base * r * (1 + S.hype) + S.extra) * (q > C.boreFrom ? b : 1)); },
+  /* 一気に増える：上のランクは人が多いので、半分くらいは後からじわじわ入ってくる */
+  kick(n) { const S = this.S; if (S.over) return; n *= .85 + Math.random() * .35; S.ev = S.kick = S.t; S.extra += n * S.k.jump; S.wait += n * (1 - S.k.jump); const to = Math.max(this.target(), S.v + 1), d = to - S.v; this.setV(to, d >= Math.max(1, S.v * .012)); S.nx = Math.min(S.nx, .9); },
+  /* ---------- 出来事が記録された時（CHATLOG.add から） ---------- */
+  onEv(e) {
+    const S = this.S; if (!S || S.over) return; const R = Math.random, v = S.v, C = this.CFG, few = v < 3 ? .5 : 1, later = (c, a, b, n = 1) => { for (let i = 0; i < n; i++) S.q.push({ t: S.t + a + R() * (b - a) + i * (.5 + R()), c }); };
+    if (/^(near|tailTurn|laughSnd|voice|hide|loud|pick|dark|bellSnd|fluteSnd|call|face|squat)$/.test(e.k)) S.busy = Math.max(S.busy, S.t + 5);
+    if (e.k === 'chase') { if (e.on) { S.chT = S.t; S.ch2 = false; S.chN = (S.chN || 0) + 1; S.heat = 1; this.kick(S.k.chase * .42); } else { S.saved = S.t; S.heat = Math.max(S.heat, .55); } return; }
+    if (e.k === 'found') { S.heat = 1; const n = v < 1 ? 0 : Math.min(7, 1 + Math.round(Math.log2(1 + v) / 2.6)); let d = .3 + R() * .3; for (let i = 0; i < n; i++) { const y = FOUND.pick(d, e.n || 1, R, S.fU); if (y && this.ok([y.ja, y.en])) S.q.push({ t: S.t + d, x: [y.ja, y.en], hot: 1 }); d += .22 + R() * .55; } return; }
+    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); S.hype = Math.min(1.1, S.hype + w * .035); this.kick(S.k.award * w);
+      if (S.v < 1) return; const L = (CHAT_DICT.ev[String(e.label || '').replace(/（\d+秒）$/, '')] || []).map(id => CHAT_DICT.t[id]).filter(this.ok).sort(() => R() - .5); if (L.length && R() < .7 * few) S.q.push({ t: S.t + 1 + R() * 1.8, x: L[0] }); if (L.length > 1 && v > 30 && R() < .55) S.q.push({ t: S.t + 2.2 + R() * 2.5, x: L[1] });
+      if ((m === 'fear' || m === 'peril') && R() < .5 * few) S.q.push({ t: S.t + .35 + R() * .6, x: CHAT_DICT.t[(CHAT_DICT.c[R() < .65 ? 'spot_a' : 'spot_q'] || [])[0]] }); return; }
+    const calm = S.t > S.busy && !S.chase, TAG = { desk: 'view_desk', mirror: 'view_mirror', clock: 'view_clock', bed: 'view_bed', piano: 'view_piano', gear: 'view_broadcast_gear', bwin: 'view_broken_window', stairs: 'view_stairs', shuji: 'view_shuji', board: 'view_board' }, BH = { reenter: 'bh_room_reentry', retreat: 'bh_retreat', approach: 'bh_approach', scan: 'bh_scan_fast', lookBack: 'bh_look_back', spin: 'bh_spin', zoomSpam: 'bh_zoom_spam', camSpam: 'bh_camera_switch', dangerSelfie: 'bh_danger_selfie', floorWalk: 'bh_floor_walk', ceiling: 'bh_ceiling_watch', wallWalk: 'bh_wall_walk', lockerStay: 'bh_locker_stay', lockerShort: 'bh_locker_short', pianoRepeat: 'bh_piano_repeat', freeze: 'bh_freeze', exitBack: 'bh_exit_turnback' };
+    const CALL = { ring: 'call_ring', reject: 'call_reject', miss: 'call_reject', talk: 'call_talk', behind: 'call_talk', hang: 'call_after', none: 'call_none', scare: 'call_scare' };
+    const M = { dark: ['camera_dark', 1], bat: ['low', 1, 2], tailTurn: ['suspense', .8], laughSnd: ['heard_laugh', .5], voice: ['recorded_sound', .45], loud: [e.v ? 'mic_loud_voice' : 'mic_loud', .8], floor: ['look_floor', .6], wall: ['look_wall', .6], still: ['still_q', .9], move: ['still_back', .6], zoom: ['zoom', .25], selfie: [e.on && !S.chase ? 'selfie_calm' : '', .5], crouch: [e.tense ? 'crouch_tense' : 'crouch_calm', .3], pick: [['shades', 'party', 'ears', 'hood'].includes(e.id) ? 'item_useless' : 'item_pickup', .6], squat: ['squat' + e.n, 1, 3], taunt: [e.kind === 'wreck' ? 'taunt_wreck' : 'taunt', 1, 2], bellSnd: ['heard_bell', .6], fluteSnd: ['heard_flute', .6], mute: [e.spoke ? 'mic_silent' : '', .6], tag: [calm ? TAG[e.tag] : '', .5], bh: [e.b === 'odd' ? 'odd_' + e.n : BH[e.b], .6], nag: ['nag_' + e.n, .55], yItem: [e.c, .7], piano: [e.on ? 'piano_support' : '', .6], call: [CALL[e.p], 1, e.p === 'scare' ? 5 : 2], face: [e.n > 1 ? 'face_many' : 'face_one', 1, 2], pmash: ['piano_mash', .8], near: ['escape_short', .6] }[e.k];
+    if (M && M[0] && R() < M[1] * few) later(M[0], .7, 2.2, v < 6 ? 1 : M[2] || 1);
+  },
+  /* ---------- 今の場面に合うコメント（SCN.windows をその場で使う） ---------- */
+  scene() {
+    const S = this.S, now = rec.time, R = Math.random; if (S.t - S.wT > 1.2) { S.wT = S.t; const ev = CHATLOG.ev, cs = []; let on = null; for (const e of ev) if (e.k === 'chase') { if (e.on) on = e.t; else if (on !== null) { cs.push([on, e.t]); on = null; } } if (on !== null) cs.push([on, now + 600]);
+      const X = { end: { R: now + 600, lost: false }, len: 300, chaseS: cs, mood: k => CHATGEN.mood(k), qBefore: () => Math.max(0, S.t - Math.max(S.busy, S.saved + 6)), qAfter: () => 99 }; try { S.W = SCN.windows(ev, { rk: S.rk, P: 0, seed: 1 }, X).filter(w => !/^(p|e)\./.test(w.p) && w.b > now); } catch (e) { S.W = []; if (TEST || DEV) console.warn('LIVE.scene', e); } }
+    const big = S.rk >= 3 ? 2 : 1, A = S.W.filter(w => now >= w.a && now <= w.b && (S.sN[w.p] || 0) < SCN.P[w.p].m * big && (!w.c || w.c(now))); if (!A.length) return null; let sum = 0; for (const w of A) sum += w.w;
+    for (let q = 0; q < 5; q++) { let r = R() * sum, w = A[0]; for (const z of A) if ((r -= z.w) <= 0) { w = z; break; } const L = SCN.P[w.p].l.filter(x => !S.used.has(x[0]) && !S.last.slice(-25).includes(x[0]) && this.ok(x)); if (L.length) { const x = L[Math.floor(R() * L.length)]; S.sN[w.p] = (S.sN[w.p] || 0) + 1; if (x[2] && S.v >= 3 && this.ok([x[2], x[3]])) S.q.push({ t: S.t + 1.6 + R() * 2, x: [x[2], x[3]], rep: 1 }); return x; } } return null;
+  },
+  from(L) { const S = this.S; if (!L || !L.length) return null; for (let q = 0; q < 10; q++) { const x = L[Math.floor(Math.random() * L.length)]; if (!x || S.last.includes(x[0])) continue; if (/廊下/.test(x[0]) && !['A', 'B', 'L', 'W', '2C', '2D'].includes(CHATLOG.st.zone)) continue; return x; } return null; },   /* 廊下の話は、廊下にいる時だけ */
+  pick() {
+    const S = this.S, R = Math.random, P = this.P, h = S.heat, q = S.t - S.ev, C = this.CFG;
+    if (S.hi) { S.hi = 0; return this.from(P.hello); }
+    if (S.v <= 2 && !S.chase && !S.al && S.t - S.t1 > 9 && R() < .6) { S.al = 1; return this.from(P.alone); }
+    if (S.t - S.kick > 2.5 && S.t - S.kick < 16 && S.v > 5 && S.upN !== S.kick && R() < .3) { S.upN = S.kick; return this.from(P.up); }
+    if (S.chase) { const x = R() < .6 ? this.scene() : null; if (x) return x; const r = R(); if (r < .1) { const y = FOUND.sym(!!world.selfie, R, S.fU); if (y) return [y.ja, y.en]; } return this.from(r < .2 ? P.laugh : P.peril); }
+    if (S.t - S.saved < 9 && R() < .5) return this.from(P.relief);
+    if (S.aw && S.t - S.aw.t < 8 && R() < .3 + h * .35) { const m = S.aw.m, big = /^(S|SS|PH)$/.test(S.aw.r); return this.from(big && R() < .35 ? P.hype : P[{ calm: 'small', hear: 'small' }[m] || m] || P.small); }
+    if (R() < (S.thr ? .6 : .34)) { const x = this.scene(); if (x) return x; }
+    if (S.thr) return this.from(R() < .55 ? P.ask : P.small);
+    if (q > C.boreFrom && R() < .4) return this.from(P.bored);
+    const r = R(); if (r < .09) return this.from(P.hello); if (r < .13 && P.neu.length && S.t > 40) return this.from(P.neu); if (r < .16 && P.fast.length && h > .4) return this.from(P.fast); return this.from(P.quiet);
+  },
+  /* ---------- 出す ---------- */
+  say(x, tr) {
+    const S = this.S; if (!x || S.over || (S.v < 1 && !tr)) return false; const s = LANG === 'en' ? x[1] : x[0]; if (!s) return false; if (!tr) { S.n++; S.last.push(x[0]); if (S.last.length > 45) S.last.shift(); if (Array.from(x[0]).length > 5) S.used.add(x[0]); }
+    S.log.push([Math.round(rec.time * 100) / 100, x[0], x[1], tr ? 1 : 0]); if (tr) try { PHAN.trollShown = true; } catch (e) { }
+    const col = CHAT_CFG.colors[Math.floor(Math.random() * Math.min(CHAT_CFG.colors.length, Math.max(1, S.v)))], b = document.createElement(tr ? 'button' : 'div'); if (tr) { b.type = 'button'; b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); this.ban(b, x); }); }
+    if (this.flow === 'h') { b.className = 'lvF' + (tr ? ' tr' : ''); b.textContent = s; const LN = [.2, .26, .32, .38, .6, .66], F = S.ln || (S.ln = LN.map(() => 0)), nw = performance.now(); let i = Math.floor(Math.random() * LN.length), k = 0; while (F[i] > nw && ++k < LN.length) i = (i + 1) % LN.length; if (F[i] > nw) return true;   /* 全部の段がうまっている時は、重ねずに見送る（数には入れる） */ b.style.top = LN[i] * 100 + '%'; this.el.side.appendChild(b); const bw = b.offsetWidth, w = vpW() + bw + 12, ms = tr ? 9500 : 5200; F[i] = nw + (bw + 26) / w * ms; const a = b.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-w}px)` }], { duration: ms }); a.onfinish = () => b.remove(); b._a = a; while (this.el.side.children.length > 16) this.el.side.firstChild.remove(); return true; }
+    b.className = 'lvL' + (tr ? ' tr' : ''); b._t = S.t + (tr ? 12 : this.CFG.life); b.innerHTML = CHATVIEW_SVG; b.style.setProperty('--c', tr ? '#ff5148' : col); const p = document.createElement('span'); p.textContent = s; b.appendChild(p); const L = this.el.cm; L.appendChild(b); while (L.children.length > this.CFG.rows) L.firstChild.remove(); const n = L.children.length; if (n > 3) L.children[n - 4].classList.add('old'); return true;
+  },
+  ban(b) { if (b._b) return; b._b = 1; b.classList.add('bn'); if (b._a) { b._a.pause(); b.textContent = LANG === 'en' ? 'Banned' : 'BANされました'; } else b.lastChild.textContent = LANG === 'en' ? 'Banned' : 'BANされました'; try { PHAN.onBan(); } catch (e) { } setTimeout(() => b.remove(), 900); },
+  /* ---------- 0.1秒ごと ---------- */
+  tick() {
+    const S = this.S, now = performance.now(), dt = Math.min(.3, (now - this.last) / 1000); this.last = now; if (!this.on || !S || S.over) return;
+    if (world.state !== 'play' && world.state !== 'piano') { this.hold = 0; return; }
+    if (!rec.active) { S.off += dt; if (world.state === 'play' && !world.dark && !world.capture && !CAP.on && (S.t === 0 || S.off > 1.2) && !(typeof FIXCAM !== 'undefined' && FIXCAM.framing) && world.outro === 0) { S.off = 0; startRec(); } if (!rec.active) return; } S.off = 0;
+    if (KB.down('rec') && !this.hold && !this.kd && world.state === 'play') { this.kd = true; this.hold = performance.now(); this.ring(); } else if (!KB.down('rec') && this.kd) { this.kd = false; this.hold = 0; }
+    S.t += dt; const C = this.CFG, R = Math.random;
+    /* 予備の電池を使っても、配信は6分まで（増えた時だけ見る） */
+    if (world.battery > S.b0 + .5) { const lim = Math.max(S.b0, (C.maxSec - S.t) * CONFIG.battery.recPerSec * C.bat); if (world.battery > lim) world.battery = lim; } S.b0 = world.battery;
+    S.chase = !!CHATLOG.st.chase; S.thr = !!CHATLOG.st.thr; if (S.chase || S.thr) S.busy = Math.max(S.busy, S.t + (S.chase ? 6 : 3)); if (S.chase) { S.heat = 1; S.ev = S.t; if (!S.ch2 && S.t - S.chT > 3.2) { S.ch2 = true; S.chM = S.t; this.kick(S.k.chase * .58); } else if (S.ch2 && S.t - S.chM > 7) { S.chM = S.t; this.kick(S.k.chase * .16); } }
+    const inn = S.wait * (1 - Math.exp(-dt / 9)); S.wait -= inn; S.extra = (S.extra + inn) * Math.exp(-dt / (S.chase ? 90 : C.keep)); S.heat *= Math.exp(-dt / 8);
+    if (S.pT && S.t > S.pT) { S.pT = 0; this.el.plus.className = ''; }
+    if ((S.dr -= dt) <= 0) { S.dr = 1.8 + R() * 1.8; const g = this.target(), d = g - S.v; if (S.t - S.kick > 3) { let to = S.v + d * (d > 0 ? .45 : .3) + (R() - .5) * Math.min(Math.sqrt(Math.max(0, g)) * .9, g * .02 + 1.2); if (Math.abs(d) >= .6 && Math.round(to) === S.v) to = S.v + Math.sign(d); if (!S.first && S.t >= S.k.zero && to < 1 && S.t < C.boreFrom) to = 1; const dn = S.v - Math.round(to); this.setV(to, dn >= Math.max(6, S.v * .09)); } }
+    if (!S.first && S.v > 0) { S.first = 1; S.t1 = S.t; S.nx = 1.8; S.hi = 1; }
+    if (S.trolls.length && S.t >= S.trolls[0] && !this.el.cm.querySelector('.tr:not(.bn)')) { S.trolls.shift(); const x = PHAN.trollText(R); this.say(x, 1); }
+    for (const b of this.el.cm.children) if (b._t < S.t) { if (b._g) b.remove(); else { b._g = 1; b._t = S.t + .4; b.classList.add('gone'); } }
+    /* コメント：先に、起きた事への反応。次に、いつもの間隔で1つ */
+    const t0 = performance.now(); S.gap = (S.gap || 0) - dt; let said = false;
+    if (S.gap <= 0 && S.q.length) { S.q = S.q.filter(o => S.t - o.t < 3.5); let i = -1; for (let k = 0; k < S.q.length; k++) if (S.q[k].t <= S.t && (i < 0 || S.q[k].t < S.q[i].t)) i = k; if (i >= 0) { const o = S.q.splice(i, 1)[0], x = o.x || this.from(o.c === 'low' ? this.P.low : this.cat(o.c)); if (x && (o.rep || !S.last.slice(-6).includes(x[0])) && this.say(x)) { said = true; S.gap = o.hot ? .18 : .3; S.nx = Math.max(S.nx, .5 / Math.max(.5, C.rate(S.v))); } } }
+    if (!said && (S.nx -= dt) <= 0) { if (S.v < 1) S.nx = .5; else { const bored = S.t - S.ev > C.boreFrom, r = C.rate(S.v) * (1 + S.heat * 2.1) * (bored ? .65 : 1); S.nx = clamp((-Math.log(1 - R()) * .6 + .42) / r, .22, 16); this.say(this.pick()); } }
+    const ms = performance.now() - t0; S.ms += ms; S.msN++; S.msMax = Math.max(S.msMax, ms);
+  },
+  /* ---------- 終わり ---------- */
+  end(why) {
+    const S = this.S; if (!this.on || !S || S.over) return; S.over = why; S.dur = S.t; S.hv.push([S.t, S.v]); this.od.run++; this.wipe(); document.getElementById('lv').hidden = true; document.documentElement.classList.add('lvEnd'); clearInterval(this.tk);
+    if (why === 'user') { stopRec('user'); toast(LANG === 'en' ? 'The stream ended. Walk to the exit.' : '配信が切れた。出口まで、自分で歩く。', 3600); }
+  },
+  /* 仮の結果（テスト用）：記録・お金・ランキングには入れない */
+  result() {
+    const S = this.S; this.end('end'); chaseAudioStop(); const en = LANG === 'en', f = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), n = x => x.toLocaleString('en-US'); let e = document.getElementById('lvRes'); if (e) return; e = document.createElement('div'); e.id = 'lvRes';
+    e.innerHTML = `<h2>${en ? 'Stream over' : '配信おわり'}</h2><div class="g"><canvas width="640" height="260"></canvas></div><dl><div><dt>${en ? 'Peak viewers' : '最高同接'}</dt><dd>${n(S.peak)}</dd></div><div><dt>${en ? 'Comments' : 'コメント'}</dt><dd>${n(S.n)}</dd></div><div><dt>${en ? 'Captures' : '撮れ高'}</dt><dd>${evidence.length}</dd></div><div><dt>${en ? 'Length' : '配信時間'}</dt><dd>${f(S.dur || 0)}</dd></div></dl><button type="button">${en ? 'Back to title' : 'タイトルへ戻る'}</button>`; document.body.appendChild(e); e.querySelector('button').addEventListener('click', () => location.reload());
+    const c = e.querySelector('canvas'), g = c.getContext('2d'), W = 640, H = 260, T = Math.max(1, S.dur), M = Math.max(1, S.peak); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ff3b30'; g.beginPath(); let y0 = H - 6; g.moveTo(4, y0); for (const [t, v] of S.hv) { const x = 4 + t / T * (W - 8), y = H - 6 - v / M * (H - 20); g.lineTo(x, y0); g.lineTo(x, y); y0 = y; } g.stroke(); g.lineTo(W - 4, H); g.lineTo(4, H); g.closePath(); g.fillStyle = 'rgba(255,59,48,.16)'; g.fill();
+    if (document.exitPointerLock) try { document.exitPointerLock(); } catch (x) { }
+  },
+});
+LIVE.init();
 </script>
 </body>
 </html>
