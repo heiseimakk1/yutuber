@@ -5262,8 +5262,8 @@ box(0.26, 0.05, 7.8, M.concrete, -9.73, 0.975, -13);
   /* 美術室・理科室の外壁 */
   windowWallX(-1.5, -40.5, -33); wallX(15, -40.5, -33); windowWallZ(-40.5, -1.5, 15); windowWallZ(-40.5, 15, 29.6); windowWallX(29.6, -40.5, -33);
   fixture(0, -31.6, true, 'half', ['2C']); fixture(7, -31.5, false, 'off'); fixture(21, -31.5, false, 'flicker', ['2D']);
-  /* 2026-11-15 美術室・理科室の天井の蛍光灯：ほかの教室と同じく4本ずつ。点いていない物が多く、1本だけ点滅 */
-  for (const [x, z, st, zn] of [[2.5, -35.4, 'off'], [9.5, -35.4, 'flicker', 'ART'], [2.5, -38.4, 'off'], [9.5, -38.4, 'off'], [18.5, -35.4, 'off'], [24.5, -35.4, 'off'], [18.5, -38.4, 'flicker', 'SCI'], [24.5, -38.4, 'off']]) fixture(x, z, true, st, zn ? [zn] : undefined);
+  /* 2026-11-15 美術室・理科室の天井の蛍光灯：ほかの教室と同じく4本ずつ。2026-12-26 本人：全部消しておく */
+  for (const [x, z, st, zn] of [[2.5, -35.4, 'off'], [9.5, -35.4, 'off'], [2.5, -38.4, 'off'], [9.5, -38.4, 'off'], [18.5, -35.4, 'off'], [24.5, -35.4, 'off'], [18.5, -38.4, 'off'], [24.5, -38.4, 'off']]) fixture(x, z, true, st, zn ? [zn] : undefined);
   /* 理科室の流し（ほかの部屋の洗面台）と、黒板の前の教卓（ほかの教室の教卓） */
   { const pb = box(0.5, 0.85, 0.45, M.porcelain, 26.9, 0.425, -33.38, { col: true }); prop('Washbasin', scene, 26.9, LH, -33.35, Math.PI, [pb]); }   /* 2026-11-17 窓ぎわを歩けるよう、北の壁ぞいへ */
   /* 2026-12-20 本人の指示：理科室の黒板の前の大きな実験台の手前にあった教卓はなくす */
@@ -9885,7 +9885,7 @@ function applyLights(dt) {
     if (L.kind === 'tube') {
       if (world.dark || world.blackout) continue;
       const t = L.t; const on = t.on && !want;
-      if (t.state !== 'flicker' || want) { t.light.intensity = want ? t.base * 0.06 : (t.on ? t.base : 0.05); for (const m of t.meshes) m.material.color.setScalar(want ? 0.12 : (t.on ? 1 : 0.15)); }
+      if (t.state !== 'flicker' || want) { t.light.intensity = want ? t.base * 0.06 : (t.on ? t.base : 0.05); for (const m of t.meshes) m.material.color.setScalar(want ? (t.dayOff ? 0.045 : 0.12) : (t.on ? 1 : t.dayOff ? 0.045 : 0.15)); }
       if (t.hum && A.ctx) t.hum.gain.setTargetAtTime(t.dayOff && !t.on ? 0 : want ? 0.004 : (t.state === 'half' ? 0.02 : 0.035), A.ctx.currentTime, 0.03);
     } else if (!world.dark) streetSpot.intensity = want ? L.base * 0.08 : L.base;
   }
@@ -9901,11 +9901,11 @@ const FL = {
   active: [],
   // 1本の蛍光灯で、どちらか1テイクを鳴らし、明るさを音に合わせる
   play(L, take) {
-    if (!L || L.kind !== 'tube' || !L.t || !L.t.light || !L.t.on || world.dark || world.blackout) return 0;
+    if (!L || L.kind !== 'tube' || !L.t || !L.t.light || !L.t.on && (!L.t.dayOff || L.t.dead) || L.t.manual && !L.t.on || world.dark || world.blackout) return 0;   /* 2026-12-26 消えている蛍光灯も、予告の時だけ一瞬またたく（電気を減らしても、怪異の予告は残す） */
     if (this.active.some(a => a.L === L)) return 0;
     const tk = take || pick(this.takes);
     L.t.manual = true;
-    this.active.push({ L, tk, t: 0 });
+    this.active.push({ L, tk, t: 0, wake: !!L.t.dayOff });
     if (camera.position.distanceTo(L.pos) < 14) {   // 3mほどで程々、それより遠いと小さく
       const r = playSfx(tk.id, { pos: L.pos.clone(), ref: 1.0, roll: 3.0 });
       if (r && A.ctx) { const g0 = r.g.gain.value, t0 = A.ctx.currentTime; for (const [kt, kv] of tk.keys) r.g.gain.setValueAtTime(kv < 0.5 ? g0 * 0.5 : g0, t0 + kt); }   // 2026-11-14 暗くなる「ドゥーン」の間だけ音量を半分に（「かちっ」はそのまま）
@@ -9919,7 +9919,8 @@ const FL = {
       let v = this.level(a.tk, a.t); if (v < 0.5) v *= 0.85 + Math.random() * 0.3;   // 暗い間は、わずかに揺らぐ
       if (world.dark || world.blackout) v = 0;
       tb.light.intensity = tb.base * v; for (const m of tb.meshes) m.material.color.setScalar(0.12 + 0.88 * v);
-      if (a.t >= a.tk.dur) { tb.manual = false; tb.light.intensity = tb.base; for (const m of tb.meshes) m.material.color.setScalar(1); this.active.splice(i, 1); }
+      if (a.wake) { tb.light.intensity *= 0.75; if (a.t >= a.tk.dur * 0.7) a.t = a.tk.dur; }
+      if (a.t >= a.tk.dur || tb.dayOff && !a.wake || tb.dead) { const on = !tb.dayOff; tb.manual = false; tb.light.intensity = on ? tb.base : 0.05; for (const m of tb.meshes) m.material.color.setScalar(on ? 1 : 0.15); this.active.splice(i, 1); }   /* 途中で消された灯りは、点け直さない */
     }
   },
   // 指定した場所にいちばん近い蛍光灯（同じ階）
@@ -12871,7 +12872,7 @@ const RED = {
     this.on = true; this.t = 0; this.dur = rnd(3, 5); this.n++; hush(this.dur, 0); SND.kata(L[0].pos, 0.3);
     world.quietUntil = Math.max(world.quietUntil, world.t + this.dur + 6); return true;
   },
-  end() { postMat.uniforms.tint.value.set(1, 1, 1); for (const t of this.list) { this.paint(t, false); t.manual = false; t.on = true; } this.list = []; this.on = false; SND.kata(camera.position.clone().setY(2.6), 0.2); },
+  end() { postMat.uniforms.tint.value.set(1, 1, 1); for (const t of this.list) { this.paint(t, false); t.manual = false; t.on = !t.dayOff; if (t.dayOff) { t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); } } this.list = []; this.on = false; SND.kata(camera.position.clone().setY(2.6), 0.2); },
 };
 
 /* =========================================================
@@ -13920,7 +13921,7 @@ F2.updMusic = function (dt) {
     S.pt += dt; const k = Math.min(1, Math.pow(S.pt / 0.24, 2)); if (this.lid) this.lid.rotation.z = S.lid0 * (1 - k);
     const slit = glassPanes.concat(this.slitGlass ? [this.slitGlass] : []);
     if (k >= 1 && !S.crash) { S.crash = 1; playSfx('piano_lid_crash', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.6, roll: 0.9, gain: 0.8, rate: 0.6, lowpass: 1300 }); playSfx('horror_piano2', { pos: pc.clone().setY(Y2 + 1.0), ref: 1.8, roll: 0.8, gain: 1.0 });   /* 2026-11-17 ふたが閉じた瞬間に重ねる（提供素材） */ SND.bang(pc.clone().setY(Y2 + 0.9), 1.15);   // 2026-11-15 低く重い「バン！」
-      const L = DIM.lightNear(V(-5.5, Y2, -21.5)); if (L) { L.dimUntil = Math.max(L.dimUntil, world.t + 12); L.late = 0; L.dim = 1; if (L.t && L.t.light) { L.t.light.intensity = L.t.base * 0.06; for (const m of L.t.meshes) m.material.color.setScalar(0.12); } } }   // 蓋が落ちた瞬間に音楽室の電灯が消える（しばらくして戻る）
+      const L = DIM.lightNear(V(-5.5, Y2, -21.5)); if (L) { L.dimUntil = Math.max(L.dimUntil, world.t + 12); L.late = 0; L.dim = 1; if (L.t && L.t.light) { L.t.light.intensity = L.t.base * 0.06; for (const m of L.t.meshes) m.material.color.setScalar(0.12); if ((L.t.seenFrom || []).includes('MUS')) TUBEDAY.kill(L.t); } } }   // 蓋が落ちた瞬間に音楽室の電灯が消える（2026-12-26 もう点かない）
     if (S.pt > 0.6) { S.piano = 'done'; world.quietUntil = world.t + 14; }
   }
   // 9. 額縁のまばたき（ベートーベンだけ、音なし）
@@ -23087,7 +23088,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.213';
+const VERSION = '1.0.214';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -33443,25 +33444,27 @@ if (LANG === 'en') setLang('en', true);   /* 自動で決めた時は保存し�
 
 /* =========================================================
    2026-11-17 電気のつき方を周ごとに変える
-   ・ふつうの日（55%）：今まで通り
-   ・暗い日（25%）：ついている蛍光灯の半分くらいが、最初から消えている
-   ・点いたり消えたりの日（20%）：同じく半分くらい消えていて、そのうち6割は、近くにいるとたまに一瞬だけパッとついて、また消える
-   ・停電の演出などで全部つけ直しても、消えている蛍光灯は消えたまま。確認用 ?tubeday=dark|blink
+   2026-12-26 本人：ついている電気が多くて怖くない → ずっとついている蛍光灯は、1本ずつ20%の確率でだけ点く（CFG.lit）
+   ・そのまま残す：玄関まわり（z>0.5）、廊下の先やトイレの点滅（flicker）、階段の一瞬だけ点く灯り
+   ・美術室・理科室はいつも消えている（灯りそのものを置かない）。音楽室は、点いていてもピアノのふたが落ちた瞬間に消えて、もう点かない
+   ・20%の周は「点いたり消えたりの日」：消えている物の4割が、近くにいるとたまに一瞬だけパッとついて、また消える
+   ・停電の演出などで全部つけ直しても、消えている蛍光灯は消えたまま。確認用 ?tubeday=blink ／ ?tubeday=old（前の点き方）／ ?tubeday=lit（全部点く）
    ========================================================= */
 const TUBEDAY = {
-  off: [], mode: 'normal',
+  off: [], mode: 'dark', CFG: { lit: 0.2, blink: 0.4 },
+  kill(t) { if (!t || !t.light) return; t.dead = true; if (t.dayOff) return; t.dayOff = true; t.on = false; t.blink = null; t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); if (t.hum) t.hum.gain.value = 0; this.off.push(t); },
   reset() {
-    for (const t of this.off) { t.on = true; t.dayOff = false; t.blink = null; }   /* 前の周の分は元に戻す */
+    for (const t of tubes) t.dead = false; for (const t of this.off) { t.on = true; t.dayOff = false; t.blink = null; }   /* 前の周の分は元に戻す */
     this.off = []; const q = (TEST || BETA) && (location.search.match(/[?&]tubeday=(\w+)/) || [])[1];
-    const x = Math.random(); this.mode = q || (x < 0.55 ? 'normal' : x < 0.8 ? 'dark' : 'blink'); if (this.mode === 'normal') return;
-    for (const t of tubes) { if (t.state === 'off' || t.state === 'flicker' || !t.light || t.pos.z > 0.5 || Math.random() > 0.5) continue;   /* 玄関まわりは除く */
+    const old = q === 'old'; this.mode = q === 'blink' || (!q && Math.random() < 0.2) ? 'blink' : q || 'dark'; if (q === 'lit') return; if (old && Math.random() < 0.55) return;
+    for (const t of tubes) { if (t.state === 'off' || t.state === 'flicker' || !t.light || t.pos.z > 0.5 || STAIR_LAMPS.includes(t) || Math.random() < (old ? 0.5 : this.CFG.lit)) continue;
       t.dayOff = true; t.on = false; t.light.intensity = 0.05; for (const m of t.meshes) m.material.color.setScalar(0.15); if (t.hum) t.hum.gain.value = 0;
-      t.blink = this.mode === 'blink' && Math.random() < 0.6 ? { next: rnd(4, 15), on: 0 } : null; this.off.push(t); }
+      t.blink = this.mode === 'blink' && Math.random() < this.CFG.blink ? { next: rnd(4, 15), on: 0 } : null; this.off.push(t); }
     if (TEST || DEV) console.log('TUBEDAY', this.mode, this.off.length);
   },
   update(dt) {
     if (world.state !== 'play' || world.dark || world.blackout) return;
-    for (const t of this.off) { const B = t.blink; if (!B || t.manual) continue;
+    for (const t of this.off) { const B = t.blink; if (!B || t.manual || t.dead) continue;
       if (B.on > 0) { B.on -= dt; if (B.on <= 0) { t.on = false; B.n--; if (B.n > 0) B.gap = rnd(0.06, 0.18); else B.next = rnd(8, 25); } continue; }
       if (B.gap > 0) { B.gap -= dt; if (B.gap <= 0) { t.on = true; B.on = rnd(0.05, 0.15); } continue; }
       B.next -= dt; if (B.next > 0) continue; const near = Math.abs(t.pos.y - camera.position.y) < 2.4 && camera.position.distanceTo(t.pos) < 14; if (!near) { B.next = rnd(2, 5); continue; }
@@ -33470,7 +33473,7 @@ const TUBEDAY = {
   },
 };
 /* 2026-12-21 本人の指示：時間がたつほど、蛍光灯が1本ずつ切れていき、早めにほぼ全部消える。
-   ・始まって35秒から、7〜12秒ごとに1本（切れる前に数回チカチカして、ジジッと鳴る）。玄関まわり（z>0.5）は最後まで残す
+   ・始まって35秒から、7〜12秒ごとに1本（切れる前に数回チカチカして、ジジッと鳴る）。玄関まわり（z>0.5）と、点滅している物（廊下の先・トイレ。2026-12-26 本人：ホラーとして効いているので残したい）は最後まで残す
    ・だいたい3分で、玄関まわり以外のほぼ全部が消える。ブレーカーで全部つけ直しても、切れた物は消えたまま。確認用 ?tubefade=速さの倍率（例 4） */
 const TUBEFADE = { next: 35, dying: [],
   reset() { this.next = 35; this.dying = []; },
@@ -33482,7 +33485,7 @@ const TUBEFADE = { next: 35, dying: [],
       d.t = d.seq[d.k]; }
     this.dying = this.dying.filter(d => !d.done);
     this.next -= dt * sp; if (this.next > 0) return; this.next = rnd(7, 12);
-    const cand = tubes.filter(t => t.on && !t.dayOff && !t.manual && t.light && t.pos.z <= 0.5 && !STAIR_LAMPS.includes(t) && !this.dying.some(d => d.tube === t));
+    const cand = tubes.filter(t => t.on && !t.dayOff && !t.manual && t.light && t.state !== 'flicker' && t.pos.z <= 0.5 && !STAIR_LAMPS.includes(t) && !this.dying.some(d => d.tube === t));
     if (!cand.length) return; const t = pick(cand);
     this.dying.push({ tube: t, k: 0, t: 0, seq: [0.07, 0.12, 0.05, 0.3, 0.06, 0.08] });
     if (camera.position.distanceTo(t.pos) < 14) { try { playSfx('fl_chin', { pos: t.pos.clone(), ref: 1.0, roll: 3.0, gain: 0.8 }); } catch (e) { } }
