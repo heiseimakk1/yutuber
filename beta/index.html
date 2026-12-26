@@ -6349,7 +6349,7 @@ function bufToDataUrl(buf, mime) { const u8 = new Uint8Array(buf); let s = ''; f
 async function glbFixTextures(g, meshes, faces = []) {
   try {
     const J = g.parser.json;
-    const texOf = name => { const jm = (J.materials || []).find(x => x.name === name); const ti = jm && jm.pbrMetallicRoughness && jm.pbrMetallicRoughness.baseColorTexture && jm.pbrMetallicRoughness.baseColorTexture.index; return ti === undefined || ti === null ? null : J.textures[ti].source; };
+    const texOf = name => { const jm = (J.materials || []).find(x => x.name === name); const ti = jm && jm.pbrMetallicRoughness && jm.pbrMetallicRoughness.baseColorTexture && jm.pbrMetallicRoughness.baseColorTexture.index; if (ti === undefined || ti === null) return null; const tx = J.textures[ti], wp = tx.extensions && tx.extensions.EXT_texture_webp; return tx.source ?? (wp ? wp.source : null) ?? null; };   /* 2026-12-26 webp の絵は、番号が拡張の中にだけ書いてある */
     const cache = {};
     const loadImg = async si => {
       if (cache[si]) return cache[si];
@@ -7251,6 +7251,12 @@ const JK = {
   },
 };
 /* 霊の子を1人用意する（新しいモデルが読めなかった時は、今までのモデルで出す） */
+/* 2026-12-26 主人公を新しい体に（shujin/）。?oldme で前の体。読めない時も前の体に戻る */
+const setupAvatar = async () => {
+  if (!/[?&]oldme\b/.test(location.search)) try { const dir = (BETA ? '../' : './') + 'shujin/', M = await import(dir + 'shujin.js'), g = await new GLTFLoader().loadAsync(dir + 'shujin.glb'); return await M.setup(THREE, avatar, g.scene, { LIP, fix: ms => glbFixTextures(g, ms), hw: () => ACC.hw, height: TEST || BETA ? +new URLSearchParams(location.search).get('meh') || 0 : 0 }); }
+  catch (e) { console.warn('新しい主人公を読めませんでした', e); while (avatar.body.children.length) avatar.body.remove(avatar.body.children[0]); avatar.body.add(avatar.skull); avatar.skull.position.set(0, 1.55, 0.07); avatar.meshes.length = avatar.mats.length = 0; avatar.root.scale.setScalar(1); avatar.bones = {}; avatar.N = null; avatar.ready = false; }
+  return setupGlbHuman(avatar, PROT_B64);
+};
 const setupGhost = async (H, lite) => { if (JK_NEW) try { return await JK.setup(H, lite); } catch (e) { console.warn('女子高生の霊の新しいモデルを読めませんでした', e); H.jk = false; H.mats.length = H.meshes.length = 0; H.act = {}; H.bones = {}; H.cur = ''; H.body.clear(); H.body.add(H.skull); H.skull.position.set(0, 1.55, 0.07); H.setHollow = (on, kind) => { H.hollowOn = !!on; for (const f of H.faces) f.mesh.material = on ? (f[kind || H.hollowKind] || f.hollow) : f.normal; }; } return setupGlbHuman(H, GHOST_B64); };
 function animGlb(H, dt) {
   const c = H.c; H.t += dt; c.poseT += dt;
@@ -12007,7 +12013,7 @@ const ACC = {
   build() {
     if (this.built) return true; if (!avatar.ready || !avatar.bones.Head) return false;
     const hb = avatar.bones.Head;
-    for (const id in this.mk) { const g = this.mk[id](this); g.name = 'acc_' + id; g.visible = !!this.st[id]; g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); hb.add(g); this.g[id] = g; }
+    for (const id in this.mk) { const g = this.mk[id](this); if (avatar.N && id === 'recorder') g.position.y -= 0.014; g.name = 'acc_' + id; g.visible = !!this.st[id]; g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); hb.add(g); this.g[id] = g; }
     this.built = true;
     try { const v = avatar.root.visible, vis = {}; avatar.root.visible = true; for (const id in this.g) { vis[id] = this.g[id].visible; this.g[id].visible = true; } renderer.compile(avatar.root, selfCam, scene); for (const id in this.g) this.g[id].visible = vis[id]; avatar.root.visible = v; } catch (e) { console.warn('小物の準備', e); }   // 初めて映る瞬間に止まらないよう前もって作る
     return true;
@@ -17174,8 +17180,9 @@ const MANN = {
         g = await new Promise((ok, ng) => new GLTFLoader().parse(u8.buffer, '', ok, ng)); }
       g.scene.traverse(o => {
         if (o.isBone || o.name) this.bones[o.name] = this.bones[o.name] || o;
-        if (o.isMesh) { const m = UM ? UM.material(THREE, o) : new THREE.MeshPhongMaterial({ vertexColors:true,color:0xf3eee5,emissive:0x100d0a,specular:0x393530,shininess:25,side:THREE.DoubleSide }); o.material = m; this.mats.push(m); o.castShadow = true; o.frustumCulled = false; }
+        if (o.isMesh) { if (UM) o.userData.srcMat = o.material.name; const m = UM ? UM.material(THREE, o) : new THREE.MeshPhongMaterial({ vertexColors:true,color:0xf3eee5,emissive:0x100d0a,specular:0x393530,shininess:25,side:THREE.DoubleSide }); o.material = m; this.mats.push(m); o.castShadow = true; o.frustumCulled = false; }
       });
+      if (UM) { const L = []; g.scene.traverse(o => { if (o.isMesh && o.userData.srcMat) L.push(o); }); await glbFixTextures(g, L); }   /* 2026-12-26 iPhoneで絵が貼られず真っ白になるのを防ぐ（主人公・女子高生の霊と同じ読み直し） */
       // 2026-11-14 分解できる部品（part_〜）。バラバラになる時はこれを本体から外して床に落とす
       this.pcs = []; const dirs = []; for (let x = -1; x <= 1; x++) for (let y = -1; y <= 1; y++) for (let z = -1; z <= 1; z++) if (x || y || z) dirs.push(V(x, y, z));
       g.scene.traverse(o => {
@@ -20617,10 +20624,10 @@ const RING = {
     g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } });
     scene.add(g); g.position.copy(c); g.lookAt(V(h.x, c.y, h.z)); g.updateMatrixWorld(); torso.attach(g); this.g = g;
   },
-  hide(v) { this.hid = v; if (this.g) this.g.visible = !v && PERM.active('light'); },
+  hide(v) { this.hid = v; if (this.g) this.g.visible = !v && PERM.active('light') && !(avatar.N && !avatar.N.body.visible); },
   update() {
     if (!PERM.active('light')) { if (this.g) this.g.visible = false; return; }
-    this.build(); if (!this.g) return; this.g.visible = !this.hid;
+    this.build(); if (!this.g) return; this.g.visible = !this.hid && !(avatar.N && !avatar.N.body.visible);
   },
 };
 // Baseline glass is reproduced exactly during the story blackout.
@@ -22846,7 +22853,7 @@ if (TEST) window.__G = { sgScareLook, sgPlay, sgSetOpacity, colliders, collide, 
 const schoolVisualReady=Promise.resolve().then(placeProps);
 const schoolTitleReady=Promise.all([schoolVisualReady,(async()=>{
   await LOADFLOW.boot(70,'人物モデルを読み込み中','Loading characters');await loadSG();
-  await Promise.all([setupGhost(woman),setupGlbHuman(avatar,PROT_B64)]);
+  await Promise.all([setupGhost(woman),setupAvatar()]);
   await LOADFLOW.boot(88,'校内の仕掛けを準備中','Loading school props');await loadF2();
   if((TEST||BETA)&&/[?&]bootfail\b/.test(location.search))throw Error('bootfail（確認用）');
 })()]);
@@ -23046,7 +23053,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.207';
+const VERSION = '1.0.208';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -35706,6 +35713,7 @@ const GIRL = {
       /* 2026-12-26 新しい少女の霊（shoujo/）：1つの体で3つの姿勢。?oldgirl で前の体。読めない時も前の体に戻る */
       if (!/[?&]oldgirl\b/.test(location.search)) try {
         const dir = (BETA ? '../' : './') + 'shoujo/', GM = await import(dir + 'shoujo.js'), g = await L.loadAsync(dir + 'shoujo.glb'), N = this.N = GM.build(THREE, g.scene), grp = N.root, p = { grp, H: { meshes: N.meshes, glb: true, ready: true } };
+        await glbFixTextures(g, [{ userData: { srcMat: 'girl' }, material: N.mat }]); if (N.mat.emissiveMap) N.mat.emissiveMap = N.mat.map;   /* 2026-12-26 iPhoneで絵が貼られず真っ白になるのを防ぐ */
         this.M = { girl: N.mat }; N.mat.opacity = this.OP; grp.visible = false; scene.add(grp); this.P = { standing: p, crouching: p, sitting: p }; this.ready = true; if (TEST || DEV) console.log('GIRL ready 新'); return;
       } catch (e) { console.warn('新しい少女の霊を読めませんでした', e); if (this.N) scene.remove(this.N.root); this.N = null; this.M = {}; this.P = {}; }
       for (const k of ['standing', 'crouching', 'sitting']) { try {
