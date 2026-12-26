@@ -127,26 +127,28 @@ html.lvOn #rec,html.lvOn #cap{display:none!important}html.lvEnd #recBtn,html.lvE
 #lvOut .oB{height:250px;width:min(100%,290px);display:flex;flex-direction:column;justify-content:flex-start;gap:8px;overflow:hidden}#lvOut .oB:empty{height:0}
 /* 結果 */
 #lvRes{position:fixed;inset:0;z-index:9;background:#09090b;color:#f4f2ee;display:flex;flex-direction:column;font-family:system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;opacity:0}#lvRes.in{opacity:1;transition:opacity .35s}
-#lvRes button{font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}#lvRes button:active{opacity:.6}#lvRes button:disabled{opacity:.35;cursor:default}#lvRes button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
+#lvRes button{font-family:inherit;color:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}#lvRes button:active{opacity:.6}#lvRes button:disabled{opacity:.35;cursor:default}#lvRes .rEv button:disabled{opacity:1}#lvRes .rEv .pl::before{content:"";position:absolute;right:14px;bottom:7px;border:solid transparent;border-width:5px 0 5px 8px;border-left-color:#f4f2ee}#lvRes button:focus-visible{outline:2px solid #ffd60a;outline-offset:2px}
 #lvRes .rS{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;scrollbar-width:none;padding-top:calc(var(--sat) + 10px);display:flex;flex-direction:column}#lvRes .rS::-webkit-scrollbar{display:none}#lvRes .rS>*{flex:none}
-#lvRes header{display:flex;align-items:center;gap:10px;padding:0 16px;height:34px}#lvRes h2{margin:0;font:600 19px/1.2 "Shippori Mincho",serif;letter-spacing:.08em;white-space:nowrap}#lvRes header p{margin:0;font-size:12px;color:#a19d95;font-variant-numeric:tabular-nums;flex:1}#lvRes .rRe{height:32px;padding:0 16px;border:0;border-radius:16px;background:#e0332f;font-size:13px;font-weight:800;white-space:nowrap}
-#lvRes .rTop{display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px 12px;padding:10px 16px 0}#lvRes .rPk small{display:flex;align-items:center;gap:8px;font-size:12px;color:#a19d95;line-height:16px}#lvRes .rPk em{font-style:normal;font-size:11px;font-weight:800;color:#1a1400;background:#ffd60a;border-radius:4px;padding:0 6px}#lvRes .rPk b{display:flex;align-items:center;gap:9px;font-size:40px;font-weight:800;line-height:46px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}#lvRes .rPk svg{width:32px;height:32px;color:#ff4a3f;flex:none}
-#lvRes .rOdo{display:flex;height:46px;line-height:1.3em;overflow:hidden;align-items:flex-start;height:1.3em}#lvRes .rOdo .d{display:block;height:1.3em;overflow:hidden}#lvRes .rOdo .d>span{display:block;will-change:transform}#lvRes .rOdo i{display:block;font-style:normal;height:1.3em}
+#lvRes header{margin-bottom:10px;display:flex;align-items:center;gap:10px;padding:0 16px;height:34px}#lvRes h2{margin:0;font:600 19px/1.2 "Shippori Mincho",serif;letter-spacing:.08em;white-space:nowrap}#lvRes header p{margin:0;font-size:12px;color:#a19d95;font-variant-numeric:tabular-nums;flex:1}#lvRes .rRe{height:32px;padding:0 16px;border:0;border-radius:16px;background:#e0332f;font-size:13px;font-weight:800;white-space:nowrap}
+#lvRes .rMain{flex:100 1 200px!important;min-height:196px;max-height:var(--mh,420px);display:flex;gap:14px;padding:0 16px;margin:auto 0 10px}
+#lvRes .rSd{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}#lvRes .rNm{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+#lvRes .rPk small{display:flex;align-items:center;gap:8px;font-size:12px;color:#a19d95;line-height:16px}#lvRes .rPk em{font-style:normal;font-size:11px;font-weight:800;color:#1a1400;background:#ffd60a;border-radius:4px;padding:0 6px}#lvRes .rPk b{display:flex;align-items:center;gap:7px;font-size:34px;font-weight:800;line-height:40px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}#lvRes .rPk svg{width:26px;height:26px;color:#ff4a3f;flex:none}
+#lvRes .rOdo{display:flex;line-height:1.3em;overflow:hidden;align-items:flex-start;height:1.3em}#lvRes .rOdo .d{display:block;height:1.3em;overflow:hidden}#lvRes .rOdo .d>span{display:block;will-change:transform}#lvRes .rOdo i{display:block;font-style:normal;height:1.3em}
 #lvRes .rG .grd b{font-size:44px}#lvRes .rG{line-height:1;padding-bottom:4px}
-#lvRes dl{grid-column:1/-1;display:flex;gap:20px;margin:0}#lvRes dl div{display:flex;align-items:baseline;gap:6px}#lvRes dt{font-size:12px;color:#a19d95}#lvRes dd{margin:0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
-#lvRes .rCar{position:relative;margin-top:12px;height:clamp(276px,calc(100 * var(--vh,1vh) - var(--sat) - var(--sab) - 478px),600px)}#lvRes .rTr{display:flex;gap:12px;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:0 calc(50% - var(--cw,180px) / 2)}#lvRes .rTr::-webkit-scrollbar{display:none}
+#lvRes dl{display:flex;flex-direction:column;gap:3px;margin:0}#lvRes dl div{display:flex;align-items:baseline;gap:8px;white-space:nowrap}#lvRes dt{font-size:12px;color:#a19d95}#lvRes dd{margin:0;font-size:15px;font-weight:700;line-height:20px;font-variant-numeric:tabular-nums}
+#lvRes .rTh{display:flex;gap:6px}#lvRes .rTh button{position:relative;flex:1 1 0;max-width:56px;aspect-ratio:5/6;padding:0;border:0;border-radius:7px;overflow:hidden;background:#17171a;opacity:.6}#lvRes .rTh button.on{opacity:1;outline:2px solid #ffd60a}#lvRes .rTh canvas{width:100%;height:100%;object-fit:cover;display:block}#lvRes .rTh b{position:absolute;left:4px;top:2px;font-size:12px;line-height:16px;font-weight:800;color:#ffd60a;text-shadow:0 0 3px #000,0 0 3px #000}#lvRes.sh .rTh{display:none}
+#lvRes .rCar{position:relative;flex:0 0 var(--cw,180px);height:100%}#lvRes .rTr{position:absolute;inset:0;display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:none;border-radius:12px}#lvRes .rTr::-webkit-scrollbar{display:none}
 #lvRes .rC{flex:0 0 var(--cw,180px);height:100%;scroll-snap-align:center;border-radius:12px;overflow:hidden;background:#151518;opacity:.42;transition:opacity .2s;display:grid;place-items:center;cursor:pointer}#lvRes .rC.on{opacity:1}#lvRes .rC canvas{width:100%;height:100%;object-fit:cover;display:block}#lvRes .rC p{font-size:13px;line-height:1.6;padding:0 16px;text-align:center;color:#a19d95}
 #lvRes .rV{position:absolute;left:50%;top:0;width:var(--cw,180px);height:100%;transform:translateX(-50%);border-radius:12px;overflow:hidden;pointer-events:none;background:transparent;transition:opacity .15s}#lvRes.mv .rV,#lvRes.noV .rV{opacity:0}#lvRes.ld .rV video{opacity:0}#lvRes .rV video{width:100%;height:100%;object-fit:cover;display:block}
 #lvRes .rCh{position:absolute;left:8px;top:8px;display:flex;gap:5px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums}#lvRes .rCh span{display:flex;align-items:center;gap:5px;height:24px;padding:0 8px;border-radius:6px;background:rgba(0,0,0,.55)}#lvRes .rCh i{width:7px;height:7px;border-radius:50%;background:#ff3b30}#lvRes .rVw::before{content:"";width:14px;height:14px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4'%3E%3Cpath d='M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.500-10 6.500S2 12 2 12z'/%3E%3Ccircle cx='12' cy='12' r='2.800'/%3E%3C/svg%3E") center/contain no-repeat}
 #lvRes .rSn{position:absolute;right:0;top:32px;width:44px;height:44px;border:0;background:none;padding:10px;pointer-events:auto}#lvRes .rSn svg{width:24px;height:24px;filter:drop-shadow(0 0 3px #000)}
-#lvRes .rCm{position:absolute;left:8px;right:8px;bottom:14px;display:flex;flex-direction:column;gap:4px}#lvRes .rCm .lvL{font-size:11px;gap:5px}#lvRes .rCm .lvL svg{width:17px;height:17px;border-width:1.2px}#lvRes .rCm .lvL.tr{padding:0;margin:0}
+#lvRes .rCm{position:absolute;left:8px;right:8px;bottom:14px;display:flex;flex-direction:column;gap:4px}#lvRes .rCm .lvL{font-size:11px;gap:5px}#lvRes .rCm .lvL span{text-wrap:balance}#lvRes .rCm .lvL svg{width:17px;height:17px;border-width:1.2px}#lvRes .rCm .lvL.tr{padding:0;margin:0}
 #lvRes .rPr{position:absolute;left:8px;right:8px;bottom:6px;height:3px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}#lvRes .rPr i{display:block;height:100%;background:#ff3b30;transform-origin:0 0;transform:scaleX(0)}
-#lvRes .rInf{display:flex;align-items:center;gap:12px;padding:8px 16px 0;height:44px;box-sizing:content-box}#lvRes .rInf div{flex:1;min-width:0}#lvRes .rInf b{display:block;font-size:15px;line-height:20px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lvRes .rInf span{display:block;font-size:12px;line-height:18px;color:#a19d95;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}#lvRes .rEd{height:36px;padding:0 18px;border-radius:18px;border:1px solid #55524c;background:#19191c;font-size:14px;font-weight:700;white-space:nowrap}
-#lvRes .rGr{position:relative;height:56px;margin:8px 16px 0;cursor:pointer}#lvRes .rGr canvas{position:absolute;inset:0;width:100%;height:100%}#lvRes .rBd{position:absolute;inset:0;pointer-events:none}#lvRes .rBd i{position:absolute;top:0;bottom:0;background:rgba(255,214,10,.13);border-top:2px solid rgba(255,214,10,.5);box-sizing:border-box}#lvRes .rBd i.on{background:rgba(255,214,10,.28);border-top-color:#ffd60a}#lvRes .rBd b{position:absolute;left:3px;top:1px;font-size:11px;line-height:14px;font-style:normal;font-weight:800;color:#ffd60a}#lvRes .rBd u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}
-#lvRes h3{margin:14px 16px 8px;font-size:13px;font-weight:700;line-height:18px}#lvRes h3 b{margin-left:8px;color:#ffd60a;font-size:15px}#lvRes .rEv{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 16px 14px;-webkit-overflow-scrolling:touch}#lvRes .rEv::-webkit-scrollbar{display:none}#lvRes .rEv p{margin:0;font-size:13px;color:#a19d95}
-#lvRes .rEv button{position:relative;flex:0 0 168px;height:74px;box-sizing:border-box;text-align:left;padding:8px 36px 8px 11px;border-radius:12px;background:#131316;border:1px solid #2a2a2e;border-color:color-mix(in srgb,var(--rc) 45%,#232327);display:flex;flex-direction:column;gap:4px;overflow:hidden}#lvRes .rEv small{font-size:12px;line-height:16px;font-weight:700;color:#ffd60a;font-variant-numeric:tabular-nums;white-space:nowrap}#lvRes .rEv small i{margin:0 3px 0 8px;color:#f4f2ee}#lvRes .rEv span{font-size:12px;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:auto-phrase;text-wrap:balance}#lvRes .rEv button>b{position:absolute;right:11px;top:24px;font:italic 900 24px/26px system-ui;color:var(--rc)}#lvRes .rEv .nw::after{content:"NEW";position:absolute;right:9px;top:7px;font-size:9px;font-weight:800;color:#1a1400;background:#ffd60a;border-radius:3px;padding:0 4px;line-height:13px}
+#lvRes .rInf b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font-size:15px;line-height:20px;font-weight:800;word-break:auto-phrase;text-wrap:balance}#lvRes .rInf span{display:block;font-size:12px;line-height:18px;color:#a19d95;font-variant-numeric:tabular-nums}#lvRes .rEd{margin-top:7px;width:100%;height:38px;padding:0 4px;border-radius:10px;border:1px solid #55524c;background:#19191c;font-size:13px;font-weight:700;white-space:nowrap}#lvRes.xs .rInf b{-webkit-line-clamp:1}#lvRes.xs .rEd{height:34px;margin-top:4px}#lvRes.xs .rSd{gap:3px}#lvRes.xs dd{font-size:14px;line-height:18px}#lvRes.xs dl{gap:0}
+#lvRes .rGr{position:relative;flex:1 1 40px!important;min-height:36px;max-height:160px;margin:auto 16px 0;cursor:pointer}#lvRes .rGr canvas{position:absolute;inset:0;width:100%;height:100%}#lvRes .rBd{position:absolute;inset:0;pointer-events:none}#lvRes .rBd i{position:absolute;top:0;bottom:0;background:rgba(255,214,10,.13);border-top:2px solid rgba(255,214,10,.5);box-sizing:border-box}#lvRes .rBd i.on{background:rgba(255,214,10,.28);border-top-color:#ffd60a}#lvRes .rBd b{position:absolute;left:3px;top:1px;font-size:11px;line-height:14px;font-style:normal;font-weight:800;color:#ffd60a}#lvRes .rBd u{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#fff}
+#lvRes h3{margin:auto 16px 5px;padding-top:8px;font-size:13px;font-weight:700;line-height:18px}#lvRes h3 b{margin-left:8px;color:#ffd60a;font-size:15px}#lvRes .rEv{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:0 16px 10px;-webkit-overflow-scrolling:touch}#lvRes .rEv::-webkit-scrollbar{display:none}#lvRes .rEv p{margin:0;font-size:13px;color:#a19d95}
+#lvRes .rEv button{position:relative;flex:0 0 168px;height:68px;box-sizing:border-box;text-align:left;padding:8px 36px 8px 11px;border-radius:12px;background:#131316;border:1px solid #2a2a2e;border-color:color-mix(in srgb,var(--rc) 45%,#232327);display:flex;flex-direction:column;gap:4px;overflow:hidden}#lvRes .rEv small{font-size:12px;line-height:16px;font-weight:700;color:#ffd60a;font-variant-numeric:tabular-nums;white-space:nowrap}#lvRes .rEv small i{margin:0 3px 0 8px;color:#f4f2ee}#lvRes .rEv span{font-size:12px;line-height:17px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;word-break:auto-phrase;text-wrap:balance}#lvRes .rEv button>b{position:absolute;right:11px;top:21px;font:italic 900 24px/26px system-ui;color:var(--rc)}#lvRes .rEv .nw::after{content:"NEW";position:absolute;right:9px;top:7px;font-size:9px;font-weight:800;color:#1a1400;background:#ffd60a;border-radius:3px;padding:0 4px;line-height:13px}
 #lvRes footer{flex:none;display:grid;grid-template-columns:2fr 3fr;gap:10px;padding:8px 16px calc(max(var(--sab),var(--xb,0px)) + 10px);background:#09090b;border-top:1px solid #1c1c20}#lvRes footer button{height:50px;border-radius:12px;font-size:16px;font-weight:800;border:0;padding:0 6px}#lvRes .rBk{background:#1d1d21;font-size:14px!important}#lvRes .rSh{background:#e0332f}
-html.pcFrame #lvRes .rCar{height:clamp(276px,calc(932px - 478px),600px)}
 @media (prefers-reduced-motion:reduce){#lvOut .oL,.lvL{animation:none}}
 #hud .btn{pointer-events:auto;touch-action:none}
 #topL{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 12px);display:flex;gap:8px}
@@ -9529,7 +9531,7 @@ function makeRecorder() {
   const vt = RECV.ensure().captureStream(30).getVideoTracks(); const at = A.rec && RECA.ok() ? A.rec.stream.getAudioTracks() : [];   /* 音が止まっている時は、映像だけで録る（RECA） */
   const r = new MediaRecorder(new MediaStream([...vt, ...at]), rec.mime ? { mimeType: rec.mime, videoBitsPerSecond: 3_000_000 } : { videoBitsPerSecond: 3_000_000 });
   r._chunks = []; r._n = 0; r._na = !at.length; r.ondataavailable = ev => { if (ev.data && ev.data.size) { r._chunks.push(ev.data); r._n += ev.data.size; } }; SIDE.wrap(r);
-  { const st = r.stop; r.stop = function () { r._want = true; return st.apply(r, arguments); }; } r.addEventListener('stop', () => { if (!r._want) RECA.lost(r); });
+  { const st = r.stop; r.stop = function () { r._want = true; return st.apply(r, arguments); }; } r.addEventListener('stop', () => { if (!r._want) RECA.lost(r); }); if (LIVE.on) LVR.add(r);
   return r;
 }
 /* 2026-12-24 本人への報告：「2分撮ったのに、30秒過ぎたあたりから始まる動画になった」
@@ -9550,7 +9552,7 @@ const RECA = {
       if (rec.mode === 'pause') { if (!rec.recorder) { rec.recorder = makeRecorder(); rec.recorder.start(500); } else if (rec.recorder.state === 'paused') rec.recorder.resume(); }
       else { rec.recorder = makeRecorder(); rec.recorder.start(500); }
     } catch (e) { rec.available = false; toast('この環境では映像を保存できません（撮れ高の記録は続きます）'); } },
-  keep(r) { rec.segs.push(new Blob(r._chunks, { type: r.mimeType || rec.mime })); },
+  keep(r) { if (LIVE.on) return LVR.keep(r); rec.segs.push(new Blob(r._chunks, { type: r.mimeType || rec.mime })); },
   /* 今の録画を閉じて、続きを新しく録り始める */
   roll(why) { const r = rec.recorder; if (!r || r.state === 'inactive') return; this.rolls++; MP4JOIN.load().catch(() => { }); console.warn('録画を切り替えます', why); this.bad = 0; this.okT = 0; rec.mode = 'segments'; rec.recorder = null; r.onstop = () => this.keep(r); try { r.stop(); } catch (e) { this.keep(r); }
     try { rec.recorder = makeRecorder(); rec.recorder.start(500); } catch (e) { console.warn(e); } },
@@ -9584,6 +9586,7 @@ function startRec() {
   if (rec.ghost) RECG.stop();   /* 2026-11-19 86番：定点カメラだけの録画の区間を閉じてから、自分の録画を始める */
   RECV.hold = false; rec.active = true; CHATLOG.segStart();   // チャット用：録画の区間の頭
   if (rec.available) recSizeLock = true;   /* 2026-11-14 この回の録画が終わるまで描画の大きさを固定 */
+  if (LIVE.on) rec.mode = 'segments';   /* 生配信は区切って録る（LVR） */
   if (rec.available) RECA.begin();
   if (rec.micGain) rec.micGain.gain.setTargetAtTime(1, A.ctx.currentTime, 0.02);
   if (rec.active) playSfx('record_on', { dest: uiOut() });   // 開始が成立した時だけ
@@ -9595,8 +9598,8 @@ function stopRec(reason) { if (LIVE.on && reason !== 'pause' && reason !== 'user
   if (rec.available && rec.recorder) {
     try {
       if (rec.mode === 'pause') { if (typeof rec.recorder.pause === 'function') rec.recorder.pause(); else throw new Error('no pause'); }
-      else { const r = rec.recorder; rec.recorder = null; r.onstop = () => rec.segs.push(new Blob(r._chunks, { type: r.mimeType || rec.mime })); r.stop(); }
-    } catch (e) { const r = rec.recorder; rec.recorder = null; rec.mode = 'segments'; r.onstop = () => rec.segs.push(new Blob(r._chunks, { type: r.mimeType || rec.mime })); try { r.stop(); } catch (_) { } }
+      else { const r = rec.recorder; rec.recorder = null; r.onstop = () => RECA.keep(r); r.stop(); }
+    } catch (e) { const r = rec.recorder; rec.recorder = null; rec.mode = 'segments'; r.onstop = () => RECA.keep(r); try { r.stop(); } catch (_) { } }
   }
   if (reason === 'user') playSfx('record_off', { dest: uiOut() });   // 手動停止の時だけ（電池切れ・上限・帰還では鳴らさない）
   syncRecUI(); world.lastRecStop = world.t;
@@ -9731,11 +9734,11 @@ function finalizeRec0() {
 function finalizeRec1() {
   return new Promise(res0 => {
     const unlock = () => { RECV.hold = false; recSizeLock = false; if (resize.pending) resize(); };   /* 2026-11-14 録画を閉じたら大きさの固定を解く */
-    const res = b => { unlock(); return SIDE.fin(b).then(x => x, () => b).then(x => MP4JOIN.all(x)).then(res0, () => res0(b)); };   // 2026-11-14 別録りの音も仕上げてから
+    const res = b => { unlock(); return (LIVE.on ? LVR.trim() : Promise.resolve(b)).then(x => SIDE.fin(b = x)).then(x => x, () => b).then(x => MP4JOIN.all(x)).then(res0, () => res0(b)); };   // 2026-11-14 別録りの音も仕上げてから
     const done = () => { if (rec.mode === 'segments') { res(rec.segs.slice()); return; } res(rec.chunks.length ? [new Blob(rec.chunks, { type: rec.recorder?.mimeType || rec.mime })] : []); };
     const r = rec.recorder;
     if (!rec.available || !r || r.state === 'inactive') { setTimeout(done, 300); return; }
-    r.onstop = () => { if (rec.mode === 'segments') rec.segs.push(new Blob(r._chunks, { type: r.mimeType || rec.mime })); else rec.chunks = r._chunks; done(); };
+    r.onstop = () => { if (rec.mode === 'segments') RECA.keep(r); else rec.chunks = r._chunks; done(); };
     try { if (r.state === 'paused') r.resume(); r.requestData?.(); r.stop(); } catch (e) { done(); }
   });
 }
@@ -20641,9 +20644,9 @@ const RECG = {
     try { if (rec.mode === 'pause') { if (!rec.recorder) { rec.recorder = makeRecorder(); rec.recorder.start(500); } else if (rec.recorder.state === 'paused') rec.recorder.resume(); } else { rec.recorder = makeRecorder(); rec.recorder.start(500); } } catch (e) { rec.ghost = false; return; }
     if (rec.micGain) rec.micGain.gain.setTargetAtTime(0, A.ctx.currentTime, 0.01); if (TEST || DEV) console.log('RECG start', rec.time.toFixed(1)); },
   stop() { if (!rec.ghost) return; rec.ghost = false; CHATLOG.segStop();
-    if (rec.recorder) { try { if (rec.mode === 'pause') { if (rec.recorder.state === 'recording') rec.recorder.pause(); } else { const r = rec.recorder; rec.recorder = null; r.onstop = () => rec.segs.push(new Blob(r._chunks, { type: r.mimeType || rec.mime })); r.stop(); } } catch (e) { } }
+    if (rec.recorder) { try { if (rec.mode === 'pause') { if (rec.recorder.state === 'recording') rec.recorder.pause(); } else { const r = rec.recorder; rec.recorder = null; r.onstop = () => RECA.keep(r); r.stop(); } } catch (e) { } }
     if (TEST || DEV) console.log('RECG stop', rec.time.toFixed(1)); },
-  tick() { const want = FIXCAM.placed && FIXCAM.recOn && !rec.active && world.state === 'play' && !FIXCAM.framing && !world.dark && !world.capture; if (want && !rec.ghost) this.start(); else if (!want && rec.ghost) this.stop();
+  tick() { const want = !LIVE.on && FIXCAM.placed && FIXCAM.recOn && !rec.active && world.state === 'play' && !FIXCAM.framing && !world.dark && !world.capture; if (want && !rec.ghost) this.start(); else if (!want && rec.ghost) this.stop();
     /* 録画に入るゲーム音・マイク：定点カメラの映像の間だけ、遠くの音に・マイクなし */
     const fx = FIXCAM.full() && RECV.want(); if (A.ctx && A.rlp && fx !== this.fxA) { this.fxA = fx; const t = A.ctx.currentTime; A.rlp.frequency.setTargetAtTime(fx ? 2200 : 20000, t, 0.05); A.rtap.gain.setTargetAtTime(fx ? 0.45 : 1, t, 0.05); if (rec.micGain) rec.micGain.gain.setTargetAtTime(fx || !rec.active ? 0 : 1, t, 0.02); } },
 };
@@ -23184,7 +23187,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.228';
+const VERSION = '1.0.229';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -24439,6 +24442,7 @@ class ChatView {
   segLenR(d, i) { const s = d.segs[i]; return s ? s[1] - s[0] : 0; }
   // 録画時間（R）→ 動画全体の時刻（G）。保存した区間の実際の長さで合わせる（ゲーム時間をそのまま使わない）
   mapper(d, ds) {
+    if (d.live) return LVR.mapper(ds);
     const segs = d.segs.length ? d.segs : [[0, d.end ? d.end.R : 0]], ec = d.end && d.end.ec, recTot = segs.reduce((a, s) => a + (s[1] - s[0]), 0);
     const cum = []; let c = 0; for (const s of segs) { cum.push(c); c += s[1] - s[0]; }   // 区間の頭の録画時間（rec.time は録画中だけ進むので連続）
     if (ds.length === 1) {
@@ -38603,8 +38607,47 @@ Object.assign(LIVE, {
   },
 });
 /* =========================================================
+   2026-12-26 本人の決定：配信を最初から最後までは残さない。短く区切って録り、名場面に使わない区間は配信中に捨てる
+   ・静かな時に区切る（追われている時・見せ場の直後は区切らない。長く続く時だけ、MAX 秒で区切る）
+   ・どこを残すかは LIVE.clips と同じ点数で決める。見せ場の少し前から要るので、前の区間は次の区間が PRE 秒たまるまで待ってから捨てる
+   ・残した区間は、最後に1本の動画につなぐ（MP4JOIN）。つなげない環境では、区間のまま順に再生する
+   ========================================================= */
+const LVR = {
+  MIN: 18, MAX: 45, PRE: 4.6, CALM: 6, R: [], D: null, cuts: 0, gone: 0, top: 0,
+  add(r) { const x = { r, a: rec.time, b: null, bl: null, drop: false, pr: false }, end = () => { if (x.b === null) x.b = rec.time; }, st = r.stop; r.stop = function () { end(); return st.apply(r, arguments); }; r.addEventListener('stop', end); this.R.push(x); },
+  keep(r) { const x = this.R.find(q => q.r === r); if (!x || x.bl) return; if (!x.drop) { x.bl = new Blob(r._chunks, { type: r.mimeType || rec.mime }); rec.segs.push(x.bl); } r._chunks = []; },
+  live() { return this.R.filter(x => !x.drop && (x.b === null || x.b - x.a > .15)).sort((p, q) => p.a - q.a); },
+  runs() { const o = []; for (const x of this.live()) { const b = x.b === null ? rec.time : x.b, l = o[o.length - 1]; if (l && x.a - l[1] < .35) l[1] = Math.max(l[1], b); else o.push([x.a, b]); } return o; },
+  cov(t) { return this.runs().find(q => t >= q[0] - .05 && t <= q[1] + .05) || null; },
+  /* 見せ場 c を入れた [始め, 終わり]。映像が残っている所からはみ出さない */
+  fit(c, C) { const q = rec.available && this.R.length ? this.cov(c) : [0, Math.max(.5, rec.time)]; if (!q) return null; const L = Math.min(C.len, q[1] - q[0]); if (L < Math.min(3, rec.time * .5)) return null; const a = clamp(c - C.pre, q[0], Math.max(q[0], q[1] - L)); return [a, a + L]; },
+  prune() { const W = LIVE.clips(); for (const x of this.R) { if (x.drop || x.b === null || W.some(w => x.a < w.b - .05 && x.b > w.a + .05)) continue; x.drop = true; this.gone += x.b - x.a; if (x.bl) rec.segs = rec.segs.filter(b => b !== x.bl); x.bl = null; x.r._chunks = []; SIDE.all = SIDE.all.filter(s => s.r !== x.r); } },
+  cut() { const r = rec.recorder; MP4JOIN.load().catch(() => { }); rec.recorder = null; r.onstop = () => this.keep(r); try { r.stop(); } catch (e) { this.keep(r); } this.cuts++;
+    try { rec.recorder = makeRecorder(); rec.recorder.start(500); } catch (e) { console.warn('区切り', e); rec.recorder = null; RECA.begin(); } },
+  sec() { return this.live().reduce((n, x) => n + ((x.b === null ? rec.time : x.b) - x.a), 0); },
+  tick() {
+    const S = LIVE.S; if (!LIVE.on || !S || S.over || !rec.active || !rec.available || RECA.wait || document.hidden || world.state !== 'play' || world.capture || CAP.on) return;
+    const r = rec.recorder, x = r && this.R.find(q => q.r === r); if (!x || r.state !== 'recording') return; const n = rec.time - x.a; this.top = Math.max(this.top, this.sec());
+    if (n >= this.PRE && !x.pr) { x.pr = true; try { this.prune(); } catch (e) { console.warn('区間の整理', e); } }
+    const e = evidence[evidence.length - 1], calm = !CHATLOG.st.chase && !CHATLOG.st.thr && !S.mon && S.t - S.ev > this.CALM && !(e && rec.time - e.t < this.CALM + 1);
+    if ((n >= this.MIN && calm) || n >= this.MAX) this.cut();
+  },
+  /* 配信の終わり：使う区間だけにして、それぞれの本当の長さを測る（つないだ後の時刻合わせに使う） */
+  async trim() {
+    const t0 = performance.now(); while (this.R.some(x => !x.drop && x.b !== null && !x.bl) && performance.now() - t0 < 2500) await new Promise(k => setTimeout(k, 60));
+    try { this.prune(); } catch (e) { console.warn('区間の整理', e); }
+    const L = this.live().filter(x => x.bl && x.bl.size > 0); for (const x of this.R) if (!L.includes(x)) { x.drop = true; SIDE.all = SIDE.all.filter(s => s.r !== x.r); }
+    this.D = await Promise.all(L.map(async x => { const u = URL.createObjectURL(x.bl), d = await chatDur(u); URL.revokeObjectURL(u); return d > 0 ? d : x.b - x.a; })); return rec.segs = L.map(x => x.bl);
+  },
+  /* 録画の時刻 → 残した動画の中の時刻（捨てた所は -1）。back はその逆 */
+  mapper(ds) { const L = this.live(), D = this.D && this.D.length === L.length ? this.D : L.map(x => x.b - x.a), many = ds.length === L.length, k = many || !ds[0] ? 1 : ds[0] / Math.max(.1, D.reduce((a, b) => a + b, 0)); let n = 0; const T = this.T = L.map((x, i) => { const d = (many && ds[i]) || D[i] * k, q = { a: x.a, b: x.b, g: n, d }; n += d; return q; });
+    return R => { for (let i = 0; i < T.length; i++) { const q = T[i], e = T[i + 1]; if (R >= q.a - .05 && R <= q.b) return q.g + clamp((R - q.a) / Math.max(.1, q.b - q.a), 0, 1) * q.d; if (R > q.b && ((e && e.a - q.b < .35 && R < e.a) || R < q.b + .05)) return q.g + q.d; } return -1; }; },
+  back(G) { const T = this.T || []; let q = T[0]; for (const x of T) if (G >= x.g) q = x; return q ? q.a + clamp((G - q.g) / Math.max(.1, q.d), 0, 1) * (q.b - q.a) : 0; },
+};
+setInterval(() => { try { LVR.tick(); } catch (e) { console.warn('LVR', e); } }, 250);
+/* =========================================================
    2026-12-26 本人の指示：配信の結果を作り込む（終わりの演出 → 結果 → 名場面クリップ → 編集 → 保存・シェア）
-   ・配信はずっと録っているので、クリップは「1本の動画のどこからどこまで」を持つだけ。保存する時に、録画モードと同じ編集（VED）で書き出す
+   ・録画は LVR が区切って残す。クリップは「残した動画のどこからどこまで」を持つだけ。保存する時に、録画モードと同じ編集（VED）で書き出す
    ・人数とコメントは動画に焼き込まず、上に重ねて見せる。消したコメントは、保存した動画にも出ない
    ・いいね・お金・撮れ高コレクションは録画モードと共通で残す。ランキングと心霊アーカイブには入れない（配信の自己記録は yt_lv_v1）
    ========================================================= */
@@ -38616,11 +38659,11 @@ Object.assign(LIVE, {
   /* 盛り上がった所を選ぶ：撮れ高の点＋人数の伸び＋見つかった瞬間 */
   clips() {
     const S = this.S, C = this.RC, T = Math.max(.5, rec.time), base = Math.max(8, S.k.base), ev = evidence.filter(e => e.t <= T && !CHATGEN.END.has(e.key)), found = CHATLOG.ev.filter(e => e.k === 'found'), cms = CHATLOG.ev.filter(e => e.k === 'cm' && e.m);
-    const mk = c => { const L = Math.min(C.len, T), a = clamp(c - C.pre, 0, Math.max(0, T - L)), b = a + L, inn = ev.filter(e => e.t >= a + .3 && e.t <= b - .3).sort((p, q) => q.pts - p.pts), f = found.find(e => e.t >= a + .3 && e.t <= b - 1), v0 = this.vAt(a), v1 = Math.max(...S.hv.filter(h => h[0] >= a && h[0] <= b).map(h => h[1]), v0), up = Math.max(0, v1 - v0);
+    const mk = c => { const ft = LVR.fit(c, C); if (!ft) return null; const [a, b] = ft, inn = ev.filter(e => e.t >= a + .3 && e.t <= b - .3).sort((p, q) => q.pts - p.pts), f = found.find(e => e.t >= a + .3 && e.t <= b - 1), v0 = this.vAt(a), v1 = Math.max(...S.hv.filter(h => h[0] >= a && h[0] <= b).map(h => h[1]), v0), up = Math.max(0, v1 - v0);
       return { a, b, inn, f, v0, v1, up, s: inn.reduce((n, e) => n + Math.min(150, e.pts || 0) * (/^chaseRec/.test(e.key) ? .2 : 1), 0) + 50 * Math.log2(1 + up / base) + (f ? 25 : 0) }; };
-    const all = [...ev.map(e => e.t), ...found.map(e => e.t), ...S.kk.map(k => k[0])].map(mk).sort((p, q) => q.s - p.s), out = [];
+    const all = [...ev.map(e => e.t), ...found.map(e => e.t), ...S.kk.map(k => k[0])].map(mk).filter(Boolean).sort((p, q) => q.s - p.s), out = [];
     for (const x of all) { if (out.length >= C.max) break; if (x.s > 4 && !out.some(o => x.a < o.b + C.gap - 6 && x.b > o.a - C.gap + 6)) out.push(x); }
-    if (!out.length) { let t = 0, m = -1; for (const h of S.hv) if (h[1] > m) { m = h[1]; t = h[0]; } out.push(mk(t || T / 2)); }
+    if (!out.length) { let t = 0, m = -1; for (const h of S.hv) if (h[1] > m) { m = h[1]; t = h[0]; } const q = LVR.runs().sort((p, q) => q[1] - q[0] - p[1] + p[0])[0], x = mk(t || T / 2) || (q && mk((q[0] + q[1]) / 2)); out.push(x || { a: 0, b: Math.min(C.len, T), inn: [], v0: 0, v1: 0, up: 0, s: 0 }); }
     for (const c of out) { const m = c.f && (cms.find(e => e.t >= c.f.t - .5 && e.t <= c.b) || {}).m, N = m && this.MN[m], e = c.inn[0]; c.m = m;
       c.ti = N && !(e && e.pts >= 60) ? [`${N[0]}に見つかった`, `Spotted by ${N[1]}`] : e ? [TRJ(e.label), LANG === 'en' ? TR(e.label) : e.label] : c.up > 0 ? ['人がいちばん伸びた所', 'The biggest viewer jump'] : ['配信のひとこま', 'A moment from the stream']; }
     return out;
@@ -38654,61 +38697,66 @@ Object.assign(LIVE, {
     const S = this.S, R = this.keep(), en = LANG === 'en', n = x => Number(x).toLocaleString('en-US'), cap = world.state === 'over'; attachVideo(blobs, false); setTimeout(() => { try { $('#replay').pause(); } catch (e) { } VPLAY.auto = 0; }, 0);
     const C = this.cl = this.clips(), e = this.rE = document.createElement('div'); e.id = 'lvRes'; const cm = S.n, ti = cap ? (en ? 'Barely back' : '満身創痍の帰還') : en ? 'Survived' : '生還';
     e.innerHTML = `<div class="rS"><header><h2>${ti}</h2><p>${en ? 'Live' : '配信'} ${fmt(S.dur || rec.time)}</p><button type="button" class="rRe">${en ? 'Go live again' : '再配信'}</button></header>
-      <section class="rTop"><div class="rPk"><small>${en ? 'Peak viewers' : '最高同接'}${R.pb ? `<em>${en ? 'NEW BEST' : '自己最高'}</em>` : ''}</small><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span class="rOdo"></span></b></div><div class="rG">${GRADE.html(R.total)}</div>
-      <dl><div><dt>${en ? 'Likes' : 'いいね'}</dt><dd>${n(R.total)}</dd></div><div><dt>${en ? 'Comments' : 'コメント'}</dt><dd>${n(cm)}</dd></div><div><dt>${en ? 'Revenue' : '収益'}</dt><dd>+${n(R.yen)}${en ? '' : '円'}</dd></div></dl></section>
-      <section class="rCar"><div class="rTr"></div><div class="rV"><video playsinline preload="auto"></video><div class="rCh"><span><i></i>LIVE</span><span class="rVw"></span></div><button type="button" class="rSn" aria-label="${en ? 'Sound' : '音'}"></button><div class="rCm"></div><div class="rPr"><i></i></div></div></section>
-      <section class="rInf"><div><b></b><span></span></div><button type="button" class="rEd">${en ? 'Edit' : '編集'}</button></section>
+      <section class="rMain"><div class="rCar"><div class="rTr"></div><div class="rV"><video playsinline preload="auto"></video><div class="rCh"><span><i></i>LIVE</span><span class="rVw"></span></div><button type="button" class="rSn" aria-label="${en ? 'Sound' : '音'}"></button><div class="rCm"></div><div class="rPr"><i></i></div></div></div>
+      <div class="rSd"><div class="rPk"><small>${en ? 'Peak viewers' : '最高同接'}${R.pb ? `<em>${en ? 'BEST' : '自己最高'}</em>` : ''}</small><b><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span class="rOdo"></span></b></div>
+      <div class="rNm"><dl><div><dt>${en ? 'Likes' : 'いいね'}</dt><dd>${n(R.total)}</dd></div><div><dt>${en ? 'Comments' : 'コメント'}</dt><dd>${n(cm)}</dd></div><div><dt>${en ? 'Revenue' : '収益'}</dt><dd>+${n(R.yen)}${en ? '' : '円'}</dd></div></dl><div class="rG">${GRADE.html(R.total)}</div></div>
+      <div class="rTh"></div><div class="rInf"><b></b><span></span><button type="button" class="rEd">${en ? 'Edit this clip' : 'このクリップを編集'}</button></div></div></section>
       <section class="rGr"><canvas></canvas><div class="rBd"></div></section>
       <h3>${en ? 'Captures' : '撮れ高'}<b>${evidence.length}</b></h3><section class="rEv"></section></div>
       <footer><button type="button" class="rBk">${en ? 'Back to title' : 'タイトルにもどる'}</button><button type="button" class="rSh">${en ? 'Save / Share' : '保存・シェア'}</button></footer>`;
     $('#result').parentNode.appendChild(e); for (const t of ['pointerdown', 'touchstart', 'click', 'wheel']) e.addEventListener(t, x => x.stopPropagation(), { passive: true });
     const q = s => e.querySelector(s); this.v = q('video'); q('.rRe').onclick = q('.rBk').onclick = () => location.reload(); q('.rSh').onclick = () => this.edit(false); q('.rEd').onclick = () => this.edit(true);
     /* 撮れ高：押すと、その場面を見る */
-    { const L = q('.rEv'), evs = evidence.slice().sort((a, b) => a.t - b.t); if (!evs.length) L.innerHTML = `<p>${en ? 'Nothing caught this time.' : '今回は何も撮れなかった。'}</p>`; for (const x of evs) { const r = rankOf(x), b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--rc', RANK_COL[r] || '#8a8a90'); b.innerHTML = `<small>${fmt(x.t)}<i class="like"></i>${x.pts}</small><span></span><b>${r}</b>`; b.querySelector('span').textContent = en ? TR(x.label) : x.label; if (R.fresh.has(COL.base(x.label))) b.classList.add('nw'); b.onclick = () => this.jump(x.t, x.label); L.appendChild(b); } }
+    { const L = q('.rEv'), evs = evidence.slice().sort((a, b) => a.t - b.t); if (!evs.length) L.innerHTML = `<p>${en ? 'Nothing caught this time.' : '今回は何も撮れなかった。'}</p>`; for (const x of evs) { const r = rankOf(x), b = document.createElement('button'); b.type = 'button'; b.style.setProperty('--rc', RANK_COL[r] || '#8a8a90'); b.innerHTML = `<small>${fmt(x.t)}<i class="like"></i>${x.pts}</small><span></span><b>${r}</b>`; b.querySelector('span').textContent = en ? TR(x.label) : x.label; if (R.fresh.has(COL.base(x.label))) b.classList.add('nw'); if (resultUrls.length && LVR.cov(x.t)) { b.classList.add('pl'); b.onclick = () => this.jump(x.t, x.label); } else b.disabled = true; L.appendChild(b); } }
     q('.rSn').onclick = () => { this.mute = !this.mute; this.v.muted = this.mute; this.snd(); this.v.play().catch(() => { }); }; this.mute = false;
     this.outE && (this.outE.classList.add('go'), setTimeout(() => { this.outE.remove(); }, 420)); e.classList.add('in');
     this.has = resultUrls.length > 0; e.classList.toggle('noV', !this.has); q('.rSh').disabled = q('.rEd').disabled = !this.has;
-    this.cards(); this.graph(); { const el = this.el; this.el = Object.assign({}, el, { odo: q('.rOdo') }); this.od.n = 0; this.od.u = 0; this.od.draw(0); setTimeout(() => this.od.go(S.peak), 350); }
+    this.fitV(); this.cards(); this.graph(); { const el = this.el; this.el = Object.assign({}, el, { odo: q('.rOdo') }); this.od.n = 0; this.od.u = 0; this.od.draw(0); setTimeout(() => this.od.go(S.peak), 350); }
     try { RBGM.start(); } catch (x) { } if (this.has) { await RES_CHAT.load(CHAT.cur, resultUrls, ''); this.map = RES_CHAT.map || (x => x); this.st = RES_CHAT.starts || [0]; this.loop(); await this.posters(); this.sel(0, true); } else { this.sel(0, true); q('.rTr').firstChild.innerHTML = `<p>${en ? 'The video could not be kept here.' : 'この環境では、映像を残せませんでした。'}</p>`; }
-    addEventListener('resize', () => { this.cards(true); this.graph(); });
+    { const f = () => { this.fitV(); this.cards(true); this.graph(); }; addEventListener('resize', f); if (window.visualViewport) visualViewport.addEventListener('resize', f); setTimeout(f, 700); }
   },
   snd() { const b = this.rE.querySelector('.rSn'); b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.500L12 18.500v-13L7.500 9.500z"/>' + (this.mute ? '<path d="M16 9.500l5 5M21 9.500l-5 5"/>' : '<path d="M15.500 9a4.200 4.200 0 0 1 0 6M18.300 6.500a8 8 0 0 1 0 11"/>') + '</svg>'; if (RBGM.g) RBGM.g.gain.setTargetAtTime(!this.mute && !this.v.paused ? RBGM.duck : RBGM.vol * .7, A.ctx.currentTime, .3); },
   /* クリップの札 */
   cards(keep) {
-    const T = this.rE.querySelector('.rTr'); if (!keep) { T.innerHTML = ''; this.cl.forEach((c, i) => { const d = document.createElement('div'); d.className = 'rC'; d.innerHTML = '<canvas></canvas>'; c.cv = d.firstChild; d.onclick = () => { if (this.i !== i) { this.sel(i); return; } if (this.v.paused) this.v.play().catch(() => { }); else this.v.pause(); this.snd(); }; T.appendChild(d); c.el = d; }); T.onscroll = () => { this.rE.classList.add('mv'); clearTimeout(this.scT); this.scT = setTimeout(() => { let b = 0, m = 1e9; const x = T.scrollLeft + T.clientWidth / 2; this.cl.forEach((c, i) => { const k = Math.abs(c.el.offsetLeft + c.el.offsetWidth / 2 - x); if (k < m) { m = k; b = i; } }); this.rE.classList.remove('mv'); if (b !== this.i) this.sel(b, false, true); }, 110); }; }
-    const h = T.clientHeight, vw = this.v && this.v.videoWidth, ar = vw ? vw / this.v.videoHeight : .4614, w = Math.round(Math.min(h * ar, T.clientWidth * .74)); this.rE.style.setProperty('--cw', w + 'px'); if (keep && this.i !== undefined) T.scrollLeft = this.cl[this.i].el.offsetLeft + w / 2 - T.clientWidth / 2;
+    const T = this.rE.querySelector('.rTr'); if (!keep) { T.innerHTML = ''; this.cl.forEach((c, i) => { const d = document.createElement('div'); d.className = 'rC'; d.innerHTML = '<canvas></canvas>'; c.cv = d.firstChild; { const h = document.createElement('button'); h.type = 'button'; h.innerHTML = `<canvas></canvas><b>${c.free ? '★' : i + 1}</b>`; h.setAttribute('aria-label', c.ti[LANG === 'en' ? 1 : 0]); h.onclick = () => this.sel(i); c.th = h; if (!i) this.rE.querySelector('.rTh').textContent = ''; this.rE.querySelector('.rTh').appendChild(h); this.thumb(c); } d.onclick = () => { if (this.i !== i) { this.sel(i); return; } if (this.v.paused) this.v.play().catch(() => { }); else this.v.pause(); this.snd(); }; T.appendChild(d); c.el = d; }); T.onscroll = () => { this.rE.classList.add('mv'); clearTimeout(this.scT); this.scT = setTimeout(() => { let b = 0, m = 1e9; const x = T.scrollLeft + T.clientWidth / 2; this.cl.forEach((c, i) => { const k = Math.abs(c.el.offsetLeft + c.el.offsetWidth / 2 - x); if (k < m) { m = k; b = i; } }); this.rE.classList.remove('mv'); if (b !== this.i) this.sel(b, false, true); }, 110); }; }
+    const E = this.rE, M = E.querySelector('.rMain'), vw = this.v && this.v.videoWidth, ar = vw ? vw / this.v.videoHeight : canvas.width / canvas.height || .4614, mw = Math.min(E.clientWidth - 32, 460) * (E.clientHeight > 760 ? .55 : .52); E.style.setProperty('--mh', Math.round(mw / ar) + 'px'); const h = M.clientHeight, w = Math.round(Math.min(h * ar, mw)); E.style.setProperty('--cw', w + 'px'); E.classList.toggle('sh', h < 316); E.classList.toggle('xs', h < 268); if (keep && this.i !== undefined) T.scrollLeft = this.cl[this.i].el.offsetLeft + w / 2 - T.clientWidth / 2;
   },
+  /* 見えている高さに合わせる（iPhoneのSafariの下の帯・Xの中のブラウザ）。余白の決まりは録画モードの結果（RESFIT）と同じ */
+  fitV() { const e = this.rE, de = document.documentElement, vv = window.visualViewport; try { RESFIT.xb(); } catch (x) { } if (de.classList.contains('pcFrame') || de.classList.contains('rot')) { e.style.height = ''; e.style.bottom = ''; return; }
+    let h = innerHeight; if (vv && Math.abs(vv.scale - 1) < .01) h = Math.min(h, vv.height); e.style.bottom = 'auto'; e.style.height = Math.round(h) + 'px'; if (SHARE.inX && innerHeight < screen.height - 40) e.style.setProperty('--sat', '0px'); else e.style.removeProperty('--sat'); },
+  thumb(c) { if (!c.ok || !c.th) return; const t = c.th.firstChild, k = 120 / c.cv.width; t.width = 120; t.height = Math.round(c.cv.height * k); t.getContext('2d').drawImage(c.cv, 0, 0, t.width, t.height); },
   seg(G) { let i = 0; for (let k = 0; k < this.st.length; k++) if (G >= this.st[k] - .001) i = k; return i; },
   async at(v, G) { const i = this.seg(G), ev = (n, ms) => new Promise(ok => { const t = setTimeout(ok, ms); v.addEventListener(n, () => { clearTimeout(t); ok(); }, { once: true }); }); if (v._i !== i) { v._i = i; v.src = resultUrls[i]; const w = ev('loadeddata', 3500); v.load(); await w; } const w = ev('seeked', 1800); try { v.currentTime = Math.max(.03, G - this.st[i]); } catch (e) { } await w; },
   async posters() {
     const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('playsinline', '');
-    for (const c of this.cl.slice()) { if (c.ok) continue; const p = this.map(c.inn[0] ? clamp(c.inn[0].t, c.a, c.b) : c.f ? Math.min(c.b, c.f.t + .6) : (c.a + c.b) / 2); await this.at(v, p); if (v.videoWidth) { const k = 360 / v.videoWidth; c.cv.width = 360; c.cv.height = Math.round(v.videoHeight * k); try { c.cv.getContext('2d').drawImage(v, 0, 0, c.cv.width, c.cv.height); c.ok = 1; } catch (e) { } } }
+    for (const c of this.cl.slice()) { if (c.ok) continue; const p = this.map(c.inn[0] ? clamp(c.inn[0].t, c.a, c.b) : c.f ? Math.min(c.b, c.f.t + .6) : (c.a + c.b) / 2); await this.at(v, p); if (v.videoWidth) { const k = 360 / v.videoWidth; c.cv.width = 360; c.cv.height = Math.round(v.videoHeight * k); try { c.cv.getContext('2d').drawImage(v, 0, 0, c.cv.width, c.cv.height); c.ok = 1; this.thumb(c); } catch (e) { } } }
     try { v.removeAttribute('src'); v.load(); } catch (e) { }
   },
   sel(i, first, scr) {
     const c = this.cl[i], e = this.rE; if (!c) return; this.i = i; const T = e.querySelector('.rTr'), en = LANG === 'en', q = s => e.querySelector(s);
-    this.cl.forEach((x, k) => x.el.classList.toggle('on', k === i)); if (!scr) { const x = c.el.offsetLeft + c.el.offsetWidth / 2 - T.clientWidth / 2; if (first) T.scrollLeft = x; else T.scrollTo({ left: x, behavior: 'smooth' }); }
-    q('.rInf b').textContent = c.ti[en ? 1 : 0]; q('.rInf span').textContent = [c.free ? (en ? 'Your pick' : '選んだ場面') : `${en ? 'Clip' : '名場面'} ${i + 1}/${this.cl.filter(x => !x.free).length}`, fmt(c.a) + '–' + fmt(c.b), c.up > 0 ? (en ? `+${c.up.toLocaleString('en-US')} viewers` : `同接 +${c.up.toLocaleString('en-US')}人`) : ''].filter(Boolean).join('\u2002'); this.bands();
+    this.cl.forEach((x, k) => { x.el.classList.toggle('on', k === i); x.th.classList.toggle('on', k === i); }); if (!scr) { const x = c.el.offsetLeft + c.el.offsetWidth / 2 - T.clientWidth / 2; if (first) T.scrollLeft = x; else T.scrollTo({ left: x, behavior: 'smooth' }); }
+    q('.rInf b').textContent = c.ti[en ? 1 : 0]; q('.rInf span').textContent = [c.free ? (en ? 'Your pick' : '選んだ場面') : `${en ? 'Clip' : '名場面'} ${i + 1}/${this.cl.filter(x => !x.free).length}`, fmt(c.a) + '–' + fmt(c.b)].join('\u2002'); this.bands();
     if (!this.has) return; const my = this.pkN = (this.pkN | 0) + 1, v = this.v; v.pause(); e.classList.add('ld'); this.A = this.map(c.a); this.B = this.map(c.b); this.cmN = -1;
     this.at(v, this.A).then(() => { if (this.pkN !== my) return; if (!this.sized) { this.sized = 1; this.cards(true); } v.muted = this.mute; e.classList.remove('ld'); if (VED.on) return; const p = v.play(); if (p && p.catch) p.catch(x => { if (x && x.name === 'NotAllowedError' && !v.muted) { this.mute = v.muted = true; v.play().catch(() => { }); this.snd(); } }); this.snd(); });
   },
   /* 撮れ高・グラフから選んだ場面を、4枚目の札にする */
   jump(t, label) {
     const k = this.cl.findIndex(c => t >= c.a + .2 && t <= c.b - .2 && (!label || !c.free)); if (k >= 0) { this.sel(k); this.rE.querySelector('.rS').scrollTo({ top: 0, behavior: 'smooth' }); return; }
-    const T = Math.max(.5, rec.time), L = Math.min(this.RC.len, T), a = clamp(t - this.RC.pre, 0, Math.max(0, T - L)), b = a + L, v0 = this.vAt(a), v1 = Math.max(v0, ...this.S.hv.filter(h => h[0] >= a && h[0] <= b).map(h => h[1])), inn = evidence.filter(e => e.t >= a && e.t <= b), l = label || (inn[0] && inn[0].label); this.cl = this.cl.filter(c => !c.free);
-    this.cl.push({ a, b, inn, v0, v1, up: Math.max(0, v1 - v0), free: 1, ti: l ? [l, TR(l)] : ['選んだ場面', 'Your pick'] }); const old = this.cl.slice(0, -1).map(c => c.cv); this.cards(); this.cl.forEach((c, i) => { if (old[i]) { c.el.replaceChild(old[i], c.el.firstChild); c.cv = old[i]; } }); this.cards(true); this.sel(this.cl.length - 1); if (this.has) this.posters(); this.rE.querySelector('.rS').scrollTo({ top: 0, behavior: 'smooth' });
+    const ft = LVR.fit(t, this.RC); if (!ft) return; const [a, b] = ft, v0 = this.vAt(a), v1 = Math.max(v0, ...this.S.hv.filter(h => h[0] >= a && h[0] <= b).map(h => h[1])), inn = evidence.filter(e => e.t >= a && e.t <= b), l = label || (inn[0] && inn[0].label); this.cl = this.cl.filter(c => !c.free);
+    this.cl.push({ a, b, inn, v0, v1, up: Math.max(0, v1 - v0), free: 1, ti: l ? [l, TR(l)] : ['選んだ場面', 'Your pick'] }); const old = this.cl.slice(0, -1).map(c => c.cv); this.cards(); this.cl.forEach((c, i) => { if (old[i]) { c.el.replaceChild(old[i], c.el.firstChild); c.cv = old[i]; this.thumb(c); } }); this.cards(true); this.sel(this.cl.length - 1); if (this.has) this.posters(); this.rE.querySelector('.rS').scrollTo({ top: 0, behavior: 'smooth' });
   },
   /* 同接のグラフ */
   graph() {
     const S = this.S, e = this.rE, c = e.querySelector('.rGr canvas'), B = c.parentNode, W = B.clientWidth, H = B.clientHeight, D = Math.min(3, devicePixelRatio || 1); if (!W) return; c.width = W * D; c.height = H * D; const g = c.getContext('2d'); g.scale(D, D); const T = this.Tt = Math.max(1, rec.time, S.dur || 0), M = Math.max(1, S.peak), X = t => t / T * W, Y = v => H - 1 - v / M * (H - 16);
     const P = []; let k = 0; for (let x = 0; x <= W; x += 2) { const t = x / W * T; while (k < S.hv.length - 1 && S.hv[k + 1][0] <= t) k++; const h = S.hv[k], n = S.hv[k + 1]; P.push([x, Y(n && n[0] - h[0] < 4 ? h[1] + (n[1] - h[1]) * clamp((t - h[0]) / Math.max(.1, n[0] - h[0]), 0, 1) : h[1])]); }
     g.beginPath(); P.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.lineJoin = 'round'; g.lineWidth = 2; g.strokeStyle = '#ff4a3f'; g.stroke(); g.lineTo(W, H); g.lineTo(0, H); g.closePath(); const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, 'rgba(255,74,63,.34)'); f.addColorStop(1, 'rgba(255,74,63,.04)'); g.fillStyle = f; g.fill();
-    B.onclick = x => { const t = (x.clientX - B.getBoundingClientRect().left) / B.getBoundingClientRect().width * T; const k = this.cl.findIndex(c => t >= c.a && t <= c.b); if (k >= 0) this.sel(k); else if (this.has) this.jump(clamp(t, 0, rec.time)); }; this.bands();
+    B.onclick = x => { const t = (x.clientX - B.getBoundingClientRect().left) / B.getBoundingClientRect().width * T; const k = this.cl.findIndex(c => t >= c.a && t <= c.b); if (k >= 0) this.sel(k); else if (this.has && LVR.cov(t)) this.jump(t); else { let j = 0, m = 1e9; this.cl.forEach((c, i) => { const d = Math.min(Math.abs(t - c.a), Math.abs(t - c.b)); if (d < m) { m = d; j = i; } }); this.sel(j); } }; this.bands();
   },
   bands() { const B = this.rE.querySelector('.rBd'), T = this.Tt; if (!T) return; B.innerHTML = this.cl.map((c, i) => `<i class="${i === this.i ? 'on' : ''}" style="left:${c.a / T * 100}%;width:${(c.b - c.a) / T * 100}%"><b>${c.free ? '★' : i + 1}</b></i>`).join('') + '<u></u>'; },
   loop() {
     cancelAnimationFrame(this.raf); const v = this.v, q = s => this.rE.querySelector(s), box = q('.rCm'), pr = q('.rPr i'), vw = q('.rVw'); let lv = -1;
-    const f = () => { this.raf = requestAnimationFrame(f); if (VED.on || this.A === undefined || v._i === undefined) return; const G = this.st[v._i] + v.currentTime, c = this.cl[this.i]; if (!v.paused && (G >= this.B - .03 || v.ended)) { v.currentTime = Math.max(.03, this.A - this.st[v._i]); if (v.ended) v.play().catch(() => { }); this.cmN = -1; return; }
+    const f = () => { this.raf = requestAnimationFrame(f); if (VED.on || this.A === undefined || v._i === undefined) return; const G = this.st[v._i] + v.currentTime, c = this.cl[this.i]; if (this.hop) return; const nx = v._i + 1; if (v.ended && nx < this.st.length && this.st[nx] < this.B - .1) { this.hop = 1; const my = this.pkN; this.at(v, this.st[nx] + .03).then(() => { this.hop = 0; if (this.pkN === my) v.play().catch(() => { }); }); return; } if ((!v.paused || v.ended) && (G >= this.B - .03 || v.ended) && this.seg(this.A) !== v._i) { this.hop = 1; const my = this.pkN; this.at(v, this.A).then(() => { this.hop = 0; if (this.pkN === my) v.play().catch(() => { }); }); this.cmN = -1; return; }
+      if ((!v.paused || v.ended) && (G >= this.B - .03 || v.ended)) { v.currentTime = Math.max(.03, this.A - this.st[v._i]); if (v.ended) v.play().catch(() => { }); this.cmN = -1; return; }
       const p = clamp((G - this.A) / Math.max(.1, this.B - this.A), 0, 1), t = c.a + p * (c.b - c.a); pr.style.transform = `scaleX(${p})`; const u = this.rE.querySelector('.rBd u'); if (u) u.style.left = t / this.Tt * 100 + '%'; const n = this.vAt(t); if (n !== lv) { lv = n; vw.textContent = n.toLocaleString('en-US'); }
       const L = CHAT.cur.items, ban = CHAT.cur.ban || []; const s = []; for (let i = L.length - 1; i >= 0 && s.length < 5; i--) if (L[i][0] <= t && t - L[i][0] < 8.5 && !ban.includes(i)) s.unshift(i); const key = s.join(); if (key !== this.cmN) { const keep = new Map([...box.children].map(x => [x._i, x])); for (const [i, x] of keep) if (!s.includes(i)) x.remove(); for (const i of s) if (!keep.has(i)) { const x = this.lnEl([L[i][3], L[i][4]], i); x._i = i; if (L[i][1] === -1) x.classList.add('tr'); box.appendChild(x); } this.cmN = key; } };
     f();
@@ -38721,7 +38769,7 @@ Object.assign(LIVE, {
   },
   /* 動画の左上に「LIVE」と人数を描く（編集の見本と、書き出した動画の両方） */
   chip(g, W, H, G) {
-    const u = Math.min(W / 390, H / 844), inv = () => { let lo = 0, hi = rec.time; for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; if (this.map(m) < G) lo = m; else hi = m; } return (lo + hi) / 2; }, n = this.vAt(inv()).toLocaleString('en-US'), h = 30 * u, y = 16 * u, F = (s, w = 800) => `${w} ${s * u}px ${VE_FONT}`; let x = 12 * u; g.save(); g.globalAlpha = 1; g.textBaseline = 'middle'; g.textAlign = 'left';
+    const u = Math.min(W / 390, H / 844), n = this.vAt(LVR.back(G)).toLocaleString('en-US'), h = 30 * u, y = 16 * u, F = (s, w = 800) => `${w} ${s * u}px ${VE_FONT}`; let x = 12 * u; g.save(); g.globalAlpha = 1; g.textBaseline = 'middle'; g.textAlign = 'left';
     const box = w => { g.fillStyle = 'rgba(0,0,0,.5)'; g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, 8 * u); else g.rect(x, y, w, h); g.fill(); }; g.font = F(15); const w1 = g.measureText('LIVE').width; box(w1 + 36 * u); g.fillStyle = '#ff3b30'; g.beginPath(); g.arc(x + 14.500 * u, y + h / 2, 4.500 * u, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillText('LIVE', x + 26 * u, y + h / 2 + u * .5); x += w1 + 43 * u;
     g.font = F(16); const w2 = g.measureText(n).width; box(w2 + 44 * u); g.strokeStyle = '#fff'; g.lineWidth = 1.600 * u; g.beginPath(); const cx = x + 18.500 * u, cy = y + h / 2, a = 7.200 * u; g.moveTo(cx - a, cy); g.quadraticCurveTo(cx, cy - a * 1.250, cx + a, cy); g.quadraticCurveTo(cx, cy + a * 1.250, cx - a, cy); g.stroke(); g.beginPath(); g.arc(cx, cy, 2.100 * u, 0, 7); g.stroke(); g.fillStyle = '#fff'; g.fillText(n, x + 32 * u, cy + u * .5); g.restore();
   },
