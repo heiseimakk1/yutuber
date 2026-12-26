@@ -9549,6 +9549,8 @@ const RECA = {
 setInterval(() => RECA.tick(), 100);
 /* 2026-12-26 生配信モード（本体は最後のほう）。公開版では OK が偽なので、録画モードには何も起きない */
 const LIVE = { OK: BETA, on: false, S: null, cut() { return this.on && !!(this.S && this.S.over); } };
+/* 2026-12-26 本人の指示：しゃべっている間は「止まった」「寝た？」扱いのコメントを出さない。直近 s 秒に n 秒以上の声があったか（声の記録は VOICE） */
+const TALKN = (s, n) => { try { return VOICE.ok && VOICE.sum('sp', rec.time - s, rec.time) >= n; } catch (e) { return false; } };
 function startRec() {
   if (LIVE.cut()) return;   /* 一度切った配信は、その回では再開できない */
   if (world.state !== 'play' || world.dark || rec.time >= CONFIG.recMaxSec - 0.05) return;
@@ -23153,7 +23155,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.226';
+const VERSION = '1.0.227';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23864,7 +23866,7 @@ const CHATLOG = {
       if (focus.dist < 0.75 && camFwd().y > -0.6) S.wallT = (S.wallT || 0) + this.dT; else S.wallT = 0;
       if (S.wallT >= 20 && (S.wallN || 0) < 2) { S.wallN = (S.wallN || 0) + 1; S.wallT = -999; this.add('wall'); }
     }
-    if (!S.still && player.stillT >= 20 && awAgo2 > 15 && !DIR.active && !player.hidden && !(typeof HIDE !== 'undefined' && HIDE.lk) && world.state === 'play' && (S.stillN || 0) < 2) { S.still = true; S.stillN = (S.stillN || 0) + 1; this.add('still'); }
+    if (!S.still && player.stillT >= 20 && awAgo2 > 15 && !DIR.active && !player.hidden && !(typeof HIDE !== 'undefined' && HIDE.lk) && world.state === 'play' && (S.stillN || 0) < 2 && !TALKN(10, 1.2)) { S.still = true; S.stillN = (S.stillN || 0) + 1; this.add('still'); }
     else if (S.still && player.stillT < 0.5 && player.speed > 0.3) { S.still = false; this.add('move'); }
     this.behave(S);
     { let th = false; try { th = this.threat(); } catch (e) { } if (th) S.thrT = rec.time; const on = th || (!!S.thr && rec.time - (S.thrT ?? -99) < 3); if (on !== !!S.thr) { S.thr = on; this.add('thr', { on }); } }
@@ -32861,7 +32863,7 @@ const IDLEC = {
   update(dt) {
     if (world.state !== 'play' || !rec.active) { this.a = null; return; }
     const y = player.yaw, a = this.a; if (!a || Math.hypot(player.x - a.x, player.z - a.z) > 0.6 || Math.abs(Math.atan2(Math.sin(y - a.y), Math.cos(y - a.y))) > 0.5 || Math.abs((look.pitch || 0) - a.p) > 0.4) { this.a = { x: player.x, z: player.z, y, p: look.pitch || 0 }; this.t = 0; this.fired = false; return; }
-    this.t += dt; if (this.t >= 60 && !this.fired) { this.fired = true; CHATLOG.add('idle60'); }
+    this.t += dt; if (this.t >= 60 && !this.fired && !TALKN(20, 2)) { this.fired = true; CHATLOG.add('idle60'); }
   },
   chat(d) {
     const ev = (CHATLOG.ev || []).filter(e => e.k === 'idle60'); if (!ev.length || !d.items) return; const R = chatRng((d.seed ^ 0x1d1e) >>> 0), U = Math.max(6, (d.users || []).length || 12), maxR = d.end ? d.end.R + (d.end.ec ? 3 : -0.2) : 1e9, out = [];
@@ -38002,6 +38004,8 @@ Object.assign(LIVE, {
   NGX: new Set(['わこつ', '隣の部屋から物音した', '同時視聴してる', 'はじめて見ました', '途中からだけど何してるの', '一時停止押しちゃったかと思った', '静止画かな', 'これは伸びる', 'バズる未来が見えた', '拡散した', 'いいね押しといた', 'テレビ超えた', 'やばすぎる映像', '映像どころじゃない', '永久保存版', 'もう一回見せて', '映画かよ', 'タイトルで来た', 'おつです〜', 'おつ', 'おつかれ', 'また見たい', '最後までドキドキした', 'ただいま', '推しの心臓が心配', '次も見る', '正座待機', 'ついに来たか…この時が', '考察班まだ？', '誰か読んでる途中？', '今日のハイライト', '本日のメイン企画', '締めの挨拶の画角', '天丼やめろｗ', '隣にいるつもりで見てる', '最後まで校舎を信用してない']),
   /* 何も起きていない前提の文：撮れ高がまだない時か、しばらく空いた時だけ */
   QUIETX: /何も起き|平和|出てない|まだ出|静か|静け|出なくて|虚無|無の時間|しーん|待機|何か出た|どこ〜|お休み|休憩|誰も出|そろそろ|案内|散歩|見学|ツアー|待ち|ずっと歩いて|のんびり/,
+  /* しゃべっている間は、静かだという文を出さない */
+  HUSHX: /静か|静け|しーん|無言|無音|無口|足音だけ|物音ひとつ|虚無|無の時間|黙って|だまって何/,
   T: {
     hello: [['初見です', 'first time here'], ['きた', 'hey'], ['おじゃまします', 'coming in'], ['今来た', 'just got here'], ['間に合った', 'made it in time'], ['こんばんは', 'evening'], ['動画見て来ました', 'came from your videos'], ['お、やってる', "oh, you're live"]],
     alone: [['俺しかいない？', 'am I the only one here?'], ['1人じゃないよ', "you're not alone"], ['見てるよー', "I'm watching"]],
@@ -38087,7 +38091,7 @@ Object.assign(LIVE, {
     if (e.k === 'cm') { S.cm = e.m; if (e.m) S.cmL = e.m; return; } if (e.k === 'mv') { if (e.on && S.cm) S.fact = { t: S.t, k: S.cm }; return; }   /* 映った怪異だけを、あとから来た人に教える */
     if (e.k === 'useBat') { S.q.push({ t: S.t + .8, x: this.one('chg') }); if (S.v > 15) S.q.push({ t: S.t + 2.4, x: this.one('chg') }); return; }
     if (e.k === 'found') { S.heat = 1; const n = v < 1 ? 0 : Math.min(7, 1 + Math.round(Math.log2(1 + v) / 2.6)); let d = .3 + R() * .3; for (let i = 0; i < n; i++) { const y = FOUND.pick(d, e.n || 1, R, S.fU); if (y && this.ok([y.ja, y.en])) S.q.push({ t: S.t + d, x: [y.ja, y.en], hot: 1 }); d += .22 + R() * .55; } return; }
-    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; if (!/^(mic|eq)/.test(e.key)) { S.got++; S.gotT = S.t; if (S.got === 1) S.fT = S.t; if (/^(S|SS|PH)$/.test(r)) { S.bigT = S.t; if (v >= 5) { const T = Math.floor(rec.time), z = this.one('stamp'), tm = Math.floor(T / 60) + ':' + String(T % 60).padStart(2, '0'); if (z) S.q.push({ t: S.t + 3.5 + R() * 2, x: [z[0].replace('{t}', tm), z[1].replace('{t}', tm)] }); if (v >= 10 && R() < .8) S.q.push({ t: S.t + 5 + R() * 3, x: this.one('clip') }); } } const kk = awBase(e.key), K = SCN.K; if (!S.fact || S.t - S.fact.t > 15) S.fact = { t: S.t, k: K.girl.includes(kk) ? 'ghost' : K.move.includes(kk) ? 'move' : 'any' }; } S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); this.kick(Math.max(S.k.award, S.v * .035) * w);
+    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; if (!/^(mic|eq)/.test(e.key)) { S.got++; S.gotT = S.t; if (S.got === 1) S.fT = S.t; if (/^(S|SS|PH)$/.test(r)) { S.bigT = S.t; if (v >= 5) { const T = Math.floor(rec.time), z = this.one('stamp'), tm = Math.floor(T / 60) + ':' + String(T % 60).padStart(2, '0'); if (z) S.q.push({ t: S.t + 3.5 + R() * 2, x: [z[0].replace('{t}', tm), z[1].replace('{t}', tm)] }); if (v >= 10 && R() < .8) S.q.push({ t: S.t + 5 + R() * 3, x: this.one('clip') }); } } const kk = awBase(e.key), K = SCN.K; if (!S.fact || S.t - S.fact.t > 15) S.fact = { t: S.t, k: K.girl.includes(kk) ? 'ghost' : K.move.includes(kk) ? 'move' : 'any' }; } if (/^(fear|peril)$/.test(m) && S.v >= 1 && !/^mic/.test(e.key) && TALKN(5, 2.5) && R() < .65) { const x = this.one('tkA'); if (x) S.q.push({ t: S.t + 2 + R(), x }); } S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); this.kick(Math.max(S.k.award, S.v * .035) * w);
       if (S.v < 1) return; const L = (CHAT_DICT.ev[String(e.label || '').replace(/（\d+秒）$/, '')] || []).map(id => CHAT_DICT.t[id]).filter(this.ok).sort(() => R() - .5); if (L.length && R() < .7 * few) S.q.push({ t: S.t + 1 + R() * 1.8, x: L[0] }); if (L.length > 1 && v > 30 && R() < .55) S.q.push({ t: S.t + 2.2 + R() * 2.5, x: L[1] });
       if ((m === 'fear' || m === 'peril') && R() < .5 * few) S.q.push({ t: S.t + .35 + R() * .6, x: CHAT_DICT.t[(CHAT_DICT.c[R() < .65 ? 'spot_a' : 'spot_q'] || [])[0]] }); return; }
     if (e.k === 'pick' && this.IT[e.id]) try { const it = ITEM.get(e.id); S.items.push({ id: e.id, x: Math.round(it.pos.x * 100) / 100, y: Math.round(it.pos.y * 100) / 100, z: Math.round(it.pos.z * 100) / 100, lv: player.lv, lk: it.lk ? 1 : 0 }); } catch (x) { }
@@ -38107,9 +38111,9 @@ Object.assign(LIVE, {
     const big = S.rk >= 3 ? 2 : 1, A = S.W.filter(w => now >= w.a && now <= w.b && (S.sN[w.p] || 0) < SCN.P[w.p].m * big && (!w.c || w.c(now))); if (!A.length) return null; let sum = 0; for (const w of A) sum += w.w;
     for (let q = 0; q < 5; q++) { let r = R() * sum, w = A[0]; for (const z of A) if ((r -= z.w) <= 0) { w = z; break; } const L = SCN.P[w.p].l.filter(x => !S.used.has(x[0]) && !S.last.slice(-25).includes(x[0]) && this.ok(x)); if (L.length) { const x = L[Math.floor(R() * L.length)]; S.sN[w.p] = (S.sN[w.p] || 0) + 1; if (x[2] && S.v >= 3 && this.ok([x[2], x[3]])) S.q.push({ t: S.t + 1.6 + R() * 2, x: [x[2], x[3]], rep: 1 }); return x; } } return null;
   },
-  from(L) { const S = this.S; if (!L || !L.length) return null; for (let q = 0; q < 16; q++) { const x = L[Math.floor(Math.random() * L.length)]; if (!x || S.last.includes(x[0]) || S.used.has(x[0])) continue; if (S.heat < .4 && /コメント(速|読めない)/.test(x[0])) continue; if (/廊下/.test(x[0]) && !['A', 'B', 'L', 'W', '2C', '2D'].includes(CHATLOG.st.zone)) continue; if (this.QUIETX.test(x[0]) && !(S.got === 0 || S.t - S.ev > 45) || (S.chase || S.thr) && this.QUIETX.test(x[0])) continue; return x; } return null; },   /* 廊下の話は、廊下にいる時だけ */
+  from(L) { const S = this.S; if (!L || !L.length) return null; for (let q = 0; q < 16; q++) { const x = L[Math.floor(Math.random() * L.length)]; if (!x || S.last.includes(x[0]) || S.used.has(x[0]) || S.vo && this.HUSHX.test(x[0])) continue; if (S.heat < .4 && /コメント(速|読めない)/.test(x[0])) continue; if (/廊下/.test(x[0]) && !['A', 'B', 'L', 'W', '2C', '2D'].includes(CHATLOG.st.zone)) continue; if (this.QUIETX.test(x[0]) && !(S.got === 0 || S.t - S.ev > 45) || (S.chase || S.thr) && this.QUIETX.test(x[0])) continue; return x; } return null; },   /* 廊下の話は、廊下にいる時だけ */
   /* 配信専用の文：1回の配信で同じ文は1度だけ。なくなったら null（ほかの集まりへ回る） */
-  one(k, t = this.L[k]) { const S = this.S, L = (t || []).filter(x => !S.lu.has(x[0]) && !(S.fst && this.REG.test(x[0])) && !S.last.includes(x[0]) && !this.bans.has(x[0]) && !this.bans.has(x[1])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add(x[0]); return x; },
+  one(k, t = this.L[k]) { const S = this.S, L = (t || []).filter(x => !S.lu.has(x[0]) && !(S.vo && this.HUSHX.test(x[0])) && !(S.fst && this.REG.test(x[0])) && !S.last.includes(x[0]) && !this.bans.has(x[0]) && !this.bans.has(x[1])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add(x[0]); return x; },
   bk() { const b = world.battery; return b < 5 ? 'b5' : b < 10 ? 'b10' : b < 20 ? 'b20' : b < 30 ? 'b30' : b < 50 ? 'b50' : ''; },
   /* 名前入りのあいさつ：動画の「こん○○〜」と同じ呼び名（NICK）を使う。名前を付けていない時は、ふつうのあいさつ */
   greet() {
@@ -38421,6 +38425,14 @@ Object.assign(LIVE.L, {
   /* マイク */
   scream: [['声うらがえってて草', 'your voice cracked lol'], ['いい悲鳴', 'quality scream'], ['今の悲鳴でこっちも叫んだ', 'your scream made me scream'], ['耳キーンってした', 'my ears are ringing']],
   whis: [['声ちっさ', 'so quiet'], ['今なんて？', 'what was that?'], ['小声こわい', 'whispering is scary'], ['聞き取れなかった', "couldn't catch that"]],
+  /* 止まって見えていたのに、声が聞こえた */
+  unv: [['声は聞こえる、生きてた', 'I hear a voice, alive'], ['しゃべってるから無事だな', 'talking, so they are fine'], ['音は来てる、よかった', 'audio works, phew']],
+  /* 撮れ高がないのに、しゃべり続けている：20秒〜／1分〜／立ち止まって */
+  tk: [['いいから撮れ高とってｗ', 'just get us some footage lol'], ['めっちゃ喋るやん', 'you talk a LOT'], ['トークは満点、撮れ高は0点', 'talk: 100, footage: 0'], ['喋りながらでいいから奥行って', 'keep talking but go deeper'], ['怪異も話終わるの待ってる', 'the ghosts are waiting for you to finish'], ['口は動くけど足が動いてないｗ', 'mouth moving, feet not lol', 'st'], ['その話のオチは？', "what's the punchline?"], ['ラジオとして聴ける', 'works as a radio show'], ['怖いから喋ってるんでしょｗ', "you're talking because you're scared lol"], ['声あると安心する', 'your voice makes it less scary'], ['うんうん、で撮れ高は？', 'uh-huh, and the footage?'], ['喋ってると怪異寄ってこない？', "won't talking attract ghosts?"]],
+  tk2: [['まだ喋ってるｗ', 'STILL talking lol'], ['心霊スポットで雑談配信するな', "don't do a chatting stream at a haunted spot"], ['これ何の配信だっけ', 'what stream was this again'], ['話おもしろいから許す', 'the talk is good so I forgive you'], ['怪異が割り込む隙がない', 'no gap for a ghost to cut in'], ['一回だまって耳すませてみて', 'go quiet for a sec and listen'], ['喉かわかない？', "isn't your throat dry?"], ['トークで電池溶かしてるｗ', 'burning battery on talk lol']],
+  tkS: [['立ち話はじまったｗ', 'standing around chatting now lol'], ['歩きながら話そ？', 'walk and talk?'], ['そこ、座談会の会場？', 'is that the talk show venue?'], ['棒立ちトークｗ', 'standing still, full talk lol'], ['話しこんでるｗ', 'deep in conversation lol']],
+  /* しゃべっている最中に出た */
+  tkA: [['喋ってる途中で来たｗ', 'came mid-sentence lol'], ['話の途中だったのにｗ', 'you were in the middle of a story lol'], ['怪異、話さえぎるな', "ghost, don't interrupt"], ['やっと撮れ高きた、トーク終了', 'finally some footage, talk over'], ['今の話、続き聞けるかな', 'will we hear the rest of that story']],
   dk: [['真っ暗で何も見えん', "pitch black, can't see a thing"], ['明るさ上げて', 'turn up the brightness'], ['今どこ歩いてるの', 'where are you even walking'], ['画面まっくろ', 'my screen is all black']],
   wall: [['壁と戦うな', "don't fight the wall"], ['壁に用でもあるの', 'got business with the wall?'], ['壁の圧勝', 'the wall wins']],
   loop: [['迷子？', 'lost?'], ['ここさっきも通ったよね', "didn't we just pass here?"], ['行ったり来たりしてるｗ', 'back and forth lol'], ['廊下の往復はじまった', 'hallway laps have begun']],
@@ -38463,7 +38475,7 @@ Object.assign(LIVE, {
   },
   typ(s, W = 0) {
     const S = this.S, rk = S.rk, T = []; let sum = 0; for (const k in this.TY) { const L = this.TY[k][s]; if (!L || S.tyL.includes(k) && !(S.fst && k === 'neu')) continue; let w = this.TW[k][rk]; if (S.fst) w *= k === 'old' ? 0 : k === 'neu' ? (S.hs === 'zero' ? 5 : 3) : S.hs === 'zero' ? ({ kako: .25, oji: .4 }[k] || .6) : ({ kako: .5 }[k] || .8); if (w > 0) { T.push([k, w, L]); sum += w; } }
-    while (T.length) { let r = Math.random() * sum, i = 0; while (i < T.length - 1 && (r -= T[i][1]) > 0) i++; const z = T.splice(i, 1)[0]; sum -= z[1]; const x = this.one('', z[2].filter(x => !x[2] || (x[2] === 'small' ? S.rk < 2 : x[2] === 'known' ? !S.face1 : S.mon && S.mon.d < 5))); if (x) { S.tyL.push(z[0]); if (S.tyL.length > 2) S.tyL.shift(); return x; } } return null;
+    while (T.length) { let r = Math.random() * sum, i = 0; while (i < T.length - 1 && (r -= T[i][1]) > 0) i++; const z = T.splice(i, 1)[0]; sum -= z[1]; const x = this.one('', z[2].filter(x => !x[2] || (x[2] === 'small' ? S.rk < 2 : x[2] === 'known' ? !S.face1 : x[2] === 'st' ? player.stillT > 6 : S.mon && S.mon.d < 5))); if (x) { S.tyL.push(z[0]); if (S.tyL.length > 2) S.tyL.shift(); return x; } } return null;
   },
   /* 呼び名：初めての生配信は「さん」。その後は、さん・呼び捨て・あだ名（BANで覚えた好み NICKV を使う） */
   call() {
@@ -38480,6 +38492,7 @@ Object.assign(LIVE, {
   fit() {
     const S = this.S, R = Math.random, s = S.sitN = this.sit(); if (!s) return null; const C = this.SIT[s]; let x;
     if (S.v >= 12 && S.t - S.argT > 40 && S.t > 15 && R() < (s === 'chase' ? .09 : .05)) { const A = (this.L.arg[s] || []).filter(a => !S.lu.has(a[0][0]) && !a.some(z => this.bans.has(z[0]))); if (A.length) { const a = A[Math.floor(R() * A.length)]; for (const z of a) S.lu.add(z[0]); S.argT = S.t; this.chain(a.slice(1).map(z => z), 1.3 + R()); S.argS = s; return a[0]; } }
+    if (s === 'calm' && S.tkOn && R() < .16 && (x = this.talkLine())) return x;
     if (s === 'self' && S.t - S.cuT > 14 && S.cuN < 3 && R() < .3 && (x = this.one('cute'))) { S.cuT = S.t; S.cuN++; return x; }
     if (s === 'calm') {
       if (R() < (S.t < 90 ? (S.fst ? .34 : .12) : S.fst ? .16 : .05) && (x = this.hist())) return x;
@@ -38502,7 +38515,9 @@ Object.assign(LIVE, {
     /* 視聴者が先に気づく：0.25秒以上映って、まだ真ん中でとらえていない（合計0.6秒未満）時だけ。消えた後は1.6秒以内 */
     if (m && !m.n && m.v >= .25 && S.t - m.t0 > .5 && S.v >= 1 && !S.chase && !W.selfie && !player.hidden && S.t - S.noT > 22 && !Object.keys(OMEN.S).some(k => OMEN.S[k].ph === 'omen')) { const on = S.t === m.tl; if (m.c >= .6) m.n = 1; else if (on ? S.t - m.t0 > .9 : S.t - m.tl < 1.6) { m.n = 1; S.noT = S.t; const f = m.d > 6, x = on ? f && R() < .75 && this.one('nOnF') || this.one('nOn') : f && R() < .6 && this.one('nOffF') || this.one('nOff'); if (x) { S.q.push({ t: S.t, x, hot: 1 }); if (S.v > 8 && R() < .6) { const y = this.one(on ? 'nOn' : 'nOff'); if (y) S.q.push({ t: S.t + .7 + R() * .8, x: y, hot: 1 }); } } } }
     /* まったく動かない（場所も向きも）10秒 → 動き出した */
-    { const y = player.yaw, p = look.pitch || 0, a = S.fz, ok = !cut && !S.chase && !S.thr && !player.hidden && !W.selfie && !b && S.t > S.busy; if (!ok) { S.fz = null; } else if (!a || Math.hypot(player.x - a.x, player.z - a.z) > .25 || Math.abs(Math.atan2(Math.sin(y - a.y), Math.cos(y - a.y))) > .06 || Math.abs(p - a.p) > .06) { if (a && a.f && S.t - a.f < 90) { S.q = S.q.filter(o => !o.fz); const n = S.v > 8 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('unf'); if (x) S.q.push({ t: S.t + .7 + i * 1.2, x }); } S.fzA = S.t; } S.fz = { x: player.x, z: player.z, y, p, t: S.t }; } else if (!a.f && S.t - a.t > 10 && S.t - S.fzA > 45) { a.f = S.fzA = S.t; const n = S.v > 30 ? 3 : S.v > 5 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('frz'); if (x) S.q.push({ t: S.t + i * (1.1 + R()), x, fz: 1 }); } } }
+    { const y = player.yaw, p = look.pitch || 0, a = S.fz, ok = !cut && !S.chase && !S.thr && !player.hidden && !W.selfie && !b && S.t > S.busy, vo = TALKN(10, .8);   /* しゃべっている間は「止まった」扱いにしない */ if (vo && a) { if (a.f) { S.q = S.q.filter(o => !o.fz); const x = this.one('unv'); if (x) S.q.push({ t: S.t + .3, x }); S.fz = null; S.fzA = S.t; } else a.t = S.t; } if (!ok) { S.fz = null; } else if (!a || Math.hypot(player.x - a.x, player.z - a.z) > .25 || Math.abs(Math.atan2(Math.sin(y - a.y), Math.cos(y - a.y))) > .06 || Math.abs(p - a.p) > .06) { if (a && a.f && S.t - a.f < 90) { S.q = S.q.filter(o => !o.fz); const n = S.v > 8 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('unf'); if (x) S.q.push({ t: S.t + .7 + i * 1.2, x }); } S.fzA = S.t; } S.fz = { x: player.x, z: player.z, y, p, t: S.t }; } else if (!a.f && !vo && S.t - a.t > 10 && S.t - S.fzA > 45) { a.f = S.fzA = S.t; const n = S.v > 30 ? 3 : S.v > 5 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('frz'); if (x) S.q.push({ t: S.t + i * (1.1 + R()), x, fz: 1 }); } } }
+    /* 撮れ高がないのに、しゃべり続けている（直近20秒のうち11秒以上の声） */
+    if ((S.tkC = (S.tkC || 0) - dt) <= 0) { S.tkC = 1; S.vo = TALKN(10, 4); const on = S.t > 24 && TALKN(20, 11) && !S.chase && !S.thr && !player.hidden && !cut && S.t - Math.max(S.gotT, S.saved) > 25; if (on) { S.tkN = (S.tkN || 0) + 1; if (S.v >= 1 && S.t - (S.tkA ?? -99) > (S.tkN > 45 ? 26 : 34)) { S.tkA = S.t; const n = S.v > 60 ? 3 : S.v > 6 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.talkLine(); if (x) S.q.push({ t: S.t + i * (1.2 + R() * 1.2), x }); } } } else if (!TALKN(20, 6)) S.tkN = 0; S.tkOn = on; }
     /* 画面がほとんど真っ暗な時間が4秒 */
     { const B = LUM.ready && LUM.buf; let k = 0; if (B && !cut && !player.hidden && !b) { let n = 0, c = 0; for (let i = 0; i < B.length; i += 12) { c++; if (B[i] < 20) n++; } k = n / c > .97; } S.dkT = k ? (S.dkT || 0) + dt : 0; if (S.dkT > 4 && S.t - S.dkA > 50) { S.dkA = S.t; const n = S.v > 8 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('dk'); if (x) S.q.push({ t: S.t + i * 1.5, x }); } } }
     /* 同じ廊下を行ったり来たり：6m以上の折り返しが3回（70秒以内） */
@@ -38510,6 +38525,7 @@ Object.assign(LIVE, {
     /* 前の配信で拾った場所（1回だけ） */
     if (!S.fst && !S.itD && S.v >= 3 && !cut && !S.chase && !S.thr && !W.selfie) for (const i of this.load().it) if (i.lv === player.lv && Math.hypot(i.x - player.x, i.z - player.z) < 2.2 && onScreen(V(i.x, i.y, i.z), .8) && clearLine(V(i.x, i.y, i.z))) { const N = this.IT[i.id], x = this.L[i.lk ? 'pitL' : 'pit'][0]; if (!N) continue; S.itD = 1; S.q.push({ t: S.t + .5, x: [x[0].replace('{i}', N[0]), x[1].replace('{i}', N[1])] }); break; }
   },
+  talkLine() { const S = this.S, L = this.L, st = player.stillT > 8 && Math.random() < .55, f = k => L[k].filter(x => x[2] !== 'st' || player.stillT > 6); return st && this.one('tkS') || S.tkN > 45 && Math.random() < .6 && this.one('tk2') || this.one('', f('tk')) || (S.tkN > 45 ? this.one('tk2') : null); },
   IT: { ofuda: ['お札', 'a talisman'], battery: ['電池', 'a battery'], battery2: ['電池', 'a battery'], sparebat: ['電池', 'a battery'], omamori: ['おまもり', 'a charm'], key: ['鍵', 'a key'] },
   note(why) { const S = this.S, d = this.load(); if (S.saved1 || S.t < 15) return; S.saved1 = 1; d.n++; d.end = { cap: why === 'capture' ? S.cmL || (S.mon && { w: 'woman', s: 'spider', m: 'mann', u: 'noh' }[S.mon.k]) || null : null }; d.it = S.items.slice(-6); this.save(); },
 });
