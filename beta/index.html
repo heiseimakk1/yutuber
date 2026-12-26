@@ -23087,7 +23087,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.210';
+const VERSION = '1.0.211';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -23352,7 +23352,7 @@ const ACH = {
 };
 /* =========================================================
    2026-12-26 世界ランキング（試し版だけ。本番は LIVE を true にするまで何も出さない・送らない）
-   ・競う物：いいね数・コメント数・撮れ高数。どれも1本の動画の最高記録。通算と週間（月曜0時〜・日本時間）
+   ・競う物：いいね数・コメント数・撮れ高数。どれも1本の動画の最高記録。通算だけ（1.0.211〜。PERS に 'week' を足すと週間も出せる：月曜0時〜・日本時間）
    ・受け口は共通の makki-metrics。作品名を分けて送る：youtuber[-beta]-likes / -cm / -caps、週間はその後ろに -w週の始まりの日付
    ・押した人だけ載せる。送るのは、作品名・数・公開する名前だけ
    ・端末の保存は yt_wr_v1（前に載せた名前と記録）。爆破で消す・引き継ぎに入る・撮れ高テストとは別
@@ -23362,11 +23362,14 @@ const WR = {
   LIVE: false, HOST: 'https://makki-metrics.heiseimakki.workers.dev', TOP: 100, LIMIT: 100, ANON: ['名無しの幽tuber', 'Nameless yutuber'],
   MAX: { likes: 30000, cm: 5000, caps: 500 },   /* ありえる最大より少し上。これを超える数は送らない */
   KIND: { likes: ['いいね数', 'Likes', 'いいね', ' likes'], cm: ['コメント数', 'Comments', 'コメント', ' comments'], caps: ['撮れ高数', 'Captures', '回', ' captures'] },
-  demo: (BETA || TEST) && /[?&]wr=demo\b/.test(location.search), cache: {}, k: 'likes', per: 'all', cur: null,
+  demo: (BETA || TEST) && /[?&]wr=demo\b/.test(location.search), cache: {}, k: 'likes', per: 'all', PERS: ['all'], cur: null,   /* 期間は通算だけ（2026-12-26 本人の希望）。人が増えたら ['all', 'week'] で今週も出せる */
   get on() { return (this.LIVE || BETA) && !AWT_ON && !(typeof DEMO !== 'undefined' && DEMO); },
   en() { return LANG === 'en'; }, f(n) { return Number(n).toLocaleString('en-US'); }, esc(t) { return String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]); },
   load() { if (this.d) return this.d; let d = null; try { d = JSON.parse(localStorage.getItem('yt_wr_v1') || 'null'); } catch (e) { } return this.d = d && d.v === 1 ? d : { v: 1, name: '', best: {} }; },
   save() { if (this.demo) return; try { localStorage.setItem('yt_wr_v1', JSON.stringify(this.d)); } catch (e) { } },
+  /* 1つのランキングに1人1件：端末ごとのでたらめな番号（名前や端末の情報は入れない。ランキングの受け口だけに送る）。載せる時に初めて作る。
+     保存は yt_wr_id：爆破では残す（消すと同じ人が2件になるため）・引き継ぎに入る（新しい端末でも同じ人として続く） */
+  pid() { let v = ''; try { v = localStorage.getItem('yt_wr_id') || ''; } catch (e) { } v = v || this._pid || ''; if (!/^[0-9a-f]{32}$/.test(v)) { v = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join(''); try { localStorage.setItem('yt_wr_id', v); } catch (e) { } } return this._pid = v; },
   week() { const t = new Date(Date.now() + 9 * 3600e3), g = (t.getUTCDay() + 6) % 7; t.setUTCDate(t.getUTCDate() - g); return t.toISOString().slice(0, 10).replace(/-/g, ''); },
   board(k, per) { return 'youtuber' + (this.LIVE && !BETA ? '' : '-beta') + '-' + k + (per === 'week' ? '-w' + this.week() : ''); },
   /* 見本のデータ（?wr=demo） */
@@ -23417,7 +23420,7 @@ const WR = {
   /* 自分の枠 */
   foot(W) {
     const F = W.querySelector('.wrFt'), c = W._run, L = W._L; if (!F || !c || !L) return; const en = this.en(), k = this.k, me = this.mine(), n = this.val(c, k, this.per), b = me[this.board(k, this.per)], on = !!b && b.n === n && n > 0, up = !!b && b.n > n, p = this.place(L, n);
-    const can = Object.keys(this.KIND).some(x => ['all', 'week'].some(y => { const m = me[this.board(x, y)], q = this.val(c, x, y); return q > 0 && q <= this.MAX[x] && !(m && m.n >= q); })), any = c.v.likes > 0 || c.v.caps > 0;
+    const can = Object.keys(this.KIND).some(x => this.PERS.some(y => { const m = me[this.board(x, y)], q = this.val(c, x, y); return q > 0 && q <= this.MAX[x] && !(m && m.n >= q); })), any = c.v.likes > 0 || c.v.caps > 0;
     const rk = p.out ? (en ? `Outside top ${this.LIMIT}` : `${this.LIMIT}位圏外`) : en ? `No. ${p.r}` : `${p.r}位${on ? '' : '相当'}`, st = on ? (en ? 'Listed' : '掲載中') : up ? (en ? `Your best ${this.f(b.n)} is listed` : `自己ベスト ${this.f(b.n)} を掲載中`) : en ? 'Not listed yet' : 'まだ載っていません';
     const src = c.kind === 'past' ? (en ? `Video from ${c.d}` : `${c.d} の動画`) : c.kind === 'best' ? (en ? 'Your best so far' : 'これまでの最高記録') : en ? 'This video' : '今回の動画';
     const no = c.kind && !n && any ? (this.per === 'week' ? (en ? 'Not filmed this week' : c.kind === 'past' ? '今週撮った動画ではありません' : '今週の記録はまだありません') : k === 'cm' ? (en ? 'No comment count saved' : 'コメント数の記録がありません') : '') : '';
@@ -23432,19 +23435,19 @@ const WR = {
     i.addEventListener('compositionstart', () => { ime = true; }); i.addEventListener('compositionend', () => { ime = false; chk(); }); i.addEventListener('input', chk); i.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) i.blur(); });
     g.onclick = () => { ime = false; if (!chk()) return; i.blur(); if (c.an) return this.post(this.ANON[0], W); const t = c.nm.trim(); this.load().name = t; this.save(); this.post(t, W); };
   },
-  /* 載せる：3つ × 通算・週間。自分の前の記録より良い物だけ送る */
+  /* 載せる：3つまとめて（期間は PERS）。自分の前の記録より良い物だけ送る */
   async post(name, W) {
     const c = W._run; if (!c || c.busy || c.done) return; c.busy = true; const en = this.en(); c.st = en ? 'Sending…' : '送っています…'; this.foot(W); const me = this.mine(); let sent = 0, fail = 0, same = 0;
-    for (const k of Object.keys(this.KIND)) for (const per of ['all', 'week']) {
+    for (const k of Object.keys(this.KIND)) for (const per of this.PERS) {
       const n = this.val(c, k, per), b = this.board(k, per); if (!(n > 0) || n > this.MAX[k]) continue; if (me[b] && me[b].n >= n) { same++; continue; }
-      try { if (this.demo) { await new Promise(r => setTimeout(r, 60)); this.fake(b).push({ name, score: n }); } else await this.send(b, n, name); me[b] = { n, name }; delete this.cache[b]; sent++; } catch (e) { fail++; if (TEST || DEV || BETA) console.warn('ランキングに載せられませんでした', b, e); break; }
+      try { if (this.demo) { await new Promise(r => setTimeout(r, 60)); this.fake(b).push({ name, score: n }); } else { const j = await this.send(b, n, name); if (j && j.kept) { me[b] = { n: +j.score, name: String(j.name || name) }; delete this.cache[b]; same++; continue; } } me[b] = { n, name }; delete this.cache[b]; sent++; } catch (e) { fail++; if (TEST || DEV || BETA) console.warn('ランキングに載せられませんでした', b, e); break; }
     }
     if (!this.demo) { for (const b in me) { const w = /-w(\d+)$/.exec(b); if (w && w[1] !== this.week()) delete me[b]; } this.save(); }
     c.busy = false; if (W._run !== c) return;
     if (fail) c.st = en ? "Couldn't send. Please try again." : '載せられませんでした。もう一度押すと送り直します'; else { c.done = true; c.st = sent ? (en ? 'You are on the world ranking!' : '世界ランキングに載りました！') : (en ? 'Your earlier record is higher, so it stays.' : '前に載せた記録のほうが上なので、そのままです'); }
     if (W.isConnected) this.panel(W, sent > 0);
   },
-  async send(b, n, name) { const o = { method: 'POST', body: JSON.stringify({ game: b, score: n, name }) }; try { return await this.net('/score', o); } catch (e) { if (e.status !== 429) throw e; await new Promise(r => setTimeout(r, 2500)); return this.net('/score', o); } },
+  async send(b, n, name) { const o = { method: 'POST', body: JSON.stringify({ game: b, score: n, name, pid: this.pid() }) }; try { return await this.net('/score', o); } catch (e) { if (e.status !== 429) throw e; await new Promise(r => setTimeout(r, 2500)); return this.net('/score', o); } },
   /* 投稿文に足す1行：この回の結果で、順位が分かっている時だけ */
   shareLine(total) { const c = this.cur; if (!this.on || !c || c.id !== world.runId || c.v.likes !== total || !c.pl.likes || c.pl.likes.out || c.pl.likes.first) return ''; const n = c.pl.likes.r, t = !this.LIVE || BETA; return this.en() ? `World No. ${this.f(n)} by likes${t ? ' (test)' : ''}` : `いいね数 世界${this.f(n)}位相当${t ? '（試し版）' : ''}`; },
   /* ── 心霊アーカイブ */
@@ -23454,8 +23457,8 @@ const WR = {
   },
   async panel(W, go) {
     const en = this.en(), k = this.k, per = this.per, tk = W._tk = (W._tk | 0) + 1;
-    W.innerHTML = `<div class="wrTb" data-g="k">${Object.keys(this.KIND).map(x => `<button type="button" data-v="${x}" class="${x === k ? 'on' : ''}">${this.KIND[x][en ? 1 : 0]}</button>`).join('')}</div><div class="wrPn"><div class="wrPc"><div class="wrPr" data-g="per">${[['all', '通算', 'All time'], ['week', '今週', 'This week']].map(x => `<button type="button" data-v="${x[0]}" class="${x[0] === per ? 'on' : ''}">${x[en ? 2 : 1]}</button>`).join('')}</div></div><div class="wrBody"><div class="wrNo">${en ? 'Loading…' : '読み込み中…'}</div></div></div>`;
-    for (const b of W.querySelectorAll('[data-g] button')) b.addEventListener('click', e => { e.stopPropagation(); this[b.parentElement.dataset.g] = b.dataset.v; this.panel(W); });
+    W.innerHTML = `<div class="wrTb" data-g="k">${Object.keys(this.KIND).map(x => `<button type="button" data-v="${x}" class="${x === k ? 'on' : ''}">${this.KIND[x][en ? 1 : 0]}</button>`).join('')}</div><div class="wrPn">${this.PERS.length > 1 ? `<div class="wrPc"><div class="wrPr" data-g="per">${[['all', '通算', 'All time'], ['week', '今週', 'This week']].map(x => `<button type="button" data-v="${x[0]}" class="${x[0] === per ? 'on' : ''}">${x[en ? 2 : 1]}</button>`).join('')}</div></div>` : ''}<div class="wrBody"><div class="wrNo">${en ? 'Loading…' : '読み込み中…'}</div></div></div>`;
+    for (const b of W.querySelectorAll('[data-g] button')) b.addEventListener('click', e => { e.stopPropagation(); this[b.parentElement.dataset.g] = b.dataset.v; this.panel(W, !!(W._run && W._run.done)); });   /* 載せた後は、種類を切りかえても自分の行が見える所まで動かす */
     const B = W.querySelector('.wrBody'), nt = this.demo ? (en ? 'Sample data (nothing is sent)' : '見本のデータです（どこにも送りません）') : !this.LIVE || BETA ? (en ? 'Test ranking' : '試し版のテスト用ランキングです') : '';
     try { const L = await this.list(k, per); if (W._tk !== tk) return; const b = this.board(k, per), me = (this.demo ? this.dmBest || {} : this.load().best)[b]; let hit = false, r = 0, last = null;
       const rows = L.map((x, i) => { if (x.score !== last) { r = i + 1; last = x.score; } const m = !hit && !!me && x.score === me.n && (x.name === me.name || (me.name === this.ANON[0] && x.name === this.ANON[1])); if (m) hit = true; return { r, x, m }; }), mine = rows.find(x => x.m), pm = me && !mine ? this.place(L, me.n) : null;
