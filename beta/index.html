@@ -23144,7 +23144,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.220';
+const VERSION = '1.0.221';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -37971,19 +37971,22 @@ Object.assign(LIVE, {
     maxSec: 360,                      // 予備の電池を使っても、配信はここまで（少しだけ超えてよい）
     /* zero：はじめの0人の秒数／base：いつもの人数／award：撮れ高（Bランク）1回／chase：怪異に追われた時／cap：いちばん多い時の上限／floor：退屈な時の底／jump：一気に増える分（残りは、じわじわ入ってくる） */
     ranks: [
-      { zero: 9, base: 4, award: 7, chase: 43, cap: 120, floor: 0, jump: 1, warm: 0 },
-      { zero: 7, base: 16, award: 10, chase: 78, cap: 500, floor: .15, jump: .9, warm: 30 },
-      { zero: 5, base: 80, award: 24, chase: 220, cap: 2500, floor: .3, jump: .6, warm: 60 },
-      { zero: 4, base: 700, award: 140, chase: 1500, cap: 12000, floor: .4, jump: .42, warm: 75 },
-      { zero: 3, base: 3200, award: 560, chase: 6500, cap: 40000, floor: .45, jump: .32, warm: 90 },
-      { zero: 3, base: 9000, award: 1500, chase: 19000, cap: 100000, floor: .5, jump: .26, warm: 100 }],   /* 2026-12-26 本人の指示：伝説は最大10万人。最初から一気に増えない（warm：この秒数をかけて、いつもの勢いになる） */
+      { zero: 9, base: 4, award: 7, chase: 43, cap: 10000, floor: 0, jump: 1, warm: 0, w0: 0, fan: 1000 },
+      { zero: 6, base: 16, award: 8, chase: 60, cap: 15000, floor: .15, jump: .9, warm: 30, w0: 0, fan: 1600 },
+      { zero: 4, base: 80, award: 18, chase: 150, cap: 25000, floor: .3, jump: .6, warm: 60, w0: .04, fan: 3200 },
+      { zero: 3, base: 700, award: 90, chase: 900, cap: 45000, floor: .4, jump: .42, warm: 75, w0: .08, fan: 6500 },
+      { zero: 2, base: 3200, award: 330, chase: 3500, cap: 70000, floor: .45, jump: .32, warm: 90, w0: .12, fan: 12000 },
+      { zero: 2, base: 9000, award: 800, chase: 9000, cap: 100000, floor: .5, jump: .26, warm: 100, w0: .16, fan: 21000 }],
+    /* 2026-12-26 本人の希望：新人でも、粘っていいねを集めれば大勢集まる。1回の大きな増え方より、いいねが積み重なるほど加速する
+       その配信のいいね合計が buzz（1000＝録画モードのS）で fan 人が上乗せ。pow が加速の強さ（2倍のいいねで約5倍） */
+    buzz: 1000, pow: 2.3,
     rk: { D: .3, C: .6, B: 1, A: 1.6, S: 2.6, SS: 4, PH: 6 },
     boreFrom: 40, boreTo: 110,        // 何も起きない時間が40秒を超えると減りはじめ、110秒で底
     keep: 38,                         // 急に増えた人が、だんだん帰っていく速さ（秒）
     rate: v => v < 1 ? 0 : (.035 + .05 * Math.log2(1 + v)) * (1 + Math.log10(1 + v) / 7),   // 1秒あたりのコメント数（落ち着いている時）
     rows: 5, life: 8.5,
   },
-  NG: /動画|再生|録画|投稿|編集|サムネ|概要欄|巻き戻|見返|止めて見|切り抜き|撮影|チャンネル登録|高評価|もう一回見|もう一回今の|もう一度見せ|容量|残量みて|アップした|一本撮れ|1本|保存した|うぽつ|1コメ|一コメ|何コメ|一番乗り|アーカイブ|字幕|倍速|スキップ|飛ばし|オススメに出|おすすめに出|今日のおすすめ|最後まで見|このあと|この後来る|シークバー|ここすき|何回見|何周|周目|撮り直し|カット|BGM入れ|コメント欄|\d:\d\d|分\d|video|record|edit|upload|rewind|replay|subscrib|thumbnail/i,
+  NG: /動画|再生|録画|投稿|編集|サムネ|概要欄|巻き戻|見返|止めて見|切り抜き|撮影|チャンネル登録|高評価|もう一回見|もう一回今の|もう一度見せ|容量|残量みて|アップした|一本撮れ|1本|保存した|うぽつ|1コメ|一コメ|何コメ|一番乗り|アーカイブ|字幕|倍速|スキップ|飛ばし|オススメに出|おすすめに出|今日のおすすめ|最後まで見|このあと|この後来る|シークバー|ここすき|何回見|何周|周目|撮り直し|コマ送り|回見る|カット|BGM入れ|コメント欄|\d:\d\d|分\d|video|record|edit|upload|rewind|replay|subscrib|thumbnail/i,
   /* 配信では変になる文（動画を見ている人の言葉・投稿への言葉） */
   NGX: new Set(['わこつ', '隣の部屋から物音した', '同時視聴してる', 'はじめて見ました', '途中からだけど何してるの', '一時停止押しちゃったかと思った', '静止画かな', 'これは伸びる', 'バズる未来が見えた', '拡散した', 'いいね押しといた', 'テレビ超えた', 'やばすぎる映像', '映像どころじゃない', '永久保存版', 'もう一回見せて', '映画かよ', 'タイトルで来た', 'おつです〜', 'おつ', 'おつかれ', 'また見たい', '最後までドキドキした', 'ただいま', '推しの心臓が心配', '次も見る', '正座待機', 'ついに来たか…この時が', '考察班まだ？', '誰か読んでる途中？', '今日のハイライト', '本日のメイン企画', '締めの挨拶の画角', '最後まで校舎を信用してない']),
   /* 何も起きていない前提の文：撮れ高がまだない時か、しばらく空いた時だけ */
@@ -38024,10 +38027,13 @@ Object.assign(LIVE, {
     this.on = this.OK && this.mode === 1; document.documentElement.classList.toggle('lvOn', this.on); document.documentElement.classList.remove('lvEnd'); if (!this.on) return;
     const q = location.search.match(/[?&]rk=([0-5])/), rk = q ? +q[1] : clamp(world.chatRk | 0, 0, 5); if (q) { world.chatRk = rk; world.chatM = YRANK[rk][3]; }
     CONFIG.recMaxSec = 3600;   /* 上限では止めない（Infinity は残容量の計算が壊れる） */
-    this.S = { rk, k: this.CFG.ranks[rk], t: 0, v: 0, peak: 0, n: 0, extra: 0, wait: 0, hype: 0, ev: 0, heat: 0, nx: 3, dr: 2, q: [], used: new Set(), sN: {}, last: [], hv: [[0, 0]], log: [], kick: -99, busy: -99, chT: -99, saved: -99, tr: 0, wT: -9, W: [], fU: new Set(), off: 0, el: 0, b0: 100, ms: 0, msN: 0, msMax: 0, got: 0, gotT: -99, fT: -99, bigT: -99, lu: new Set(), fact: null, bs: 100, mi: 0, qn: 0, pk: 0, wv: Math.random() * 6 };
+    this.S = { rk, k: this.kOf(rk, q ? 0 : ACH.load().total), t: 0, v: 0, peak: 0, n: 0, extra: 0, wait: 0, mo: 0, ev: 0, heat: 0, nx: 3, dr: 2, q: [], used: new Set(), sN: {}, last: [], hv: [[0, 0]], log: [], kick: -99, busy: -99, chT: -99, saved: -99, tr: 0, wT: -9, W: [], fU: new Set(), off: 0, el: 0, b0: 100, ms: 0, msN: 0, msMax: 0, got: 0, gotT: -99, fT: -99, bigT: -99, lu: new Set(), fact: null, bs: 100, mi: 0, qn: 0, pk: 0, wv: Math.random() * 6 };
     { const S = this.S, P = typeof PHAN !== 'undefined' ? PHAN : null, st = P ? P.runSt : 0, n = !P ? 0 : P.troll0 ? 2 : st === 1 ? 4 : st === 2 ? 12 : 0; S.trolls = Array.from({ length: n }, (_, i) => 24 + (i + Math.random() * .8) * (st === 2 ? 20 : 260 / Math.max(1, n))); }
     this.pools(); this.ui(); clearInterval(this.tk); this.last = performance.now(); this.tk = setInterval(() => this.tick(), 100);
   },
+  /* 累計のいいね：ランクの中でも、次のランクに近づくほど、いつもの人数や増え方が少しずつ大きくなる */
+  kOf(rk, total) { const a = this.CFG.ranks[rk], b = this.CFG.ranks[rk + 1], k = Object.assign({}, a); if (!b) return k; const f = clamp((total - YRANK[rk][2]) / (YRANK[rk + 1][2] - YRANK[rk][2]), 0, 1); for (const n of ['base', 'award', 'chase', 'cap', 'fan']) k[n] = a[n] * Math.pow(b[n] / a[n], f); return k; },
+  likes() { let n = 0; for (const e of evidence) n += e.pts || 0; return n; },
   pools() {
     const T = CHAT_DICT.t, G = CHAT_DICT.g || {}, bad = new Set([].concat(G.hall || [], G.aw || [], G.calm || [], G.micDep || [], G.gameDep || [], G.reply || [])), ban = new Set(CBAN.load().t);
     const ok = x => x && !this.NGX.has(x[0]) && !this.NG.test(x[0]) && !this.NG.test(x[1]) && !x[0].includes('{') && !ban.has(x[0]) && !ban.has(x[1]) && !CHATGEN.NOT_YET.includes(x[0]) && !(PRIORN() < 2 && REPEATCM.test(x[0])); this.ok = ok; this.bans = ban;
@@ -38058,18 +38064,18 @@ Object.assign(LIVE, {
     if (badge) { const p = this.el.plus; p.textContent = (d > 0 ? '+' : '−') + Math.abs(d).toLocaleString('en-US'); p.className = 'on ' + (d > 0 ? 'up' : 'dn'); S.pT = S.t + 2.8; setTimeout(() => { if (this.S === S && !S.over) this.od.go(S.v); }, 550); } else this.od.go(to); },
   /* 上限に近づくほど、増え方がゆるくなる */
   soft(x) { const c = this.S.k.cap * 1.12, a = c * .5; return x <= a ? x : a + (c - a) * (1 - Math.exp(-(x - a) / (c - a))); },
-  target() { const S = this.S, k = S.k, C = this.CFG, r = S.t < k.zero ? 0 : k.warm ? Math.pow(Math.min(1, (S.t - k.zero + 1.5) / k.warm), 1.35) : Math.min(1, .25 + (S.t - k.zero) / 45), q = S.t - S.ev, b = 1 - (1 - k.floor) * clamp((q - C.boreFrom) / (C.boreTo - C.boreFrom), 0, 1); const w = !k.floor && q > C.boreFrom && Math.sin(S.t / 9.5 + S.wv) > .15 ? 1.6 : 0; return Math.max(w, this.soft((k.base * r * (1 + S.hype) + S.extra) * (q > C.boreFrom ? b : 1))); },   /* w：誰もいなくなっても、たまに1〜2人のぞきに来て、また帰る */
+  target() { const S = this.S, k = S.k, C = this.CFG, r = S.t < k.zero ? 0 : k.warm ? k.w0 + (1 - k.w0) * Math.pow(Math.min(1, (S.t - k.zero + 1.5) / k.warm), 1.2) : Math.min(1, .25 + (S.t - k.zero) / 45), q = S.t - S.ev, b = 1 - (q > C.boreFrom ? 1 - k.floor : 0) * clamp((q - C.boreFrom) / (C.boreTo - C.boreFrom), 0, 1); const w = !k.floor && q > C.boreFrom && Math.sin(S.t / 9.5 + S.wv) > .15 ? 1.6 : 0; const p = q > C.boreFrom ? clamp((q - C.boreFrom) / (C.boreTo - C.boreFrom), 0, 1) : 0; return Math.max(w, this.soft((k.base * r + S.extra) * b + S.mo * (1 - .5 * p))); },   /* w：誰もいなくなっても、たまに1〜2人のぞきに来て、また帰る */
   /* 一気に増える：上のランクは人が多いので、半分くらいは後からじわじわ入ってくる */
   kick(n) { const S = this.S; if (S.over) return; n *= (.85 + Math.random() * .35) * (S.k.warm ? Math.min(1, .3 + S.t / S.k.warm * .7) : 1); S.ev = S.kick = S.t; S.extra += n * S.k.jump; S.wait += n * (1 - S.k.jump); const to = Math.max(this.target(), S.v + 1), d = to - S.v; this.setV(to, d >= Math.max(1, S.v * .012)); S.nx = Math.min(S.nx, .9); },
   /* ---------- 出来事が記録された時（CHATLOG.add から） ---------- */
   onEv(e) {
     const S = this.S; if (!S || S.over) return; const R = Math.random, v = S.v, C = this.CFG, few = v < 3 ? .5 : 1, later = (c, a, b, n = 1) => { for (let i = 0; i < n; i++) S.q.push({ t: S.t + a + R() * (b - a) + i * (.5 + R()), c }); };
     if (/^(near|tailTurn|laughSnd|voice|hide|loud|pick|dark|bellSnd|fluteSnd|call|face|squat)$/.test(e.k)) S.busy = Math.max(S.busy, S.t + 5);
-    if (e.k === 'chase') { if (e.on) { S.chT = S.t; S.ch2 = false; S.chN = (S.chN || 0) + 1; S.heat = 1; this.kick(S.k.chase * .42); } else { S.saved = S.t; S.heat = Math.max(S.heat, .55); } return; }
+    if (e.k === 'chase') { if (e.on) { S.chT = S.t; S.ch2 = false; S.chN = (S.chN || 0) + 1; S.heat = 1; this.kick(Math.max(S.k.chase * .42, S.v * .07)); } else { S.saved = S.t; S.heat = Math.max(S.heat, .55); } return; }
     if (e.k === 'cm') { S.cm = e.m; return; } if (e.k === 'mv') { if (e.on && S.cm) S.fact = { t: S.t, k: S.cm }; return; }   /* 映った怪異だけを、あとから来た人に教える */
     if (e.k === 'useBat') { S.q.push({ t: S.t + .8, x: this.one('chg') }); if (S.v > 15) S.q.push({ t: S.t + 2.4, x: this.one('chg') }); return; }
     if (e.k === 'found') { S.heat = 1; const n = v < 1 ? 0 : Math.min(7, 1 + Math.round(Math.log2(1 + v) / 2.6)); let d = .3 + R() * .3; for (let i = 0; i < n; i++) { const y = FOUND.pick(d, e.n || 1, R, S.fU); if (y && this.ok([y.ja, y.en])) S.q.push({ t: S.t + d, x: [y.ja, y.en], hot: 1 }); d += .22 + R() * .55; } return; }
-    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; if (!/^(mic|eq)/.test(e.key)) { S.got++; S.gotT = S.t; if (S.got === 1) S.fT = S.t; if (/^(S|SS|PH)$/.test(r)) S.bigT = S.t; const kk = awBase(e.key), K = SCN.K; if (!S.fact || S.t - S.fact.t > 15) S.fact = { t: S.t, k: K.girl.includes(kk) ? 'ghost' : K.move.includes(kk) ? 'move' : 'any' }; } S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); S.hype = Math.min(1.1, S.hype + w * .035); this.kick(S.k.award * w);
+    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; if (!/^(mic|eq)/.test(e.key)) { S.got++; S.gotT = S.t; if (S.got === 1) S.fT = S.t; if (/^(S|SS|PH)$/.test(r)) S.bigT = S.t; const kk = awBase(e.key), K = SCN.K; if (!S.fact || S.t - S.fact.t > 15) S.fact = { t: S.t, k: K.girl.includes(kk) ? 'ghost' : K.move.includes(kk) ? 'move' : 'any' }; } S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); this.kick(Math.max(S.k.award, S.v * .035) * w);
       if (S.v < 1) return; const L = (CHAT_DICT.ev[String(e.label || '').replace(/（\d+秒）$/, '')] || []).map(id => CHAT_DICT.t[id]).filter(this.ok).sort(() => R() - .5); if (L.length && R() < .7 * few) S.q.push({ t: S.t + 1 + R() * 1.8, x: L[0] }); if (L.length > 1 && v > 30 && R() < .55) S.q.push({ t: S.t + 2.2 + R() * 2.5, x: L[1] });
       if ((m === 'fear' || m === 'peril') && R() < .5 * few) S.q.push({ t: S.t + .35 + R() * .6, x: CHAT_DICT.t[(CHAT_DICT.c[R() < .65 ? 'spot_a' : 'spot_q'] || [])[0]] }); return; }
     const calm = S.t > S.busy && !S.chase, TAG = { desk: 'view_desk', mirror: 'view_mirror', clock: 'view_clock', bed: 'view_bed', piano: 'view_piano', gear: 'view_broadcast_gear', bwin: 'view_broken_window', stairs: 'view_stairs', shuji: 'view_shuji', board: 'view_board' }, BH = { reenter: 'bh_room_reentry', retreat: 'bh_retreat', approach: 'bh_approach', scan: 'bh_scan_fast', lookBack: 'bh_look_back', spin: 'bh_spin', zoomSpam: 'bh_zoom_spam', camSpam: 'bh_camera_switch', dangerSelfie: 'bh_danger_selfie', floorWalk: 'bh_floor_walk', ceiling: 'bh_ceiling_watch', wallWalk: 'bh_wall_walk', lockerStay: 'bh_locker_stay', lockerShort: 'bh_locker_short', pianoRepeat: 'bh_piano_repeat', freeze: 'bh_freeze', exitBack: 'bh_exit_turnback' };
@@ -38088,6 +38094,18 @@ Object.assign(LIVE, {
   /* 配信専用の文：1回の配信で同じ文は1度だけ。なくなったら null（ほかの集まりへ回る） */
   one(k, t = this.L[k]) { const S = this.S, L = (t || []).filter(x => !S.lu.has(x[0]) && !S.last.includes(x[0]) && !this.bans.has(x[0]) && !this.bans.has(x[1])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add(x[0]); return x; },
   bk() { const b = world.battery; return b < 5 ? 'b5' : b < 10 ? 'b10' : b < 20 ? 'b20' : b < 30 ? 'b30' : b < 50 ? 'b50' : ''; },
+  /* 名前入りのあいさつ：動画の「こん○○〜」と同じ呼び名（NICK）を使う。名前を付けていない時は、ふつうのあいさつ */
+  greet() {
+    const S = this.S, R = Math.random, a = world.chatName, old = PRIORN() >= 2 ? 1 : 0, G = S.gr || (S.gr = {}), n2 = world.chatNick, n3 = world.chatNick3, n = n3 && (/^(まん|マン|ちん|チン|うん|ウン)$/.test(n2) || R() < .6) ? n3 : /^(まん|マン|ちん|チン|うん|ウン)$/.test(n2 || '') ? null : n2; let L = [];
+    if (n) L = [[`こん${n}〜`, `hi ${n}~`, 3], [`こん${n}`, `hey ${n}`, 3], [`こん${n}！`, `hi ${n}!`, 3], [`こん${n}〜〜`, `hiii ${n}`, 2], [`こん${n}ー`, `hello ${n}`, 2], [`こん${n}～！`, `hey ${n}!!`, 2], [`こん${n}です！`, `hi ${n}, hello!`, 1], [`こん${n}〜 間に合った`, `hi ${n}, made it`, 1]];
+    if (a) { const m = this.san(a); L.push([`${a}きたー！`, `${a} is here!`, 2], [`${a}〜！`, `${a}~!`, 1], [`${m}こんばんは`, `good evening ${a}`, 2], [`${m}待ってた`, `was waiting for you ${a}`, 2], [`${m}の配信だ！`, `it's a ${a} stream!`, 1], [`${m}、今日はどこ行くの`, `where to today, ${a}?`, S.t < 40 ? 1 : 0], [`${m}おじゃまします`, `coming in, ${a}`, 1], [`${m}の通知で起きた`, `${a}'s notification woke me up`, 1], [`今日も${m}に会えた`, `got to see ${a} again`, old], [`${m}、今日もよろしく`, `have a good one ${a}`, old], [`${m}の配信は飛んでくる`, `I always run to ${a}'s streams`, old], [`${m}おひさしぶりです`, `long time no see ${a}`, old]); }
+    L = L.filter(x => x[2] && !S.last.slice(-4).includes(x[0]) && (G[x[0]] || 0) < 3 && !this.bans.has(x[0])); if (!L.length || R() < (a ? .28 : 1)) return this.from(this.P.hello.concat(this.L.come)) || this.P.hello[Math.floor(R() * this.P.hello.length)];
+    let q = 0; for (const x of L) q += x[2] || 1; q *= R(); let g = L[0]; for (const x of L) if ((q -= x[2] || 1) <= 0) { g = x; break; } G[g[0]] = (G[g[0]] || 0) + 1; return g;
+  },
+  san(a) { return /(さん|サン|様|さま|くん|クン|君|ちゃん|チャン|先生|氏|chan|kun|san|sama)$/i.test(a) ? a : a + 'さん'; },
+  snow() {   /* 新人〜中堅が、いいねの積み重ねで大勢集めた時 */
+    const S = this.S, x = S.v / Math.max(8, S.k.base); if (S.rk > 2 || S.v < 60 || x < 10) return null; const n = world.chatName, L = this.L[x > 60 ? 'snow2' : 'snow1'].concat(n ? this.L.snowN.map(z => [z[0].replace('{n}', n), z[1].replace('{n}', n)]) : []); return this.one('', L);
+  },
   /* 今の段階の文 */
   stage() {
     const S = this.S, d = S.t - Math.max(S.gotT, S.saved); if (S.t < 32 && !S.got) return this.one('open'); if (S.got === 0) return this.one(S.t < 85 ? 'none1' : S.t < 150 ? 'none2' : 'none3') || this.one('none2');
@@ -38095,12 +38113,13 @@ Object.assign(LIVE, {
   },
   pick() {
     const S = this.S, R = Math.random, P = this.P, h = S.heat, q = S.t - S.ev, C = this.CFG, b = this.bk(); let x;
-    if (S.hi) { S.hi = 0; return this.from(P.hello); }
+    if (S.hi) { S.hi = 0; return S.rk > 0 || S.v > 20 ? this.greet() : this.from(P.hello); }
+    { const o = [0, .45, .55, .66, .74, .8][S.rk], T = [0, 16, 20, 26, 30, 34][S.rk]; if (S.t < T && !S.chase && R() < o) return this.greet(); }   /* 始まってすぐ：ランクが上がるほど、あいさつが押しよせる */
     if (S.v <= 2 && !S.chase && !S.al && S.t - S.t1 > 9 && R() < .6) { S.al = 1; return this.from(P.alone); }
     if (S.chase) { if (world.battery < 20 && R() < .16 && (x = this.one('bch'))) return x; if (R() < .58 && (x = this.scene())) return x; const r = R(); if (r < .1) { const y = FOUND.sym(!!world.selfie, R, S.fU); if (y) return [y.ja, y.en]; } return this.from(r < .2 ? P.laugh : P.peril); }
     /* 電池：減るほど、つっこみが増える */
     { const p = { b5: .62, b10: .45, b20: .27, b30: .15, b50: .06 }[b] || 0; if (R() < p && (x = this.one(b) || this.one({ b5: 'b10', b10: 'b20', b20: 'b30' }[b]))) return x; }
-    if (S.t - S.kick > 2.5 && S.t - S.kick < 16 && S.v > 5 && S.upN !== S.kick && R() < .25) { S.upN = S.kick; return R() < .6 && this.one('rise') || this.from(S.v > S.k.base * 3 && S.v > 60 && R() < .5 ? P.upBig : P.up); }
+    if (S.t - S.kick > 2.5 && S.t - S.kick < 16 && S.v > 5 && S.upN !== S.kick && R() < .25) { S.upN = S.kick; { const g = S.v > 30 && R() < .45 && this.greet(); if (g) return g; } return R() < .6 && this.one('rise') || this.from(S.v > S.k.base * 3 && S.v > 60 && R() < .5 ? P.upBig : P.up); }
     if (S.t - S.saved < 9 && R() < .5) return this.from(P.relief);
     if (S.t - S.saved < 24 && S.chN > 1 && R() < .22 && (x = this.one(S.chN > 2 ? 'ch3' : 'ch2'))) return x;
     if (player.hidden && R() < .25 && (x = this.one('hide'))) return x;
@@ -38112,11 +38131,12 @@ Object.assign(LIVE, {
     /* 今来た人の質問に、別の人が答える（起きた事だけ） */
     if (S.v > 6 && S.t > 25 && S.t - S.qn > 38 && R() < .16) { const f = S.fact && S.t - S.fact.t < 70 ? S.fact : null; if (f || S.got === 0) { const Q = this.one(f ? 'q' : 'q0'), a = Q && (this.one('', f ? this.L.a[f.k] : this.L.a0) || (f && this.one('', this.L.a.any))); if (a) { S.qn = S.t; S.q.push({ t: S.t + 1.8 + R() * 2, x: a, rep: 1 }); return Q; } } }
     if (S.pk > 8 && S.v < S.pk * .6 && R() < .1 && (x = this.one('fall'))) return x;
+    if (R() < .3 && (x = this.snow())) return x;
     if (R() < .4 && (x = this.stage())) return x;
     if (q > C.boreFrom && R() < .22) return this.from(P.bored);
     if (S.v <= 6 && R() < .16 && (x = this.one('few'))) return x; if (S.v > 1500 && h > .12 && R() < .14 && (x = this.one('many'))) return x;
     if (R() < .36 && (x = this.one('live'))) return x;
-    const r = R(); if (r < .07) return this.from(P.hello); if (r < .1 && P.neu.length && S.t > 40) return this.from(P.neu); if (r < .13 && P.fast.length && h > .4) return this.from(P.fast); return this.from(P.quiet);
+    const r = R(); if (r < .1) return S.v > 15 && R() < .55 ? this.greet() : this.from(P.hello); if (r < .1 && P.neu.length && S.t > 40) return this.from(P.neu); if (r < .13 && P.fast.length && h > .4) return this.from(P.fast); return this.from(P.quiet);
   },
   /* ---------- 出す ---------- */
   say(x, tr) {
@@ -38136,12 +38156,13 @@ Object.assign(LIVE, {
     S.t += dt; const C = this.CFG, R = Math.random;
     /* 予備の電池を使っても、配信は6分まで（増えた時だけ見る） */
     if (world.battery > S.b0 + .5) { const lim = Math.max(S.b0, (C.maxSec - S.t) * CONFIG.battery.recPerSec * C.bat); if (world.battery > lim) world.battery = lim; } S.b0 = world.battery;
-    S.chase = !!CHATLOG.st.chase; S.thr = !!CHATLOG.st.thr; if (S.chase || S.thr) S.busy = Math.max(S.busy, S.t + (S.chase ? 6 : 3)); if (S.chase) { S.heat = 1; S.ev = S.t; if (!S.ch2 && S.t - S.chT > 3.2) { S.ch2 = true; S.chM = S.t; this.kick(S.k.chase * .58); } else if (S.ch2 && S.t - S.chM > 7) { S.chM = S.t; this.kick(S.k.chase * .16); } }
+    S.chase = !!CHATLOG.st.chase; S.thr = !!CHATLOG.st.thr; if (S.chase || S.thr) S.busy = Math.max(S.busy, S.t + (S.chase ? 6 : 3)); if (S.chase) { S.heat = 1; S.ev = S.t; if (!S.ch2 && S.t - S.chT > 3.2) { S.ch2 = true; S.chM = S.t; this.kick(Math.max(S.k.chase * .58, S.v * .09)); } else if (S.ch2 && S.t - S.chM > 7) { S.chM = S.t; this.kick(Math.max(S.k.chase * .16, S.v * .03)); } }
+    { const F = S.k.fan * Math.pow(this.likes() / C.buzz, C.pow); S.mo += (F - S.mo) * (1 - Math.exp(-dt / (F > S.mo ? 14 : 60))); }
     const inn = S.wait * (1 - Math.exp(-dt / 9)); S.wait -= inn; S.extra = (S.extra + inn) * Math.exp(-dt / (S.chase ? 90 : C.keep)); S.heat *= Math.exp(-dt / 8);
     if (S.pT && S.t > S.pT) { S.pT = 0; this.el.plus.className = ''; }
     if ((S.dr -= dt) <= 0) { S.dr = 1.8 + R() * 1.8; const g = this.target(), d = g - S.v; if (S.t - S.kick > 3) { let to = S.v + d * (d > 0 ? .45 : .3) + (R() - .5) * Math.min(Math.sqrt(Math.max(0, g)) * .9, g * .02 + 1.2); if (Math.abs(d) >= .6 && Math.round(to) === S.v) to = S.v + Math.sign(d); if (!S.first && S.t >= S.k.zero && to < 1 && S.t < C.boreFrom) to = 1; const dn = S.v - Math.round(to); this.setV(to, dn >= Math.max(6, S.v * .09)); } }
     if (S.first && S.v < 1) S.gone = 1; else if (S.gone && S.v > 0) { S.gone = 0; S.nx = Math.min(S.nx, 1.5 + R() * 2); S.hi = R() < .5 ? 1 : 0; }   /* 0人になった後に来た人の挨拶 */
-    if (!S.first && S.v > 0) { S.first = 1; S.t1 = S.t; S.nx = 1.8; S.hi = 1; }
+    if (!S.first && S.v > 0) { S.first = 1; S.t1 = S.t; S.nx = [1.8, 1.4, 1, .6, .4, .3][S.rk]; S.hi = 1; }
     if (S.trolls.length && S.t >= S.trolls[0] && !this.el.cm.querySelector('.tr:not(.bn)')) { S.trolls.shift(); const x = PHAN.trollText(R); this.say(x, 1); }
     for (const b of this.el.cm.children) if (b._t < S.t) { if (b._g) b.remove(); else { b._g = 1; b._t = S.t + .4; b.classList.add('gone'); } }
     { const b = this.bk(); if (b !== S.bs) { if (S.bs !== 100 && b && 'b50b30b20b10b5'.indexOf(b) > 'b50b30b20b10b5'.indexOf(S.bs || 'zz')) { const n = S.v < 3 ? 1 : b === 'b50' ? 1 : b === 'b30' ? 2 : 3; for (let i = 0; i < n; i++) S.q.push({ t: S.t + .5 + i * (1 + R() * 1.3), x: this.one(b) }); } else if (world.battery - (S.bl ?? 100) > 4 && S.bs !== 100) S.q.push({ t: S.t + .8, x: this.one('chg') }); S.bs = b; } S.bl = world.battery; }
@@ -38150,7 +38171,7 @@ Object.assign(LIVE, {
     /* コメント：先に、起きた事への反応。次に、いつもの間隔で1つ */
     const t0 = performance.now(); S.gap = (S.gap || 0) - dt; let said = false;
     if (S.gap <= 0 && S.q.length) { S.q = S.q.filter(o => S.t - o.t < 3.5); let i = -1; for (let k = 0; k < S.q.length; k++) if (S.q[k].t <= S.t && (i < 0 || S.q[k].t < S.q[i].t)) i = k; if (i >= 0) { const o = S.q.splice(i, 1)[0], x = o.need && (S.v < o.need || S.chase) ? null : 'x' in o ? o.x : this.from(o.c === 'low' ? this.P.low : this.cat(o.c)); if (x && (o.rep || !S.last.slice(-6).includes(x[0])) && this.say(x)) { said = true; S.gap = o.hot ? .18 : .3; S.nx = Math.max(S.nx, .5 / Math.max(.5, C.rate(S.v))); } } }
-    if (!said && (S.nx -= dt) <= 0) { if (S.v < 1) S.nx = .5; else { const bored = S.t - S.ev > C.boreFrom, r = C.rate(S.v) * (1 + S.heat * 2.1) * (bored ? .65 : 1); S.nx = clamp((-Math.log(1 - R()) * .6 + .42) / r, .22, 16); this.say(this.pick()); } }
+    if (!said && (S.nx -= dt) <= 0) { if (S.v < 1) S.nx = .5; else { const bored = S.t - S.ev > C.boreFrom, r = C.rate(S.v) * (1 + S.heat * 2.1 + (S.rk > 1 && S.t < 32 ? S.rk * .28 : 0)) * (bored ? .65 : 1); S.nx = clamp((-Math.log(1 - R()) * .6 + .42) / r, .22, 16); this.say(this.pick()); } }
     const ms = performance.now() - t0; S.ms += ms; S.msN++; S.msMax = Math.max(S.msMax, ms);
   },
   /* ---------- 終わり ---------- */
@@ -38201,6 +38222,11 @@ LIVE.L = {
   mile: [['{n}人いった！', '{n} viewers!'], ['{n}人おめでとう', 'congrats on {n}'], ['もう{n}人いるの！？', '{n} people already!?'], ['{n}人で心霊スポット来てる', '{n} of us at a haunted spot']],
   few: [['少人数だと会話できていいね', 'nice and cozy with a few of us'], ['こっそり見てます', 'quietly watching'], ['秘密の配信みたい', 'feels like a secret stream'], ['コメント読んでくれてる？', 'are you reading chat?'], ['数人で見る怖さよ', 'scary with only a few of us'], ['隣にいるつもりで見てる', "watching like I'm right beside you"], ['もっと人来ていいのに', 'more people should be here'], ['静かなチャット欄も怖い', 'the quiet chat is scary too']],
   many: [['チャットで酔いそう', 'chat is making me dizzy'], ['この人数いても怖いもんは怖い', 'still scary with this many people'], ['読まれないの分かってて書いてる', "typing this knowing it won't be read"], ['全国で悲鳴あがってそう', 'people screaming all over the country'], ['みんなで一緒に叫ぼう', "let's all scream together"], ['人が多くて回線が心配', 'worried about the connection with this crowd'], ['この人数で怪異を囲もう', "let's surround the ghost with this many"]],
+  come: [['待ってました！', "been waiting!"], ['始まってる！', "it's already on!"], ['間に合ったー', 'made it'], ['飯食いながら見る', 'watching over dinner'], ['仕事終わらせてきた', 'finished work for this'], ['はじまた', 'here we go'], ['こんばんはー！', 'good evening!'], ['やったー配信だ', 'yay, a stream'], ['通知で飛んできた', 'the notification got me'], ['お風呂から見てる', 'watching from the bath'], ['きたきたきた', 'here here here'], ['今日も見る！', "I'm in again today!"]],
+  /* いいねが積み重なって、いつもの何倍も集まった時（10倍〜／60倍〜） */
+  snow1: [['いつのまにか人増えてない？', 'when did we get this many?'], ['じわじわ広まってる', 'word is spreading'], ['ここ来て正解だった', 'glad I clicked this'], ['撮れ高が人を呼んでる', 'the footage is pulling people in'], ['さっきまで数人だったのに', 'it was just a few of us before'], ['知り合いに教えた', 'told my friends'], ['粘ったかいあったね', 'sticking with it paid off'], ['もっと伸びろ', 'go higher'], ['コメント増えてうれしい', 'happy to see more chat'], ['この人すごくない？', "isn't this person amazing?"]],
+  snow2: [['今日で有名になるやつ', 'this is the day they get famous'], ['人が人を呼んでる', 'the crowd is drawing a crowd'], ['最初の数人だった自分、誇らしい', 'proud I was one of the first few'], ['見つかってしまったか…', 'the world found them...'], ['とんでもない新人いるって聞いて', 'heard there is an insane new streamer'], ['さっき0人だったの信じられない', 'hard to believe it was zero earlier'], ['夢あるなあ', 'dreams do come true'], ['人生変わる日じゃん', 'this is a life-changing day'], ['ここが伝説の始まりか', 'so this is where the legend starts'], ['勢いが止まらない', 'the momentum will not stop'], ['まだ増えてる！？', 'STILL growing!?'], ['粘り勝ちだ', 'persistence wins'], ['友達もみんな見てる', 'all my friends are watching'], ['主、手ふるえてそう', 'bet the streamer is shaking']],
+  snowN: [['{n}って名前おぼえた', 'remembering the name {n}'], ['{n}、何者？', 'who IS {n}?'], ['{n}すごいぞ', '{n} is amazing'], ['{n}がんばれ！', 'go {n}!'], ['{n}のファンになった', "I'm a {n} fan now"], ['{n}ここにあり', '{n} has arrived'], ['みんな{n}見に来てる', 'everyone came for {n}']],
   /* 隠れている時 */
   hide: [['チャットも静かにしよう', 'chat, quiet too'], ['みんなコメント止めて', 'everyone stop typing'], ['スマホの明かり隠して', 'cover the phone light'], ['通知音鳴ったら終わる', "it's over if a notification dings"], ['こっちも布団に隠れた', "I'm hiding under my blanket too"], ['今しゃべらなくていいからね', "you don't have to talk now"]],
   /* 頼む・話しかける（ふだん） */
