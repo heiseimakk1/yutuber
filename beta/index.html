@@ -11913,7 +11913,7 @@ const ACC = {
   mk: {
     // いかついサングラス：太い黒縁・角ばった大きな黒レンズ・小さな白い映り込み
     shades(A) {
-      const G = new THREE.Group(), E = A.E, z = 0.118, k = 4.5;
+      const G = new THREE.Group(), E = A.E, z = 0.118, k = avatar.N ? 2.5 : 4.5;
       const lens = sx => [[0.014, 0.024], [0.097, 0.027], [0.1, 0.004], [0.084, -0.027], [0.026, -0.03], [0.012, -0.006]].map(([x, y]) => [x * sx, y]);
       const outer = A.poly([[-0.108, 0.04], [0.108, 0.04], [0.111, 0.005], [0.091, -0.04], [0.02, -0.038], [0.009, -0.006], [-0.009, -0.006], [-0.02, -0.038], [-0.091, -0.04], [-0.111, 0.005]]);
       outer.holes.push(A.poly(lens(1)), A.poly(lens(-1).reverse()));
@@ -11927,13 +11927,13 @@ const ACC = {
         const l = new THREE.Mesh(A.bend(lg, k), lensM); l.position.set(0, E, z + 0.002); G.add(l);
         const rg = new THREE.ShapeGeometry(A.poly([[0.056, 0.017], [0.066, 0.017], [0.058, 0.007], [0.052, 0.007]].map(([x, y]) => [x * sx, y])));
         const rf = new THREE.Mesh(A.bend(rg, k), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.6 })); rf.position.set(0, E, z + 0.0035); G.add(rf);
-        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.011, 0.165), frameM); tm.position.set(0.109 * sx, E + 0.016, -0.02); tm.rotation.y = 0.03 * sx; G.add(tm);   // つる（耳へ）
+        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.007, 0.011, 0.165), frameM); tm.position.set(0.109 * sx, E + (avatar.N ? 0.009 : 0.016), avatar.N ? -0.002 : -0.02); tm.rotation.y = 0.03 * sx; G.add(tm);   // つる（耳へ）
       }
       G.userData.c = V(0, E, z); return G;
     },
     // パーティーなサングラス：大きな黄色い星のフレームとピンクのレンズ
     party(A) {
-      const G = new THREE.Group(), E = A.E + 0.008, z = 0.12, k = 3.5, cx = 0.06, R = 0.064, r = 0.034;
+      const G = new THREE.Group(), E = A.E + 0.008, z = 0.12, k = avatar.N ? 2.3 : 3.5, cx = 0.06, R = 0.064, r = 0.034;
       const yM = A.M(0xffd21a, { roughness: 0.35, emissive: 0x2a1d00 }), pM = A.M(0xff5fa8, { roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.86, emissive: 0x3a0820 });
       for (const sx of [1, -1]) {
         const s = A.poly(A.star(cx * sx, 0, R, r)); const h = new THREE.Path(); h.absarc(cx * sx, -0.002, 0.024, 0, Math.PI * 2, true); s.holes.push(h);
@@ -11943,13 +11943,13 @@ const ACC = {
         const l = new THREE.Mesh(A.bend(lg, k), pM); l.position.set(0, E, z + 0.0005); G.add(l);
         const rg = new THREE.CircleGeometry(0.006, 8); rg.translate(cx * sx + 0.01, 0.01, 0);
         const rf = new THREE.Mesh(A.bend(rg, k), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 })); rf.position.set(0, E, z + 0.003); G.add(rf);
-        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.165), yM); tm.position.set(0.112 * sx, E + 0.01, -0.02); G.add(tm);
+        const tm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.008, 0.165), yM); tm.position.set(0.112 * sx, E + 0.01, avatar.N ? -0.002 : -0.02); G.add(tm);
       }
       G.userData.c = V(0, E, z); return G;
     },
     // 猫耳カチューシャ：細い黒のバンド＋三角の耳（内側は淡いピンク）
     ears(A) {
-      const G = new THREE.Group(), cy = 0.165, cz = 0.02, R = 0.121, sy = 1.1;
+      const G = new THREE.Group(), cy = 0.165, cz = 0.02, R = avatar.N ? 0.089 : 0.121, sy = avatar.N ? 1.335 : 1.1;
       const bM = A.M(0x141416, { roughness: 0.45 }), pM = A.M(0xf4b9c8, { roughness: 0.8 });
       const band = new THREE.Mesh(new THREE.TorusGeometry(R, 0.0042, 6, 48, Math.PI + 0.42), bM); band.rotation.z = -0.21; band.scale.y = sy; band.position.set(0, cy, cz); G.add(band);
       const ear = A.poly([[-0.032, 0], [0.032, 0], [0.004, 0.068]]), inn = A.poly([[-0.019, 0.006], [0.019, 0.006], [0.003, 0.05]]);
@@ -11972,7 +11972,7 @@ const ACC = {
       const NU = 48, NV = 30, y0 = 0.372, y1 = -0.08, pos = [], uv = [], idx = [];
       const pt = (u, v) => {
         const y = y0 + (y1 - y0) * v, gp = gap(y), th = gp + u * (Math.PI * 2 - gp * 2), s = Math.sin(th), c = Math.cos(th);
-        let r = rAt(y); const fl = Math.max(0, r - 0.153); if (c < 0) r = 0.153 + fl * (0.4 + 0.6 * Math.abs(s));   // 後ろは広がりすぎない
+        let r = rAt(y); const fl = Math.max(0, r - 0.153); if (c < 0) r = Math.min(r, 0.153) + fl * (0.4 + 0.6 * Math.abs(s));   // 後ろは広がりすぎない
         const zs = 1.04 + 0.08 * c; return [r * s, y, r * c * zs - 0.022 - (y > 0.3 ? (y - 0.3) * 0.25 : 0)];
       };
       for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { pos.push(...pt(i / NU, j / NV)); uv.push(i / NU * 5, (1 - j / NV) * 2.4); }
@@ -12017,10 +12017,13 @@ const ACC = {
       return P;
     },
   },
+  /* 2026-12-26 新しい主人公は頭が小さい：前の体の大きさのままだと、サングラスが顔より広く浮き、猫耳のバンドも浮き、リコーダーは口の下から出ていた。
+     顔と髪の寸法を測って合わせた。s＝大きさ、x・y・z＝置く場所（頭の骨から）。?oldme の前の体では使わない */
+  FIT: { shades: { s: 0.72, y: 0.151 - 0.15 * 0.72, z: 0.11 - 0.118 * 0.72 }, party: { s: 0.66, y: 0.153 - 0.158 * 0.66, z: 0.111 - 0.12 * 0.66 }, ears: { x: 0.0105 }, recorder: { y: 0.076, z: 0.088 } },
   build() {
     if (this.built) return true; if (!avatar.ready || !avatar.bones.Head) return false;
     const hb = avatar.bones.Head;
-    for (const id in this.mk) { const g = this.mk[id](this); if (avatar.N && id === 'recorder') g.position.y -= 0.014; g.name = 'acc_' + id; g.visible = !!this.st[id]; g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); hb.add(g); this.g[id] = g; }
+    for (const id in this.mk) { const g = this.mk[id](this); if (avatar.N && this.FIT[id]) { const F = this.FIT[id]; if (F.s) g.scale.setScalar(F.s); for (const a of 'xyz') if (F[a] !== undefined) g.position[a] = F[a]; } g.name = 'acc_' + id; g.visible = !!this.st[id]; g.traverse(o => { if (o.isMesh) { o.castShadow = false; o.frustumCulled = false; } }); hb.add(g); this.g[id] = g; }
     this.built = true;
     try { const v = avatar.root.visible, vis = {}; avatar.root.visible = true; for (const id in this.g) { vis[id] = this.g[id].visible; this.g[id].visible = true; } renderer.compile(avatar.root, selfCam, scene); for (const id in this.g) this.g[id].visible = vis[id]; avatar.root.visible = v; } catch (e) { console.warn('小物の準備', e); }   // 初めて映る瞬間に止まらないよう前もって作る
     return true;
@@ -23119,7 +23122,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.217';
+const VERSION = '1.0.218';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
