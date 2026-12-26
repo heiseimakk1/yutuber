@@ -120,7 +120,7 @@ html.lvOn #rec,html.lvOn #cap{display:none!important}html.lvEnd #recBtn,html.lvE
 .lvL.old{opacity:.55}.lvL.gone{opacity:0}.lvL.tr,.lvF.tr{color:#ff6a60;pointer-events:auto;cursor:pointer}.lvL.tr{padding:5px 8px 5px 0;margin:-5px 0}.lvL.tr span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bn{opacity:.6!important}@keyframes lvIn{from{opacity:0;transform:translateY(8px)}}
 #lvSide{position:absolute;inset:0;overflow:hidden}.lvF{position:absolute;left:100%;white-space:nowrap;font-size:19px;font-weight:800;color:#fff;text-shadow:0 0 3px #000,0 1px 3px #000,0 0 1px #000;will-change:transform;background:none;border:0;padding:6px 0;font-family:inherit}
 #lvRing{position:absolute;left:50%;bottom:calc(var(--sab) + 28px);width:92px;height:92px;transform:translateX(-50%);pointer-events:none;opacity:0;transition:opacity .15s}#lvRing.on{opacity:1}#lvRing circle{fill:none;stroke:#ffd60a;stroke-width:5;stroke-dasharray:0 100;transform:rotate(-90deg);transform-origin:50% 50%}#lvRing p{position:absolute;left:50%;bottom:100px;transform:translateX(-50%);margin:0;white-space:nowrap;font-size:14px;font-weight:700;background:rgba(0,0,0,.66);padding:7px 13px;border-radius:9px}
-#lvRes{position:fixed;inset:0;z-index:9000;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}#lvRes h2{margin:0;font-size:24px}#lvRes .g{width:min(100%,380px)}#lvRes canvas{width:100%;display:block}#lvRes dl{display:grid;grid-template-columns:1fr 1fr;gap:16px 36px;margin:0}#lvRes dt{font-size:13px;opacity:.7}#lvRes dd{margin:2px 0 0;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}#lvRes button{margin-top:10px;font-size:17px;font-weight:700;padding:14px 34px;border-radius:14px;border:0;background:#fff;color:#111}
+#lvRes{position:fixed;inset:0;z-index:9000;background:#0b0b0d;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px}#lvRes h2{margin:0;font-size:24px}#lvRes .g{width:min(100%,380px)}#lvRes canvas{width:100%;display:block}#lvRes dl{display:grid;grid-template-columns:1fr 1fr;gap:16px 36px;margin:0}#lvRes dt{font-size:13px;opacity:.7}#lvRes dd{margin:2px 0 0;font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}#lvRes button{margin-top:10px;font-size:17px;font-weight:700;padding:14px 34px;border-radius:14px;border:0;background:#fff;color:#111}#lvRes .last{display:flex;flex-direction:column;gap:7px;width:min(100%,340px);min-height:0}#lvRes .last:empty{display:none}.lvL span{word-break:auto-phrase;overflow-wrap:anywhere}
 #hud .btn{pointer-events:auto;touch-action:none}
 #topL{position:absolute;left:calc(var(--sal) + 12px);top:calc(var(--sat) + 12px);display:flex;gap:8px}
 .chip{font-size:12px;font-weight:600;padding:7px 11px;border-radius:16px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.25);color:#fff}
@@ -23153,7 +23153,7 @@ const VTITLE = {
       ・撮れ高テスト（?awtest）で、ふだんの試し版と分けられているか を決めて、報告に書く。
       保存のしくみをまとめて作り直す作業は、今はしない（今のセーブデータが読めなくなるおそれがあるため）。
    ========================================================= */
-const VERSION = '1.0.224';
+const VERSION = '1.0.225';
 if (/Twitter/i.test(navigator.userAgent) || (/\/beta\//.test(location.pathname) && /[?&]inx\b/.test(location.search))) { const de = document.documentElement, f = () => { if (innerHeight < screen.height - 40) de.style.setProperty('--sat', '0px'); else de.style.removeProperty('--sat'); }; de.classList.add('inX'); f(); addEventListener('resize', f); }   /* 2026-12-24 Xの中では、ページが時計の帯の下から始まっているので、上の余白を二重に取らない（全画面共通） */
 const SHOOT = BETA && /[?&]shoot\b/.test(location.search);   /* 2026-11-20 動画撮影の素材用（?shoot）：「試し版」の表示を出さない */
 for (const el of document.querySelectorAll('.verTag')) el.textContent = 'ver ' + VERSION + (BETA && !SHOOT ? '（試し版）' : '');
@@ -24356,7 +24356,7 @@ const CHAT = {
     try { KOK.chat(d); } catch (e) { console.warn('こっくりさんのコメント', e); }
     const pre = new Set(d.items || []); try { PHAN.chat(d); } catch (e) { console.warn('荒らしコメント', e); } const phSet = new Set((d.items || []).filter(x => !pre.has(x)));
     try { XCHAT.chat(d); } catch (e) { console.warn('追加のコメント', e); }
-    try { TIPS.chat(d); } catch (e) { console.warn('投げ銭', e); } try { IDLEC.chat(d); } catch (e) { console.warn('放置のコメント', e); } try { CHATX.chat(d); } catch (e) { console.warn('追加のコメント', e); } try { CBAN.apply(d, phSet); } catch (e) { console.warn('BAN', e); }   /* 2026-11-16 投げ銭 */   // 2026-11-15 段階に合わせて荒らし・反応を混ぜる   // 話者の名前と色はこの動画で固定（英語で始めた撮影は英語の名前）
+    try { TIPS.chat(d); } catch (e) { console.warn('投げ銭', e); } try { LIVE.chat(d); } catch (e) { console.warn('初投稿のコメント', e); } try { IDLEC.chat(d); } catch (e) { console.warn('放置のコメント', e); } try { CHATX.chat(d); } catch (e) { console.warn('追加のコメント', e); } try { CBAN.apply(d, phSet); } catch (e) { console.warn('BAN', e); }   /* 2026-11-16 投げ銭 */   // 2026-11-15 段階に合わせて荒らし・反応を混ぜる   // 話者の名前と色はこの動画で固定（英語で始めた撮影は英語の名前）
     this.cur = d; return d;
   },
   usersOf(seed, lang) {   // 話者は別の決まったシードで作る
@@ -37999,7 +37999,7 @@ Object.assign(LIVE, {
   },
   NG: /動画|再生|録画|投稿|編集|サムネ|概要欄|巻き戻|見返|止めて見|切り抜き|撮影|チャンネル登録|高評価|もう一回見|もう一回今の|もう一度見せ|容量|残量みて|アップした|一本撮れ|1本|保存した|うぽつ|1コメ|一コメ|何コメ|一番乗り|アーカイブ|字幕|倍速|スキップ|飛ばし|オススメに出|おすすめに出|今日のおすすめ|最後まで見|このあと|この後来る|シークバー|ここすき|何回見|何周|周目|撮り直し|コマ送り|回見る|カット|BGM入れ|コメント欄|\d:\d\d|分\d|video|record|edit|upload|rewind|replay|subscrib|thumbnail/i,
   /* 配信では変になる文（動画を見ている人の言葉・投稿への言葉） */
-  NGX: new Set(['わこつ', '隣の部屋から物音した', '同時視聴してる', 'はじめて見ました', '途中からだけど何してるの', '一時停止押しちゃったかと思った', '静止画かな', 'これは伸びる', 'バズる未来が見えた', '拡散した', 'いいね押しといた', 'テレビ超えた', 'やばすぎる映像', '映像どころじゃない', '永久保存版', 'もう一回見せて', '映画かよ', 'タイトルで来た', 'おつです〜', 'おつ', 'おつかれ', 'また見たい', '最後までドキドキした', 'ただいま', '推しの心臓が心配', '次も見る', '正座待機', 'ついに来たか…この時が', '考察班まだ？', '誰か読んでる途中？', '今日のハイライト', '本日のメイン企画', '締めの挨拶の画角', '最後まで校舎を信用してない']),
+  NGX: new Set(['わこつ', '隣の部屋から物音した', '同時視聴してる', 'はじめて見ました', '途中からだけど何してるの', '一時停止押しちゃったかと思った', '静止画かな', 'これは伸びる', 'バズる未来が見えた', '拡散した', 'いいね押しといた', 'テレビ超えた', 'やばすぎる映像', '映像どころじゃない', '永久保存版', 'もう一回見せて', '映画かよ', 'タイトルで来た', 'おつです〜', 'おつ', 'おつかれ', 'また見たい', '最後までドキドキした', 'ただいま', '推しの心臓が心配', '次も見る', '正座待機', 'ついに来たか…この時が', '考察班まだ？', '誰か読んでる途中？', '今日のハイライト', '本日のメイン企画', '締めの挨拶の画角', '天丼やめろｗ', '隣にいるつもりで見てる', '最後まで校舎を信用してない']),
   /* 何も起きていない前提の文：撮れ高がまだない時か、しばらく空いた時だけ */
   QUIETX: /何も起き|平和|出てない|まだ出|静か|静け|出なくて|虚無|無の時間|しーん|待機|何か出た|どこ〜|お休み|休憩|誰も出|そろそろ|案内|散歩|見学|ツアー|待ち|ずっと歩いて|のんびり/,
   T: {
@@ -38038,16 +38038,17 @@ Object.assign(LIVE, {
     this.on = this.OK && this.mode === 1; document.documentElement.classList.toggle('lvOn', this.on); document.documentElement.classList.remove('lvEnd'); if (!this.on) return;
     const q = location.search.match(/[?&]rk=([0-5])/), rk = q ? +q[1] : clamp(world.chatRk | 0, 0, 5); if (q) { world.chatRk = rk; world.chatM = YRANK[rk][3]; }
     CONFIG.recMaxSec = 3600;   /* 上限では止めない（Infinity は残容量の計算が壊れる） */
-    this.S = { rk, k: this.kOf(rk, q ? 0 : ACH.load().total), t: 0, v: 0, peak: 0, n: 0, extra: 0, wait: 0, mo: 0, ev: 0, heat: 0, nx: 3, dr: 2, q: [], used: new Set(), sN: {}, last: [], hv: [[0, 0]], log: [], kick: -99, busy: -99, chT: -99, saved: -99, tr: 0, wT: -9, W: [], fU: new Set(), off: 0, el: 0, b0: 100, ms: 0, msN: 0, msMax: 0, got: 0, gotT: -99, fT: -99, bigT: -99, lu: new Set(), fact: null, bs: 100, mi: 0, qn: 0, pk: 0, wv: Math.random() * 6 };
+    this.S = { rk, k: this.kOf(rk, q ? 0 : ACH.load().total), t: 0, v: 0, peak: 0, n: 0, extra: 0, wait: 0, mo: 0, ev: 0, heat: 0, nx: 3, dr: 2, q: [], used: new Set(), sN: {}, last: [], hv: [[0, 0]], log: [], kick: -99, busy: -99, chT: -99, saved: -99, tr: 0, wT: -9, W: [], fU: new Set(), off: 0, el: 0, b0: 100, ms: 0, msN: 0, msMax: 0, got: 0, gotT: -99, fT: -99, bigT: -99, lu: new Set(), fact: null, bs: 100, tyL: [], noT: -99, argT: -99, cuT: -99, cuN: 0, nwT: -99, fzA: -99, dkA: -99, items: [], sT: 0, fst: this.first(), hs: this.histOf(this.first()), stA: 0, stK: '', mi: 0, qn: 0, pk: 0, wv: Math.random() * 6 };
     { const S = this.S, P = typeof PHAN !== 'undefined' ? PHAN : null, st = P ? P.runSt : 0, n = !P ? 0 : P.troll0 ? 2 : st === 1 ? 4 : st === 2 ? 12 : 0; S.trolls = Array.from({ length: n }, (_, i) => 24 + (i + Math.random() * .8) * (st === 2 ? 20 : 260 / Math.max(1, n))); }
     this.pools(); this.ui(); clearInterval(this.tk); this.last = performance.now(); this.tk = setInterval(() => this.tick(), 100);
   },
   /* 累計のいいね：ランクの中でも、次のランクに近づくほど、いつもの人数や増え方が少しずつ大きくなる */
   kOf(rk, total) { const a = this.CFG.ranks[rk], b = this.CFG.ranks[rk + 1], k = Object.assign({}, a); if (!b) return k; const f = clamp((total - YRANK[rk][2]) / (YRANK[rk + 1][2] - YRANK[rk][2]), 0, 1); for (const n of ['base', 'award', 'chase', 'cap', 'fan']) k[n] = a[n] * Math.pow(b[n] / a[n], f); return k; },
+  first() { const q = location.search.match(/[?&]lvn=(\d+)/); return (q ? +q[1] : this.load().n) === 0; },
   likes() { let n = 0; for (const e of evidence) n += e.pts || 0; return n; },
   pools() {
     const T = CHAT_DICT.t, G = CHAT_DICT.g || {}, bad = new Set([].concat(G.hall || [], G.aw || [], G.calm || [], G.micDep || [], G.gameDep || [], G.reply || [])), ban = new Set(CBAN.load().t);
-    const ok = x => x && !this.NGX.has(x[0]) && !this.NG.test(x[0]) && !this.NG.test(x[1]) && !x[0].includes('{') && !ban.has(x[0]) && !ban.has(x[1]) && !CHATGEN.NOT_YET.includes(x[0]) && !(PRIORN() < 2 && REPEATCM.test(x[0])); this.ok = ok; this.bans = ban;
+    const ok = x => x && !this.NGX.has(x[0]) && !this.NG.test(x[0]) && !this.NG.test(x[1]) && !x[0].includes('{') && !ban.has(x[0]) && !ban.has(x[1]) && !CHATGEN.NOT_YET.includes(x[0]) && !(PRIORN() < 2 && REPEATCM.test(x[0])) && !(this.S.fst && this.REG.test(x[0])); this.ok = ok; this.bans = ban;
     this.cat = c => (CHAT_DICT.c[c] || []).filter(id => T[id] && (!bad.has(id) || /^(mic|heard|reply|view)_/.test(c))).map(id => T[id]).filter(ok);
     const mk = (own, cw, cats) => [].concat((this.T[own] || []).filter(ok), ...(cw || []).map(k => (CROWD.L[k] || []).filter(ok)), ...(cats || []).map(c => this.cat(c))), rk = this.S.rk;
     this.P = { hello: mk('hello', [], ['hello']), quiet: mk('quiet', ['idle'], ['idle_chat', 'idle_watch', 'quiet_unease', 'quiet_chat']), bored: mk('bored', [], ['bored_mild', 'bored_slang']), ask: mk('ask'), up: mk('up'), upBig: this.T.upBig, fear: mk('', ['fear'], ['fear_short', 'scared', 'surprise']), peril: mk('', ['peril'], ['escape_short', 'peril_slang', 'fear_short']), laugh: mk('', ['laugh'], ['laugh']), skill: mk('', ['skill'], ['skill_short', 'approval']), small: mk('', ['small'], ['small_surprise']), hype: mk('', ['hype']), relief: mk('', ['relief'], ['relief_short']), low: mk('low'), alone: mk('alone'), neu: rk <= 1 ? SCN.P['p.new'].l.filter(ok) : rk >= 4 ? SCN.P['p.leg'].l.filter(ok) : [], fast: rk >= 3 ? SCN.P['p.fast'].l.filter(ok) : [] };
@@ -38083,12 +38084,17 @@ Object.assign(LIVE, {
     const S = this.S; if (!S || S.over) return; const R = Math.random, v = S.v, C = this.CFG, few = v < 3 ? .5 : 1, later = (c, a, b, n = 1) => { for (let i = 0; i < n; i++) S.q.push({ t: S.t + a + R() * (b - a) + i * (.5 + R()), c }); };
     if (/^(near|tailTurn|laughSnd|voice|hide|loud|pick|dark|bellSnd|fluteSnd|call|face|squat)$/.test(e.k)) S.busy = Math.max(S.busy, S.t + 5);
     if (e.k === 'chase') { if (e.on) { S.chT = S.t; S.ch2 = false; S.chN = (S.chN || 0) + 1; S.heat = 1; this.kick(Math.max(S.k.chase * .42, S.v * .07)); } else { S.saved = S.t; S.heat = Math.max(S.heat, .55); } return; }
-    if (e.k === 'cm') { S.cm = e.m; return; } if (e.k === 'mv') { if (e.on && S.cm) S.fact = { t: S.t, k: S.cm }; return; }   /* 映った怪異だけを、あとから来た人に教える */
+    if (e.k === 'cm') { S.cm = e.m; if (e.m) S.cmL = e.m; return; } if (e.k === 'mv') { if (e.on && S.cm) S.fact = { t: S.t, k: S.cm }; return; }   /* 映った怪異だけを、あとから来た人に教える */
     if (e.k === 'useBat') { S.q.push({ t: S.t + .8, x: this.one('chg') }); if (S.v > 15) S.q.push({ t: S.t + 2.4, x: this.one('chg') }); return; }
     if (e.k === 'found') { S.heat = 1; const n = v < 1 ? 0 : Math.min(7, 1 + Math.round(Math.log2(1 + v) / 2.6)); let d = .3 + R() * .3; for (let i = 0; i < n; i++) { const y = FOUND.pick(d, e.n || 1, R, S.fU); if (y && this.ok([y.ja, y.en])) S.q.push({ t: S.t + d, x: [y.ja, y.en], hot: 1 }); d += .22 + R() * .55; } return; }
-    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; if (!/^(mic|eq)/.test(e.key)) { S.got++; S.gotT = S.t; if (S.got === 1) S.fT = S.t; if (/^(S|SS|PH)$/.test(r)) S.bigT = S.t; const kk = awBase(e.key), K = SCN.K; if (!S.fact || S.t - S.fact.t > 15) S.fact = { t: S.t, k: K.girl.includes(kk) ? 'ghost' : K.move.includes(kk) ? 'move' : 'any' }; } S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); this.kick(Math.max(S.k.award, S.v * .035) * w);
+    if (e.k === 'aw' || e.k === 'awc') { if (CHATGEN.END.has(e.key)) return; const r = rankOf({ key: e.key, pts: e.pts || 0 }), w = C.rk[r] || 1, m = CHATGEN.mood(e.key); S.aw = { t: S.t, m, r }; if (!/^(mic|eq)/.test(e.key)) { S.got++; S.gotT = S.t; if (S.got === 1) S.fT = S.t; if (/^(S|SS|PH)$/.test(r)) { S.bigT = S.t; if (v >= 5) { const T = Math.floor(rec.time), z = this.one('stamp'), tm = Math.floor(T / 60) + ':' + String(T % 60).padStart(2, '0'); if (z) S.q.push({ t: S.t + 3.5 + R() * 2, x: [z[0].replace('{t}', tm), z[1].replace('{t}', tm)] }); if (v >= 10 && R() < .8) S.q.push({ t: S.t + 5 + R() * 3, x: this.one('clip') }); } } const kk = awBase(e.key), K = SCN.K; if (!S.fact || S.t - S.fact.t > 15) S.fact = { t: S.t, k: K.girl.includes(kk) ? 'ghost' : K.move.includes(kk) ? 'move' : 'any' }; } S.busy = Math.max(S.busy, S.t + 8); S.heat = Math.max(S.heat, clamp(.25 + w * .22, 0, .9)); this.kick(Math.max(S.k.award, S.v * .035) * w);
       if (S.v < 1) return; const L = (CHAT_DICT.ev[String(e.label || '').replace(/（\d+秒）$/, '')] || []).map(id => CHAT_DICT.t[id]).filter(this.ok).sort(() => R() - .5); if (L.length && R() < .7 * few) S.q.push({ t: S.t + 1 + R() * 1.8, x: L[0] }); if (L.length > 1 && v > 30 && R() < .55) S.q.push({ t: S.t + 2.2 + R() * 2.5, x: L[1] });
       if ((m === 'fear' || m === 'peril') && R() < .5 * few) S.q.push({ t: S.t + .35 + R() * .6, x: CHAT_DICT.t[(CHAT_DICT.c[R() < .65 ? 'spot_a' : 'spot_q'] || [])[0]] }); return; }
+    if (e.k === 'pick' && this.IT[e.id]) try { const it = ITEM.get(e.id); S.items.push({ id: e.id, x: Math.round(it.pos.x * 100) / 100, y: Math.round(it.pos.y * 100) / 100, z: Math.round(it.pos.z * 100) / 100, lv: player.lv, lk: it.lk ? 1 : 0 }); } catch (x) { }
+    if (e.k === 'mic') { const k = { micScream: 'scream', micHush: 'whis' }[e.a]; if (k) for (let i = 0; i < (v > 8 ? 2 : 1); i++) { const x = this.one(k); if (x) S.q.push({ t: S.t + .5 + i * (.8 + R()), x }); } return; }
+    if (e.k === 'selfie' && e.on && !S.chase) { const d = this.load(); if (!d.sf) { d.sf = 1; this.save(); const n = v > 8 ? 3 : 2, A = this.vids() === 0 ? ['face00', 'face0', 'face0'] : ['face0', 'face0']; for (let i = 0; i < Math.min(n, A.length); i++) { const x = this.one(A[i]); if (x) S.q.push({ t: S.t + .6 + i * (.5 + R() * .5), x, need1: 'self' }); } return; } }
+    if (e.k === 'bh' && e.b === 'wallWalk' && R() < .75) { const x = this.one('wall'); if (x) { S.q.push({ t: S.t + .4, x }); return; } }
+    if ((e.k === 'still' || e.k === 'move') && S.t - S.fzA < 40) return;
     const calm = S.t > S.busy && !S.chase, TAG = { desk: 'view_desk', mirror: 'view_mirror', clock: 'view_clock', bed: 'view_bed', piano: 'view_piano', gear: 'view_broadcast_gear', bwin: 'view_broken_window', stairs: 'view_stairs', shuji: 'view_shuji', board: 'view_board' }, BH = { reenter: 'bh_room_reentry', retreat: 'bh_retreat', approach: 'bh_approach', scan: 'bh_scan_fast', lookBack: 'bh_look_back', spin: 'bh_spin', zoomSpam: 'bh_zoom_spam', camSpam: 'bh_camera_switch', dangerSelfie: 'bh_danger_selfie', floorWalk: 'bh_floor_walk', ceiling: 'bh_ceiling_watch', wallWalk: 'bh_wall_walk', lockerStay: 'bh_locker_stay', lockerShort: 'bh_locker_short', pianoRepeat: 'bh_piano_repeat', freeze: 'bh_freeze', exitBack: 'bh_exit_turnback' };
     const CALL = { ring: 'call_ring', reject: 'call_reject', miss: 'call_reject', talk: 'call_talk', behind: 'call_talk', hang: 'call_after', none: 'call_none', scare: 'call_scare' };
     const M = { dark: ['camera_dark', 1], tailTurn: ['suspense', .8], laughSnd: ['heard_laugh', .5], voice: ['recorded_sound', .45], loud: [e.v ? 'mic_loud_voice' : 'mic_loud', .8], floor: ['look_floor', .6], wall: ['look_wall', .6], still: ['still_q', .9], move: ['still_back', .6], zoom: ['zoom', .25], selfie: [e.on && !S.chase ? 'selfie_calm' : '', .5], crouch: [e.tense ? 'crouch_tense' : 'crouch_calm', .3], pick: [['shades', 'party', 'ears', 'hood'].includes(e.id) ? 'item_useless' : 'item_pickup', .6], squat: ['squat' + e.n, 1, 3], taunt: [e.kind === 'wreck' ? 'taunt_wreck' : 'taunt', 1, 2], bellSnd: ['heard_bell', .6], fluteSnd: ['heard_flute', .6], mute: [e.spoke ? 'mic_silent' : '', .6], tag: [calm ? TAG[e.tag] : '', .5], bh: [e.b === 'odd' ? 'odd_' + e.n : BH[e.b], .6], nag: ['nag_' + e.n, .55], yItem: [e.c, .7], piano: [e.on ? 'piano_support' : '', .6], call: [CALL[e.p], 1, e.p === 'scare' ? 5 : 2], face: [e.n > 1 ? 'face_many' : 'face_one', 1, 2], pmash: ['piano_mash', .8], near: ['escape_short', .6] }[e.k];
@@ -38101,15 +38107,16 @@ Object.assign(LIVE, {
     const big = S.rk >= 3 ? 2 : 1, A = S.W.filter(w => now >= w.a && now <= w.b && (S.sN[w.p] || 0) < SCN.P[w.p].m * big && (!w.c || w.c(now))); if (!A.length) return null; let sum = 0; for (const w of A) sum += w.w;
     for (let q = 0; q < 5; q++) { let r = R() * sum, w = A[0]; for (const z of A) if ((r -= z.w) <= 0) { w = z; break; } const L = SCN.P[w.p].l.filter(x => !S.used.has(x[0]) && !S.last.slice(-25).includes(x[0]) && this.ok(x)); if (L.length) { const x = L[Math.floor(R() * L.length)]; S.sN[w.p] = (S.sN[w.p] || 0) + 1; if (x[2] && S.v >= 3 && this.ok([x[2], x[3]])) S.q.push({ t: S.t + 1.6 + R() * 2, x: [x[2], x[3]], rep: 1 }); return x; } } return null;
   },
-  from(L) { const S = this.S; if (!L || !L.length) return null; for (let q = 0; q < 10; q++) { const x = L[Math.floor(Math.random() * L.length)]; if (!x || S.last.includes(x[0])) continue; if (S.heat < .4 && /コメント(速|読めない)/.test(x[0])) continue; if (/廊下/.test(x[0]) && !['A', 'B', 'L', 'W', '2C', '2D'].includes(CHATLOG.st.zone)) continue; if (this.QUIETX.test(x[0]) && !(S.got === 0 || S.t - S.ev > 45) || (S.chase || S.thr) && this.QUIETX.test(x[0])) continue; return x; } return null; },   /* 廊下の話は、廊下にいる時だけ */
+  from(L) { const S = this.S; if (!L || !L.length) return null; for (let q = 0; q < 16; q++) { const x = L[Math.floor(Math.random() * L.length)]; if (!x || S.last.includes(x[0]) || S.used.has(x[0])) continue; if (S.heat < .4 && /コメント(速|読めない)/.test(x[0])) continue; if (/廊下/.test(x[0]) && !['A', 'B', 'L', 'W', '2C', '2D'].includes(CHATLOG.st.zone)) continue; if (this.QUIETX.test(x[0]) && !(S.got === 0 || S.t - S.ev > 45) || (S.chase || S.thr) && this.QUIETX.test(x[0])) continue; return x; } return null; },   /* 廊下の話は、廊下にいる時だけ */
   /* 配信専用の文：1回の配信で同じ文は1度だけ。なくなったら null（ほかの集まりへ回る） */
-  one(k, t = this.L[k]) { const S = this.S, L = (t || []).filter(x => !S.lu.has(x[0]) && !S.last.includes(x[0]) && !this.bans.has(x[0]) && !this.bans.has(x[1])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add(x[0]); return x; },
+  one(k, t = this.L[k]) { const S = this.S, L = (t || []).filter(x => !S.lu.has(x[0]) && !(S.fst && this.REG.test(x[0])) && !S.last.includes(x[0]) && !this.bans.has(x[0]) && !this.bans.has(x[1])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add(x[0]); return x; },
   bk() { const b = world.battery; return b < 5 ? 'b5' : b < 10 ? 'b10' : b < 20 ? 'b20' : b < 30 ? 'b30' : b < 50 ? 'b50' : ''; },
   /* 名前入りのあいさつ：動画の「こん○○〜」と同じ呼び名（NICK）を使う。名前を付けていない時は、ふつうのあいさつ */
   greet() {
-    const S = this.S, R = Math.random, a = world.chatName, old = PRIORN() >= 2 ? 1 : 0, G = S.gr || (S.gr = {}), n2 = world.chatNick, n3 = world.chatNick3, n = n3 && (/^(まん|マン|ちん|チン|うん|ウン)$/.test(n2) || R() < .6) ? n3 : /^(まん|マン|ちん|チン|うん|ウン)$/.test(n2 || '') ? null : n2; let L = [];
+    const S = this.S, R = Math.random, a = world.chatName, old = PRIORN() >= 2 && !this.S.fst ? 1 : 0, G = S.gr || (S.gr = {}), n2 = world.chatNick, n3 = world.chatNick3, n = n3 && (/^(まん|マン|ちん|チン|うん|ウン)$/.test(n2) || R() < .6) ? n3 : /^(まん|マン|ちん|チン|うん|ウン)$/.test(n2 || '') ? null : n2; let L = [];
     if (n) L = [[`こん${n}〜`, `hi ${n}~`, 3], [`こん${n}`, `hey ${n}`, 3], [`こん${n}！`, `hi ${n}!`, 3], [`こん${n}〜〜`, `hiii ${n}`, 2], [`こん${n}ー`, `hello ${n}`, 2], [`こん${n}～！`, `hey ${n}!!`, 2], [`こん${n}です！`, `hi ${n}, hello!`, 1], [`こん${n}〜 間に合った`, `hi ${n}, made it`, 1]];
-    if (a) { const m = this.san(a); L.push([`${a}きたー！`, `${a} is here!`, 2], [`${a}〜！`, `${a}~!`, 1], [`${m}こんばんは`, `good evening ${a}`, 2], [`${m}待ってた`, `was waiting for you ${a}`, 2], [`${m}の配信だ！`, `it's a ${a} stream!`, 1], [`${m}、今日はどこ行くの`, `where to today, ${a}?`, S.t < 40 ? 1 : 0], [`${m}おじゃまします`, `coming in, ${a}`, 1], [`${m}の通知で起きた`, `${a}'s notification woke me up`, 1], [`今日も${m}に会えた`, `got to see ${a} again`, old], [`${m}、今日もよろしく`, `have a good one ${a}`, old], [`${m}の配信は飛んでくる`, `I always run to ${a}'s streams`, old], [`${m}おひさしぶりです`, `long time no see ${a}`, old]); }
+    if (a) { const m = this.san(a); L.push([`${a}きたー！`, `${a} is here!`, 2], [`${a}〜！`, `${a}~!`, 1], [`${m}こんばんは`, `good evening ${a}`, 2], [`${m}待ってた`, `was waiting for you ${a}`, S.fst ? 0 : 2], [`${m}の配信だ！`, `it's a ${a} stream!`, 1], [`${m}、今日はどこ行くの`, `where to today, ${a}?`, S.t < 40 ? 1 : 0], [`${m}おじゃまします`, `coming in, ${a}`, 1], [`${m}の通知で起きた`, `${a}'s notification woke me up`, 1], [`今日も${m}に会えた`, `got to see ${a} again`, old], [`${m}、今日もよろしく`, `have a good one ${a}`, old], [`${m}の配信は飛んでくる`, `I always run to ${a}'s streams`, old], [`${m}おひさしぶりです`, `long time no see ${a}`, old]); }
+    if (S.fst) L = L.filter(x => !this.REG.test(x[0])).map(x => /^こん(?!ばん)/.test(x[0]) ? [x[0], x[1], x[2] * .25] : x[0].startsWith(a) && !x[0].startsWith(this.san(a)) ? [x[0], x[1], x[2] * .3] : x);
     L = L.filter(x => x[2] && !S.last.slice(-4).includes(x[0]) && (G[x[0]] || 0) < 3 && !this.bans.has(x[0])); if (!L.length || R() < (a ? .28 : 1)) return this.from(this.P.hello.concat(this.L.come)) || this.P.hello[Math.floor(R() * this.P.hello.length)];
     let q = 0; for (const x of L) q += x[2] || 1; q *= R(); let g = L[0]; for (const x of L) if ((q -= x[2] || 1) <= 0) { g = x; break; } G[g[0]] = (G[g[0]] || 0) + 1; return g;
   },
@@ -38124,9 +38131,12 @@ Object.assign(LIVE, {
   },
   pick() {
     const S = this.S, R = Math.random, P = this.P, h = S.heat, q = S.t - S.ev, C = this.CFG, b = this.bk(); let x;
+    if (S.fst && (S.hi || S.t < 40) && !S.chase && !S.thr && !player.hidden && !(S.aw && S.t - S.aw.t < 9) && R() < (S.hs === 'zero' ? .85 : .66) && (x = R() < .5 && this.hist() || this.one('new0'))) { S.hi = 0; return x; }
     if (S.hi) { S.hi = 0; return S.rk > 0 || S.v > 20 ? this.greet() : this.from(P.hello); }
-    { const o = [0, .45, .55, .66, .74, .8][S.rk], T = [0, 16, 20, 26, 30, 34][S.rk]; if (S.t < T && !S.chase && R() < o) return this.greet(); }   /* 始まってすぐ：ランクが上がるほど、あいさつが押しよせる */
+    { const o = [0, .45, .55, .66, .74, .8][S.rk], T = [0, 16, 20, 26, 30, 34][S.rk]; if (S.t < T && !S.chase && !player.hidden && R() < (S.thr || S.mon && S.t - S.mon.tl < 2 || S.aw && S.t - S.aw.t < 8 ? o * .15 : o)) return this.greet(); }   /* 始まってすぐ：ランクが上がるほど、あいさつが押しよせる */
     if (S.v <= 2 && !S.chase && !S.al && S.t - S.t1 > 9 && R() < .6) { S.al = 1; return this.from(P.alone); }
+    if (x = this.fit()) return x;
+    if (player.hidden && !S.chase) return R() < .7 && this.one('hide') || this.typ('hide') || this.scene();   /* 隠れている間は、息をひそめる文だけ */
     if (S.chase) { if (world.battery < 20 && R() < .16 && (x = this.one('bch'))) return x; if (R() < .58 && (x = this.scene())) return x; const r = R(); if (r < .1) { const y = FOUND.sym(!!world.selfie, R, S.fU); if (y) return [y.ja, y.en]; } return this.from(r < .2 ? P.laugh : P.peril); }
     /* 電池：減るほど、つっこみが増える */
     { const p = { b5: .62, b10: .45, b20: .27, b30: .15, b50: .06 }[b] || 0; if (R() < p && (x = this.one(b) || this.one({ b5: 'b10', b10: 'b20', b20: 'b30' }[b]))) return x; }
@@ -38151,8 +38161,8 @@ Object.assign(LIVE, {
   },
   /* ---------- 出す ---------- */
   say(x, tr) {
-    const S = this.S; if (!x || S.over || (S.v < 1 && !tr)) return false; const s = LANG === 'en' ? x[1] : x[0]; if (!s) return false; if (!tr) { S.n++; S.last.push(x[0]); if (S.last.length > 45) S.last.shift(); if (Array.from(x[0]).length > 5) S.used.add(x[0]); }
-    S.log.push([Math.round(rec.time * 100) / 100, x[0], x[1], tr ? 1 : 0]); if (tr) try { PHAN.trollShown = true; } catch (e) { }
+    const S = this.S; if (!x || S.over || (S.v < 1 && !tr)) return false; const s = LANG === 'en' ? x[1] : x[0]; if (!s || !tr && S.used.has(x[0]) && !(S.gr && S.gr[x[0]])) return false; if (!tr) { S.n++; S.last.push(x[0]); if (S.last.length > 45) S.last.shift(); if (Array.from(x[0]).length > 5) S.used.add(x[0]); }
+    S.log.push([Math.round(rec.time * 100) / 100, x[0], x[1], tr ? 1 : 0, S.sitN || '', S.v]); if (tr) try { PHAN.trollShown = true; } catch (e) { }
     const col = CHAT_CFG.colors[Math.floor(Math.random() * Math.min(CHAT_CFG.colors.length, Math.max(1, S.v)))], b = document.createElement(tr ? 'button' : 'div'); if (tr) { b.type = 'button'; b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); this.ban(b, x); }); }
     if (this.flow === 'h') { b.className = 'lvF' + (tr ? ' tr' : ''); b.textContent = s; const LN = [.2, .26, .32, .38, .6, .66], F = S.ln || (S.ln = LN.map(() => 0)), nw = performance.now(); let i = Math.floor(Math.random() * LN.length), k = 0; while (F[i] > nw && ++k < LN.length) i = (i + 1) % LN.length; if (F[i] > nw) return true;   /* 全部の段がうまっている時は、重ねずに見送る（数には入れる） */ b.style.top = LN[i] * 100 + '%'; this.el.side.appendChild(b); const bw = b.offsetWidth, w = vpW() + bw + 12, ms = tr ? 9500 : 5200; F[i] = nw + (bw + 26) / w * ms; const a = b.animate([{ transform: 'translateX(0)' }, { transform: `translateX(${-w}px)` }], { duration: ms }); a.onfinish = () => b.remove(); b._a = a; while (this.el.side.children.length > 16) this.el.side.firstChild.remove(); return true; }
     b.className = 'lvL' + (tr ? ' tr' : ''); b._t = S.t + (tr ? 12 : this.CFG.life); b.innerHTML = CHATVIEW_SVG; b.style.setProperty('--c', tr ? '#ff5148' : col); const p = document.createElement('span'); p.textContent = s; b.appendChild(p); const L = this.el.cm; L.appendChild(b); while (L.children.length > this.CFG.rows) L.firstChild.remove(); const n = L.children.length; if (n > 3) L.children[n - 4].classList.add('old'); return true;
@@ -38177,24 +38187,28 @@ Object.assign(LIVE, {
     if (S.trolls.length && S.t >= S.trolls[0] && !this.el.cm.querySelector('.tr:not(.bn)')) { S.trolls.shift(); const x = PHAN.trollText(R); this.say(x, 1); }
     for (const b of this.el.cm.children) if (b._t < S.t) { if (b._g) b.remove(); else { b._g = 1; b._t = S.t + .4; b.classList.add('gone'); } }
     { const b = this.bk(); if (b !== S.bs) { if (S.bs !== 100 && b && 'b50b30b20b10b5'.indexOf(b) > 'b50b30b20b10b5'.indexOf(S.bs || 'zz')) { const n = S.v < 3 ? 1 : b === 'b50' ? 1 : b === 'b30' ? 2 : 3; for (let i = 0; i < n; i++) S.q.push({ t: S.t + .5 + i * (1 + R() * 1.3), x: this.one(b) }); } else if (world.battery - (S.bl ?? 100) > 4 && S.bs !== 100) S.q.push({ t: S.t + .8, x: this.one('chg') }); S.bs = b; } S.bl = world.battery; }
+    if ((S.sT -= dt) <= 0) { S.sT += .25; if (S.sT < 0) S.sT = 0; const a = performance.now(); try { this.sense(.25); } catch (e) { if (TEST || DEV) console.warn('LIVE.sense', e); } S.msS = Math.max(S.msS || 0, performance.now() - a); }
     S.pk = S.v > S.pk ? S.v : S.pk * Math.exp(-dt / 240);
     { const M = [10, 50, 100, 500, 1000, 5000, 10000, 50000, 100000], g = S.v; let k = S.mi; while (k < M.length && g >= M[k]) k++; if (k > S.mi) { S.mi = k; const n = M[k - 1], y = this.one('mile') || this.L.mile[0], f = z => n >= 1e4 && z ? n / 1e4 + '万' : n.toLocaleString('en-US'); if (S.t > 12) S.q.push({ t: S.t + 1.8 + R() * 1.6, x: [y[0].replace('{n}', f(1)), y[1].replace('{n}', f(0))], need: n * .9 }); } }
     /* コメント：先に、起きた事への反応。次に、いつもの間隔で1つ */
     const t0 = performance.now(); S.gap = (S.gap || 0) - dt; let said = false;
-    if (S.gap <= 0 && S.q.length) { S.q = S.q.filter(o => S.t - o.t < 3.5); let i = -1; for (let k = 0; k < S.q.length; k++) if (S.q[k].t <= S.t && (i < 0 || S.q[k].t < S.q[i].t)) i = k; if (i >= 0) { const o = S.q.splice(i, 1)[0], x = o.need && (S.v < o.need || S.chase) ? null : 'x' in o ? o.x : this.from(o.c === 'low' ? this.P.low : this.cat(o.c)); if (x && (o.rep || !S.last.slice(-6).includes(x[0])) && this.say(x)) { said = true; S.gap = o.hot ? .18 : .3; S.nx = Math.max(S.nx, .5 / Math.max(.5, C.rate(S.v))); } } }
-    if (!said && (S.nx -= dt) <= 0) { if (S.v < 1) S.nx = .5; else { const bored = S.t - S.ev > C.boreFrom, r = C.rate(S.v) * (1 + S.heat * 2.1 + (S.rk > 1 && S.t < 32 ? S.rk * .28 : 0)) * (bored ? .65 : 1); S.nx = clamp((-Math.log(1 - R()) * .6 + .42) / r, .22, 16); this.say(this.pick()); } }
+    for (const o of S.q) if (!o.k) { o.k = 1; o.t = Math.max(o.t, S.t + (o.x ? this.lag(o.x) : .7) * (o.hot ? .75 : 1)); }
+    { const k = S.chase ? 'c' : player.hidden ? 'h' : world.selfie ? 's' : S.thr ? 't' : ''; if (k !== S.stK) { S.stK = k; S.stA = S.t; } }   /* 状況が変わった時刻 */
+    if (S.gap <= 0 && S.q.length) { S.q = S.q.filter(o => S.t - o.t < 3.5); let i = -1; for (let k = 0; k < S.q.length; k++) if (S.q[k].t <= S.t && (i < 0 || S.q[k].t < S.q[i].t)) i = k; if (i >= 0) { const o = S.q.splice(i, 1)[0], x = o.need && (S.v < o.need || S.chase) || o.need1 && !world.selfie || o.st !== undefined && o.st !== S.stK && S.t - S.stA > .8 || o.ch && S.argS === 'chase' !== S.chase && S.t - S.argT < 8 ? null : 'x' in o ? o.x : this.from(o.c === 'low' ? this.P.low : this.cat(o.c)); if (x && (o.tg !== undefined && (S.sitN = o.tg), o.rep || !S.last.slice(-6).includes(x[0])) && this.say(x)) { said = true; S.gap = o.hot ? .18 : .3; S.nx = Math.max(S.nx, .5 / Math.max(.5, C.rate(S.v))); } } }
+    if (!said && (S.nx -= dt) <= 0) { if (S.v < 1) S.nx = .5; else { const bored = S.t - S.ev > C.boreFrom, r = C.rate(S.v) * (1 + S.heat * 2.1 + (S.rk > 1 && S.t < 32 ? S.rk * .28 : 0)) * (bored ? .65 : 1) * (player.hidden && !S.chase ? .6 : 1); S.nx = clamp((-Math.log(1 - R()) * .6 + .42) / r, .22, 16); const x = this.pick(), g = x ? this.lag(x) - (S.t - S.stA) : 0; if (g > .1) S.q.push({ t: S.t + g, x, k: 1, st: S.stK, tg: S.sitN }); else this.say(x); } }
     const ms = performance.now() - t0; S.ms += ms; S.msN++; S.msMax = Math.max(S.msMax, ms);
   },
   /* ---------- 終わり ---------- */
   end(why) {
-    const S = this.S; if (!this.on || !S || S.over) return; S.over = why; S.dur = S.t; S.hv.push([S.t, S.v]); this.od.run++; this.wipe(); document.getElementById('lv').hidden = true; document.documentElement.classList.add('lvEnd'); clearInterval(this.tk);
+    const S = this.S; if (!this.on || !S || S.over) return; S.over = why; S.dur = S.t; this.note(why); S.hv.push([S.t, S.v]); this.od.run++; this.wipe(); document.getElementById('lv').hidden = true; document.documentElement.classList.add('lvEnd'); clearInterval(this.tk);
     if (why === 'user') { stopRec('user'); toast(LANG === 'en' ? 'The stream ended. Walk to the exit.' : '配信が切れた。出口まで、自分で歩く。', 3600); }
   },
   /* 仮の結果（テスト用）：記録・お金・ランキングには入れない */
   result() {
     const S = this.S; this.end('end'); chaseAudioStop(); const en = LANG === 'en', f = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0'), n = x => x.toLocaleString('en-US'); let e = document.getElementById('lvRes'); if (e) return; e = document.createElement('div'); e.id = 'lvRes';
-    e.innerHTML = `<h2>${en ? 'Stream over' : '配信おわり'}</h2><div class="g"><canvas width="640" height="260"></canvas></div><dl><div><dt>${en ? 'Peak viewers' : '最高同接'}</dt><dd>${n(S.peak)}</dd></div><div><dt>${en ? 'Comments' : 'コメント'}</dt><dd>${n(S.n)}</dd></div><div><dt>${en ? 'Likes' : 'いいね'}</dt><dd>${n(this.likes())}</dd></div><div><dt>${en ? 'Captures' : '撮れ高'}</dt><dd>${evidence.length}</dd></div><div><dt>${en ? 'Length' : '配信時間'}</dt><dd>${f(S.dur || 0)}</dd></div></dl><button type="button">${en ? 'Back to title' : 'タイトルへ戻る'}</button>`; document.body.appendChild(e); e.querySelector('button').addEventListener('click', () => location.reload());
+    e.innerHTML = `<h2>${en ? 'Stream over' : '配信おわり'}</h2><div class="last"></div><div class="g"><canvas width="640" height="260"></canvas></div><dl><div><dt>${en ? 'Peak viewers' : '最高同接'}</dt><dd>${n(S.peak)}</dd></div><div><dt>${en ? 'Comments' : 'コメント'}</dt><dd>${n(S.n)}</dd></div><div><dt>${en ? 'Likes' : 'いいね'}</dt><dd>${n(this.likes())}</dd></div><div><dt>${en ? 'Captures' : '撮れ高'}</dt><dd>${evidence.length}</dd></div><div><dt>${en ? 'Length' : '配信時間'}</dt><dd>${f(S.dur || 0)}</dd></div></dl><button type="button">${en ? 'Back to title' : 'タイトルへ戻る'}</button>`; document.body.appendChild(e); e.querySelector('button').addEventListener('click', () => location.reload());
     const c = e.querySelector('canvas'), g = c.getContext('2d'), W = 640, H = 260, T = Math.max(1, S.dur), M = Math.max(1, S.peak); g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = '#ff3b30'; g.beginPath(); let y0 = H - 6; g.moveTo(4, y0); for (const [t, v] of S.hv) { const x = 4 + t / T * (W - 8), y = H - 6 - v / M * (H - 20); g.lineTo(x, y0); g.lineTo(x, y); y0 = y; } g.stroke(); g.lineTo(W - 4, H); g.lineTo(4, H); g.closePath(); g.fillStyle = 'rgba(255,59,48,.16)'; g.fill();
+    if (S.over === 'capture' && S.v > 0) { const B = e.querySelector('.last'), N = Math.min(6, 2 + Math.round(Math.log2(1 + S.v) / 2)); for (let i = 0; i < N; i++) { const x = this.typ('cap'); if (!x) break; setTimeout(() => { const p = document.createElement('div'); p.className = 'lvL'; p.style.setProperty('--c', CHAT_CFG.colors[i % CHAT_CFG.colors.length]); p.innerHTML = CHATVIEW_SVG; const s = document.createElement('span'); s.textContent = en ? x[1] : x[0]; p.appendChild(s); B.appendChild(p); }, 500 + i * 850); } }   /* 捕まって画面が切れた後も、チャットだけ少し続く */
     if (document.exitPointerLock) try { document.exitPointerLock(); } catch (x) { }
   },
 });
@@ -38224,14 +38238,14 @@ LIVE.L = {
   b30: [['電池30切ったよ', "battery's under 30"], ['帰りの分も残しといてね', 'save some for the way back'], ['そろそろ出口の方いこう', "let's head toward the exit"], ['充電器もってきてる？', 'did you bring a charger?'], ['残り少なくなってきた', 'running low'], ['電池落ちてないかな、その辺に', 'any batteries lying around?'], ['ここからは早いぞ', 'it goes fast from here'], ['出口まで何分かかる？', 'how long to the exit?']],
   b20: [['電池の色かわった', 'battery icon changed color'], ['赤いのは電池だけにして', 'let the battery be the only red thing'], ['怪異より電池がこわい', 'the battery scares me more than ghosts'], ['20パーきってるって！', 'under 20 percent!'], ['もう戻ろう？ね？', "let's go back, ok?"], ['家出る前に充電した？', 'did you charge before leaving?'], ['モバイルバッテリーは心霊スポットの必需品', 'a power bank is a must for haunted places'], ['ここで奥に進むの！？', "you're going DEEPER now!?"], ['電池の減りがいちばんホラー', 'the battery drain is the real horror'], ['明かり消えたらどうするの', 'what if the light goes out'], ['そろそろ帰る流れだよね？', "we're heading home now, right?"], ['チャット読んで！電池！', 'read chat! battery!']],
   b10: [['電池一桁！！', 'single digits!!'], ['はやく出口！', 'exit, now!'], ['電池電池電池', 'battery battery battery'], ['切れる切れる切れる', "it's dying it's dying"], ['走って帰って！', 'run home!'], ['なんで落ち着いてるの', 'why are you so calm'], ['そこで寄り道する！？', 'a detour NOW!?'], ['残り見て！残り！', 'check what you have left!'], ['もう何も調べなくていいから！', 'stop checking things!'], ['配信切れちゃう', 'the stream is going to die'], ['カウントダウン始まってる', 'the countdown is on'], ['画面の前で足踏みしてる', "I'm stomping my feet over here"], ['こっちの充電わけてあげたい', 'wish I could give you my charge'], ['暗くなったら終わりだよ！？', "it's over when it goes dark!?"]],
-  b5: [['あと数パー！！', 'only a few percent!!'], ['もうだめだ切れる', "it's done, it's dying"], ['最後に何か言って！', 'say something before it dies!'], ['電池の最期を見届ける', 'witnessing the battery\'s last moments'], ['間に合ええええ', 'MAKE ITTTT'], ['3、2、1…', '3, 2, 1...'], ['お願いもってくれ', 'please hold on'], ['ここで切れたら眠れない', "I won't sleep if it cuts here"], ['まだ切れるな！', "don't die yet!"], ['無事だったら連絡して', 'let us know you made it']],
+  b5: [['あと数パー！！', 'only a few percent!!'], ['もうだめだ切れる', "it's done, it's dying"], ['最後に何か言って！', 'say something before it dies!'], ['電池の最期を見届ける', 'witnessing the battery\'s last moments'], ['間に合ええええ', 'MAKE ITTTT'], ['3、2、1…', '3, 2, 1...'], ['お願いもってくれ', 'please hold on'], ['ここで切れたら眠れない', "I won't sleep if it cuts here"], ['まだ切れるな！', "don't die yet!"], ['無事に帰るまで見てる', 'watching till you get home safe']],
   bch: [['電池ないのに追われてる！！', 'chased with no battery!!'], ['電池も命もギリギリ', 'battery and life both hanging on'], ['追われながら電池切れだけはやめて', 'please not a dead battery mid-chase'], ['最悪のタイミング', 'worst possible timing'], ['どっちが先に尽きるの', 'which runs out first']],
   chg: [['充電きた！', 'recharged!'], ['助かった、まだいける', "saved, we can keep going"], ['電池ふえた！延長！', 'more battery! overtime!'], ['落ちてる電池使うの勇気ある', 'brave to use a battery off the floor'], ['もうちょい見られる', 'we get a little more']],
   /* 人が増えた・減った・節目 */
   rise: [['なんか人増えてるｗ', 'we are getting more people lol'], ['新しい人いらっしゃい', 'welcome newcomers'], ['一気に来たな', 'they all came at once'], ['みんなどこから来たの', 'where is everyone coming from'], ['人が増えると心強い', 'feels safer with more people'], ['さっきの見て来た人？', 'here because of that last thing?'], ['にぎやかになってきた', 'getting lively in here'], ['コメント増えて怖くなくなってきた', 'more chat, less scary']],
   fall: [['人減ってきた？', 'are people leaving?'], ['みんな帰っちゃった？', 'did everyone go home?'], ['自分は最後までいるよ', "I'm staying to the end"], ['減ってからが本当の客', 'the ones who stay are the real ones'], ['静かになったね、チャットも', 'chat went quiet too'], ['寝落ちした人いる？', 'anyone fall asleep?'], ['ここで出たら熱いのに', 'would be great if something showed up now']],
   mile: [['{n}人いった！', '{n} viewers!'], ['{n}人おめでとう', 'congrats on {n}'], ['もう{n}人いるの！？', '{n} people already!?'], ['{n}人で心霊スポット来てる', '{n} of us at a haunted spot']],
-  few: [['少人数だと会話できていいね', 'nice and cozy with a few of us'], ['こっそり見てます', 'quietly watching'], ['秘密の配信みたい', 'feels like a secret stream'], ['コメント読んでくれてる？', 'are you reading chat?'], ['数人で見る怖さよ', 'scary with only a few of us'], ['隣にいるつもりで見てる', "watching like I'm right beside you"], ['もっと人来ていいのに', 'more people should be here'], ['静かなチャット欄も怖い', 'the quiet chat is scary too']],
+  few: [['少人数だと会話できていいね', 'nice and cozy with a few of us'], ['こっそり見てます', 'quietly watching'], ['秘密の配信みたい', 'feels like a secret stream'], ['コメント読んでくれてる？', 'are you reading chat?'], ['数人で見る怖さよ', 'scary with only a few of us'], ['もっと人来ていいのに', 'more people should be here'], ['静かなチャット欄も怖い', 'the quiet chat is scary too']],
   many: [['チャットで酔いそう', 'chat is making me dizzy'], ['この人数いても怖いもんは怖い', 'still scary with this many people'], ['読まれないの分かってて書いてる', "typing this knowing it won't be read"], ['全国で悲鳴あがってそう', 'people screaming all over the country'], ['みんなで一緒に叫ぼう', "let's all scream together"], ['人が多くて回線が心配', 'worried about the connection with this crowd'], ['この人数で怪異を囲もう', "let's surround the ghost with this many"]],
   come: [['待ってました！', "been waiting!"], ['始まってる！', "it's already on!"], ['間に合ったー', 'made it'], ['飯食いながら見る', 'watching over dinner'], ['仕事終わらせてきた', 'finished work for this'], ['はじまた', 'here we go'], ['こんばんはー！', 'good evening!'], ['やったー配信だ', 'yay, a stream'], ['通知で飛んできた', 'the notification got me'], ['お風呂から見てる', 'watching from the bath'], ['きたきたきた', 'here here here'], ['今日も見る！', "I'm in again today!"]],
   /* いいねが積み重なって、いつもの何倍も集まった時（10倍〜／60倍〜） */
@@ -38239,15 +38253,317 @@ LIVE.L = {
   snow2: [['今日で有名になるやつ', 'this is the day they get famous'], ['人が人を呼んでる', 'the crowd is drawing a crowd'], ['最初の数人だった自分、誇らしい', 'proud I was one of the first few'], ['見つかってしまったか…', 'the world found them...'], ['とんでもない新人いるって聞いて', 'heard there is an insane new streamer'], ['さっき0人だったの信じられない', 'hard to believe it was zero earlier'], ['夢あるなあ', 'dreams do come true'], ['人生変わる日じゃん', 'this is a life-changing day'], ['ここが伝説の始まりか', 'so this is where the legend starts'], ['勢いが止まらない', 'the momentum will not stop'], ['まだ増えてる！？', 'STILL growing!?'], ['粘り勝ちだ', 'persistence wins'], ['友達もみんな見てる', 'all my friends are watching'], ['主、手ふるえてそう', 'bet the streamer is shaking']],
   snowN: [['{n}って名前おぼえた', 'remembering the name {n}'], ['{n}、何者？', 'who IS {n}?'], ['{n}すごいぞ', '{n} is amazing'], ['{n}がんばれ！', 'go {n}!'], ['{n}のファンになった', "I'm a {n} fan now"], ['{n}ここにあり', '{n} has arrived'], ['みんな{n}見に来てる', 'everyone came for {n}']],
   /* 隠れている時 */
-  hide: [['チャットも静かにしよう', 'chat, quiet too'], ['みんなコメント止めて', 'everyone stop typing'], ['スマホの明かり隠して', 'cover the phone light'], ['通知音鳴ったら終わる', "it's over if a notification dings"], ['こっちも布団に隠れた', "I'm hiding under my blanket too"], ['今しゃべらなくていいからね', "you don't have to talk now"]],
+  hide: [['チャットも静かにしよう', 'chat, quiet too'], ['みんなコメント止めて', 'everyone stop typing'], ['スマホの明かり隠して', 'cover the phone light'], ['通知音鳴ったら終わる', "it's over if a notification dings"], ['こっちも布団に隠れた', "I'm hiding under my blanket too"], ['今しゃべらなくていいからね', "you don't have to talk now"], ['しーっ', 'shh'], ['…', '...'], ['（小声）がんばれ', '(whisper) hang in there'], ['打つ音も立てたくない', "don't even want to type loudly"], ['こっちまで息ころしてる', "I'm holding my breath too"], ['家の物音にビクッてなった', 'jumped at a noise in my own house'], ['時間が長く感じる', 'time feels so slow'], ['心臓の音がうるさい', 'my heartbeat is too loud'], ['行った…？', 'is it gone...?'], ['今どうなってる…', "what's happening now..."], ['画面から目はなせない', "can't look away"], ['お願いお願いお願い', 'please please please'], ['暗い、せまい、こわい', 'dark, tight, scary']],
   /* 頼む・話しかける（ふだん） */
-  live: [['後ろ振り返ってみて', 'try looking behind you'], ['窓の外うつして', 'show us outside the window'], ['ライトもうちょい上', 'light a little higher'], ['そこの扉あけてみて', 'try opening that door'], ['今の部屋もう少し見たい', 'want to see that room a bit more'], ['ゆっくり動いてくれると助かる', 'slow movements help, thanks'], ['チャット見る余裕ある？', 'got time to look at chat?'], ['こっちは明るい部屋だから平気', "I'm in a bright room so I'm fine"], ['寒くない？', "aren't you cold?"], ['疲れたら休んでね', 'rest if you get tired'], ['何かあったらすぐ帰って', 'go home if anything happens'], ['うちの電気いま消えた、偶然だよね', 'my light just went out, coincidence right?'], ['ヘッドホンはずした', 'took my headphones off'], ['家族に音聞かれて心配された', 'my family heard this and got worried'], ['配信ってことは今いるんだよね、そこに', "live means you're there right now, huh"], ['いま同じ時間にそこにいるの怖すぎ', "scary that you're there at this very moment"], ['誰か一緒に行ってあげて', 'somebody go with them'], ['近所だったら迎えに行くのに', "I'd come get you if I lived close"], ['次どっち行くかアンケートして', 'do a poll for where to go next'], ['左の部屋に一票', 'one vote for the left room'], ['まっすぐ行こう', 'go straight'], ['寄り道しよう', "let's take a detour"], ['職員室とかないの？', "is there a teachers' room?"], ['足音ひとりぶんだよね？', "that's only one set of footsteps, right?"], ['チャットのみんながいるから見れる', 'I can watch because chat is here'], ['コメント打つ手がふるえる', 'my typing hand is shaking'], ['画面の前で正座してる', 'sitting up straight for this'], ['いま心拍数はかったら高そう', 'my heart rate must be up'], ['ミュートにしたいけど怖い', 'want to mute but that is scarier'], ['イヤホンで聞くと近い', 'it sounds close on earbuds'], ['目つぶって音だけ聞いてる', 'eyes shut, just listening'], ['お風呂あとで入ることにした', 'my bath can wait'], ['ここで配信止まったら泣く', "I'll cry if the stream freezes here"], ['ラグってない？大丈夫？', 'lagging? you ok?'], ['いま画面ゆれた？', 'did the picture shake?'], ['今日は朝まで付き合うよ', "I'm with you till morning"], ['実家の学校思い出した', 'reminds me of my old school'], ['明日の予定とか忘れた', 'forgot about tomorrow'], ['誰かいたら手ふって', 'wave if anyone is there'], ['もう少しだけ見たら寝る', 'sleeping after a little more']],
+  live: [['後ろ振り返ってみて', 'try looking behind you'], ['窓の外うつして', 'show us outside the window'], ['ライトもうちょい上', 'light a little higher'], ['そこの扉あけてみて', 'try opening that door'], ['今の部屋もう少し見たい', 'want to see that room a bit more'], ['ゆっくり動いてくれると助かる', 'slow movements help, thanks'], ['チャット見る余裕ある？', 'got time to look at chat?'], ['こっちは明るい部屋だから平気', "I'm in a bright room so I'm fine"], ['寒くない？', "aren't you cold?"], ['疲れたら休んでね', 'rest if you get tired'], ['何かあったらすぐ帰って', 'go home if anything happens'], ['うちの電気いま消えた、偶然だよね', 'my light just went out, coincidence right?'], ['ヘッドホンはずした', 'took my headphones off'], ['家族に音聞かれて心配された', 'my family heard this and got worried'], ['配信ってことは今いるんだよね、そこに', "live means you're there right now, huh"], ['いま同じ時間にそこにいるの怖すぎ', "scary that you're there at this very moment"], ['誰か一緒に行ってあげて', 'somebody go with them'], ['次どっち行くかアンケートして', 'do a poll for where to go next'], ['左の部屋に一票', 'one vote for the left room'], ['まっすぐ行こう', 'go straight'], ['寄り道しよう', "let's take a detour"], ['職員室とかないの？', "is there a teachers' room?"], ['足音ひとりぶんだよね？', "that's only one set of footsteps, right?"], ['チャットのみんながいるから見れる', 'I can watch because chat is here'], ['コメント打つ手がふるえる', 'my typing hand is shaking'], ['画面の前で正座してる', 'sitting up straight for this'], ['いま心拍数はかったら高そう', 'my heart rate must be up'], ['ミュートにしたいけど怖い', 'want to mute but that is scarier'], ['イヤホンで聞くと近い', 'it sounds close on earbuds'], ['目つぶって音だけ聞いてる', 'eyes shut, just listening'], ['お風呂あとで入ることにした', 'my bath can wait'], ['ここで配信止まったら泣く', "I'll cry if the stream freezes here"], ['ラグってない？大丈夫？', 'lagging? you ok?'], ['いま画面ゆれた？', 'did the picture shake?'], ['今日は朝まで付き合うよ', "I'm with you till morning"], ['実家の学校思い出した', 'reminds me of my old school'], ['明日の予定とか忘れた', 'forgot about tomorrow'], ['誰かいたら手ふって', 'wave if anyone is there'], ['もう少しだけ見たら寝る', 'sleeping after a little more']],
   /* 今来た人と、答える人 */
   q: [['今来た、何があった？', 'just got here, what happened?'], ['今どういう状況？', "what's going on?"], ['チャット荒れてるけど何かあった？', 'chat is wild, did something happen?'], ['見逃した、誰か教えて', 'I missed it, someone fill me in']],
   q0: [['何か出た？', 'anything yet?'], ['もう何か起きた？', 'did anything happen?'], ['今来たけど何か見れた？', 'just got here, seen anything?']],
   a0: [['まだ何も', 'nothing yet'], ['まだ出てないよ', 'not yet'], ['いいとこに来た、これからだよ', 'good timing, nothing yet'], ['今のところ散歩', 'just a walk so far']],
   a: { woman: [['逆さの顔の女に追われてた', 'chased by a woman with an upside-down face'], ['赤い布の女が出た', 'a woman in red showed up']], womanB: [['首のねじれた女に追われてた', 'chased by a woman with a twisted neck']], spider: [['クモみたいな女が来た', 'a spider-like woman came']], mann: [['人体模型が走ってきた', 'the anatomy model came running']], noh: [['お面のやつに追われてた', 'chased by something in a mask']], hannya: [['お面のやつに追われてた', 'chased by something in a mask']], naka: [['言葉にできないのが来た', "can't describe what came"]], ghost: [['制服の女の子が出た', 'a girl in uniform appeared']], move: [['物が勝手に動いた', 'something moved by itself']], any: [['説明むり、とにかくやばかった', "can't explain, it was bad"], ['さっき出た、ほんとに', 'it showed up, for real'], ['あとで話す、今それどころじゃない', "tell you later, not now"]] },
 };
+/* =========================================================
+   2026-12-26 本人の案：コメントは「視聴者のタイプ × 状況」で作る
+   ・LIVE.TY[タイプ][状況] ＝ [日本語, 英語, 条件]。条件 near＝5m以内に映っている時だけ
+   ・状況は LIVE.sit() の1か所で決める：chase 追われている／hide 隠れている／self インカメラ／seen 怪異が映っている／safe 逃げ切った／got 怖い撮れ高の直後／low 電池30%未満／calm 静かな探索。cap（捕まった）は結果画面
+   ・SIT ＝ 状況ごとの割り振り：p タイプの文を出す割合／nm 名前入りの文を出す割合（ランクの倍率 NK を掛ける）
+   ・入れない：見た目をしつこくほめる・会う・家・連絡先・体のこと・本気の悪口
+   ========================================================= */
+LIVE.SIT = { chase: { p: .30, nm: .10 }, hide: { p: .55, nm: .08 }, self: { p: .62, nm: .06 }, seen: { p: .62, nm: .08 }, safe: { p: .50, nm: .12 }, got: { p: .42, nm: .08 }, low: { p: .26, nm: .06 }, calm: { p: .30, nm: .07 } };
+LIVE.NK = [.45, .7, 1, 1.25, 1.5, 1.7];
+/* タイプの混ざり方（新人 → 伝説）。old は初めての生配信では0、kako は半分 */
+LIVE.TW = { kako: [.8, 1.2, 1.6, 2, 2.4, 2.6], oji: [.3, .5, .9, 1.3, 1.6, 1.8], neu: [4, 2.4, 1.4, .8, .6, .5], old: [.4, .9, 1.5, 2, 2.4, 2.6], bibi: [2, 2, 2, 2, 2, 2], shiji: [1.1, 1.3, 1.5, 1.6, 1.6, 1.6], kosa: [.9, 1.1, 1.3, 1.5, 1.6, 1.6], tsuk: [1.8, 1.8, 2, 2, 2, 2], net: [1.2, 1.6, 2, 2.2, 2.2, 2.2], aori: [.3, .5, .7, .9, 1, 1] };
+LIVE.TY = {
+  /* 過保護・囲い */
+  kako: {
+    calm: [['暗いとこ一人で行かないで…', "don't go into the dark alone..."], ['ゆっくりでいいからね', 'no rush, ok?'], ['足元見て歩いてね', 'watch your step, please'], ['無理だけはしないで', "just don't overdo it"], ['上着もってきた？', 'did you bring a jacket?']],
+    seen: [['だめだめ近づかないで', "no no, don't go near it"], ['静かに離れよ？', 'back away quietly, ok?'], ['お願いだから戻って', 'please, turn back'], ['見つかる前に下がって', 'step back before it sees you']],
+    chase: [['逃げて逃げて！！', 'run, run!!'], ['転ばないで！', "don't trip!"], ['お願い、無事でいて', 'please be ok'], ['振り返らなくていいから！', "you don't have to look back!"]],
+    hide: [['声出さないで…', "don't make a sound..."], ['大丈夫、大丈夫', "it's ok, it's ok"], ['まだ出ちゃだめだよ', "don't come out yet"], ['ゆっくり息して', 'breathe slowly']],
+    got: [['心臓に悪いよ…大丈夫？', "that's bad for the heart... you ok?"], ['怖かったね', 'that was scary, huh'], ['一回休も？', 'take a break?'], ['平気？深呼吸して', 'you alright? deep breath']],
+    low: [['無理しないで帰ろ？', "let's just go home, ok?"], ['電池あるうちに戻ろう？', 'head back while you have battery?'], ['真っ暗になる前に帰ってきて', 'come back before it goes dark'], ['帰り道わかる？', 'do you know the way back?']],
+    safe: [['よかったぁ…', 'thank goodness...'], ['けがない？大丈夫？', 'not hurt? you ok?'], ['ちょっと休も', 'rest a little'], ['もう帰ろうよ…', "let's go home already..."]],
+    cap: [['もう今日は休んで…', 'please rest for today...'], ['誰か助けてあげて', 'somebody help them'], ['無事でいて…', 'please be safe...'], ['だから帰ろうって言ったのに…', 'I said we should go home...']],
+    self: [['後ろ気をつけてね', 'mind your back'], ['元気そうでよかった', 'glad you look ok'], ['顔見れて安心した', 'relieved to see your face'], ['ちゃんと水飲んでる？', 'are you drinking water?']],
+  },
+  /* おじさん構文 */
+  oji: {
+    calm: [['足元に気をつけてネ💦', 'WATCH your step OK❗️💦'], ['オジサンも緊張してきたヨ😅', 'Uncle here is getting nervous too 😅'], ['水分補給、忘れずにネ🍵', 'Remember to HYDRATE 🍵👍'], ['学生時代を思い出すナァ🏫', 'Takes me back to my school days 🏫✨'], ['ユックリで大丈夫だからネ👍', 'Take your TIME, no hurry 👍']],
+    seen: [['アレはヨクナイ❗️😱', 'That is NOT good ❗️😱'], ['オジサン、腰が抜けそうだヨ💦', 'My poor old back 💦😨'], ['ソーッと離れようネ🤫', 'Tiptoe away now 🤫👣']],
+    chase: [['ニゲテーーー❗️💦', 'RUUUUN ❗️❗️💦'], ['オジサンも一緒に走ってる気分だヨ😭', 'Feels like I am running TOO 😭🏃'], ['足元、足元❗️⚠️', 'Your FEET, watch your feet ❗️⚠️']],
+    hide: [['シーーッ🤫', 'SHHHHH 🤫'], ['オジサンも息を止めてるヨ😣', 'Holding my breath with you 😣'], ['ジッとしててネ…💦', 'Stay veeery still... 💦']],
+    got: [['スゴイ❗️😄オジサンびっくりしちゃったヨ👍', 'WOW ❗️😄 You surprised this old man 👍'], ['コレはすごいネ❗️📸', 'Now THAT is something ❗️📸'], ['オジサン、イスから落ちたヨ😂', 'Fell right off my chair 😂🪑']],
+    low: [['電池が心配だヨ🔋💦', 'Worried about that BATTERY 🔋💦'], ['早めに帰るんだヨ❗️🏠', 'Head home EARLY now ❗️🏠'], ['オジサンも電池切れしそうだヨ😅', 'My own battery is low too 😅']],
+    safe: [['ヨカッタ〜😭 心臓止まるかと思ったヨ💦', 'PHEW 😭 my heart almost stopped 💦'], ['ナイスラン❗️👏', 'NICE RUN ❗️👏👏'], ['ユックリ深呼吸だヨ😌', 'Deep breaths now 😌🍃']],
+    cap: [['ウワーーー❗️😱', 'NOOOOO ❗️😱'], ['オジサン、涙が出てきたヨ😭', 'Uncle is crying over here 😭'], ['無事を祈ってるヨ🙏', 'PRAYING you are ok 🙏']],
+    self: [['背後の確認、ダイジだヨ❗️😅', 'Check BEHIND you, very important ❗️😅'], ['ここで自撮り、スゴイ度胸だネ👍', 'A selfie HERE, what nerve 👍'], ['オジサンは自撮りが苦手だヨ📱💦', 'I am terrible at selfies myself 📱💦']],
+  },
+  /* 初見さん */
+  neu: {
+    calm: [['初めて来たけど雰囲気すごい', 'first time here, what a vibe'], ['何する配信ですか？', 'what is this stream about?'], ['これ本物の学校？', 'is that a real school?'], ['ひとりで回ってるの？すごい', "you're doing this alone? wow"], ['心霊スポットってこんな感じなんだ', 'so this is what a haunted spot is like']],
+    seen: [['え、なにあれ！？', 'wait, what is THAT!?'], ['作り物だよね…？', "that's fake... right?"], ['初見だけど無理かも', 'new here, might not survive this'], ['これ本物？', 'is this real?']],
+    chase: [['え、追われてる！？', 'wait, being chased!?'], ['初見でこれは心臓に悪い', 'rough first impression for my heart'], ['逃げ切れるのこれ', 'can you even outrun that']],
+    hide: [['隠れるとかあるんだ', "oh, you can hide"], ['これ見つからないの？', "won't it find you?"], ['見てるだけで息苦しい', 'I can barely breathe just watching']],
+    got: [['初見だけど今のやばくない！？', "I'm new but wasn't that insane!?"], ['これ毎回こうなの！？', 'is it like this every time!?'], ['すごい所に来てしまった', 'what did I just walk into']],
+    low: [['電池なくなったらどうなるの？', 'what happens at zero battery?'], ['え、もう電池ないの？', 'wait, out of battery already?'], ['電池見てる方がハラハラする', 'the battery is stressing me out']],
+    safe: [['逃げ切った！？すごい', 'you got away!? wow'], ['この人うまくない？', "isn't this person good at this?"], ['こっちまで汗かいた', 'I broke a sweat too']],
+    cap: [['え、終わり…？', "wait, is that it...?"], ['初見なのにすごいの見た', 'saw something crazy on my first visit'], ['大丈夫なのこれ！？', 'are they ok!?']],
+    self: [['あ、配信の人だ', "oh, that's the streamer"], ['はじめまして！', 'nice to meet you!'], ['この人が一人で来てるの？', 'this person came alone?']],
+  },
+  /* 古参の常連（初めての生配信では出さない） */
+  old: {
+    calm: [['今日もまったり見てる', 'chilling with this again today'], ['この歩き方、いつもの感じで安心する', 'that usual walk is comforting'], ['いつもの席で見てます', 'watching from my usual seat'], ['今日はどこまで行くんだろ', 'how far today, I wonder']],
+    seen: [['出たな', 'there it is'], ['落ち着いて、いつもどおり下がろう', 'calm, back off like always'], ['ここからが腕の見せどころ', 'this is where you shine']],
+    chase: [['いつもの全力ダッシュきた', 'there is the usual sprint'], ['信じてるぞ', 'I believe in you'], ['この人なら逃げ切る', 'this one will make it']],
+    hide: [['隠れ方は完璧', 'perfect hiding form'], ['ここは我慢の時間', 'patience now'], ['いつもの隠れっぷり', 'classic hiding']],
+    got: [['これがあるから通ってる', 'this is why I keep coming'], ['さすが、持ってるなあ', 'of course, always the lucky one'], ['これは語り継ぐ', 'this one gets told for years']],
+    low: [['いつも電池ギリギリだよな', 'always down to the last of the battery'], ['帰りの電池は残しとこ', 'keep some battery for the way back'], ['ここからの粘りが見どころ', 'the last stretch is the best part']],
+    safe: [['信じてた', 'never doubted'], ['逃げ足はさすが', 'those legs never fail'], ['まだ気を抜くなよ', "don't relax yet"]],
+    cap: [['次があるさ', "there's always next time"], ['次も見に来るよ', "I'll be back for the next one"], ['よくここまで来たよ', 'you made it this far, respect']],
+    self: [['元気そうでなにより', 'good to see you doing well'], ['気合入ってるな', 'looking fired up'], ['いつもの顔だ、安心', 'same old face, phew']],
+  },
+  /* ビビり */
+  bibi: {
+    calm: [['もうすでに怖い', 'already scared'], ['部屋の電気つけて見てる', 'watching with the lights on'], ['画面半分かくして見てる', 'covering half my screen'], ['夜トイレ行けなくなる', "won't be able to go to the bathroom tonight"], ['音だけで無理かも', 'the sound alone is too much']],
+    seen: [['無理無理無理', 'nope nope nope'], ['見たくない見たくない', "don't wanna look don't wanna look"], ['目が開けられない', "can't open my eyes"], ['ひっ', 'eek']],
+    chase: [['見れない見れない', "can't watch can't watch"], ['やだやだやだ', 'no no no'], ['音量下げた', 'turned the volume down'], ['こっちが泣きそう', "I'm about to cry"]],
+    hide: [['息止めてる', 'holding my breath'], ['来ないで来ないで', 'go away go away'], ['お願い通りすぎて', 'please just pass by'], ['この静けさ無理', "can't handle this silence"]],
+    got: [['今の無理なんだけど', 'I cannot with that'], ['今夜寝れなくなった', 'no sleep tonight'], ['心臓とまった', 'my heart stopped'], ['布団から出られない', "can't leave my blanket"]],
+    low: [['電池切れだけは無理', 'anything but a dead battery'], ['真っ暗とか絶対やだ', 'absolutely not in the dark'], ['もう帰ろ帰ろ帰ろ', 'go home go home go home']],
+    safe: [['もう目あけていい？', 'can I open my eyes now?'], ['指のすきまから見てた', 'watched through my fingers'], ['手が冷たくなってる', 'my hands went cold']],
+    cap: [['見ちゃった…', 'I saw it...'], ['無理無理無理無理', 'nope nope nope nope'], ['今日ぜったい寝れない', 'definitely not sleeping tonight']],
+    self: [['後ろ見せないで', "don't show me what's behind"], ['背景が怖い', 'the background is scary'], ['後ろに何か映りそう', 'something is going to show up behind you']],
+  },
+  /* 指示厨 */
+  shiji: {
+    calm: [['部屋の奥まで見て', 'check the back of the room'], ['上も見といて', 'check above too'], ['ゆっくり回って', 'turn slowly'], ['後ろも確認して', 'check behind you too'], ['気になるとこは全部調べて', 'search everything suspicious']],
+    seen: [['ズームして', 'zoom in'], ['音立てるな', "don't make noise"], ['距離とって', 'keep your distance'], ['ゆっくり下がって', 'back up slowly'], ['しゃがんで', 'crouch']],
+    chase: [['角まがれ！', 'turn the corner!'], ['ロッカー探せ！', 'find a locker!'], ['止まるな走れ！', "don't stop, run!"], ['どこか隠れろ！', 'hide somewhere!']],
+    hide: [['まだ出るな', 'stay in there'], ['しばらく待って', 'wait a while'], ['音立てないで', 'no noise'], ['様子見てから出て', 'check before you come out']],
+    got: [['もう一回そっち向けて', 'point it that way again'], ['今のとこ、もっと近くで', 'closer to that spot'], ['そのまま映して', 'keep it in frame'], ['一回離れて', 'step away for a sec']],
+    low: [['寄り道せず出口！', 'no detours, exit!'], ['出口の方向かって', 'head for the exit'], ['どこかで電池探して', 'look for a battery somewhere'], ['今すぐ引き返せ', 'turn back right now']],
+    safe: [['すぐ移動して', 'move, now'], ['今のうちに離れて', 'get away while you can'], ['戻ってくるかも、動いて', 'it might come back, move']],
+    cap: [['だから逃げろって', 'I told you to run'], ['隠れてれば…', 'if only you hid...'], ['次はもっと早く逃げて', 'run sooner next time']],
+    self: [['後ろ映ってる？確認して', 'is your back in frame? check it'], ['前も見て', 'look ahead too'], ['そろそろカメラ戻して', 'ok flip the camera back'], ['背後もっと映して', 'show more of what is behind']],
+  },
+  /* 考察勢 */
+  kosa: {
+    calm: [['この学校、最近まで人がいた感じする', 'feels like people were here until recently'], ['音の響き方が広い', 'the echo sounds big'], ['出入り口は覚えておこう', "let's memorize the exits"], ['誰が管理してるんだろ、ここ', 'who even looks after this place'], ['空気に意味がある気がする', 'the air itself means something']],
+    seen: [['動き方が人じゃない', "that's not how a person moves"], ['何かを探してる動き', "it's moving like it's looking for something"], ['決まった道を歩いてるのかも', 'maybe it walks a set route']],
+    chase: [['直線だと追いつかれる', "it'll catch up on a straight"], ['角を使えば離せるはず', 'corners should buy some distance'], ['隠れるなら見られてない時だ', "hide only when it can't see you"]],
+    hide: [['すぐ開けるのは危ない', 'opening it now is risky'], ['見られてなければ助かる', "you're fine if it didn't see you"], ['少し待てば離れるはず', 'it should leave if you wait']],
+    got: [['偶然じゃないよね', "that's no coincidence"], ['仕掛けじゃ説明つかない', 'no trick explains that'], ['何か伝えたいのかも', 'maybe it wants to tell us something'], ['ここ、昔なにかあったな', 'something happened here long ago']],
+    low: [['この減り方だと長くはもたない', "won't last long at this rate"], ['出口までの距離も考えよう', 'factor in the way to the exit'], ['ここが引き返す境目', 'this is the point of no return']],
+    safe: [['見失うと離れていくみたいだ', 'seems it leaves once it loses you'], ['まだ近くにいるはず', 'it should still be close'], ['追ってくる距離に限りがありそう', 'it seems to have a chase limit']],
+    cap: [['最後、近すぎた', 'too close at the end'], ['逃げ道がなかったか', 'no way out, huh'], ['あの距離はもう無理', 'nothing you can do at that range']],
+    self: [['後ろの暗がり、気になる', 'that dark spot behind you...'], ['背景のほうを見てしまう', 'I keep looking at the background'], ['この角度なら後ろも見える', 'this angle shows your back too']],
+  },
+  /* ツッコミ */
+  tsuk: {
+    calm: [['なんで夜に来たｗ', 'why at night lol'], ['昼に来なさいよ', 'come in the daytime'], ['学校に忘れ物でもした？', 'forget something at school?'], ['一人で肝試しは強すぎる', 'solo test of courage is too strong'], ['足取りが通学なんよ', 'walking like it is a school day']],
+    seen: [['いや近い近い', 'no, too close too close', 'near'], ['普通にそこにいるのやめて', "stop just casually being there"], ['話しかけないでよ？', "don't go talking to it, ok?"], ['なんで見つめ合ってるの', 'why are you two staring', 'near']],
+    chase: [['なんで配信続けてるの', 'why are you still streaming'], ['チャット見てる場合か！', 'no time to read chat!'], ['鬼ごっこの本気度が違う', 'this tag game is too serious']],
+    hide: [['かくれんぼガチ勢', 'pro hide-and-seeker'], ['狭いとこ好きなの？', 'you like tight spaces?'], ['そこ落ち着くの？', 'comfy in there?']],
+    got: [['心臓がいくつあっても足りない', 'one heart is not enough for this'], ['さらっと起きていいことじゃない', "that shouldn't just casually happen"], ['なんで平気なの', 'how are you fine']],
+    low: [['家で充電してきなさいよ', 'charge it at home next time'], ['電池と相談して', 'consult your battery'], ['電池より先に帰る気がない', 'no intention of leaving before the battery does']],
+    safe: [['体育の成績よさそう', 'bet you got an A in PE'], ['部活なにやってた？', 'what club were you in?'], ['逃げ足が仕上がってる', 'those escape legs are in shape']],
+    cap: [['スマホ離さないのすごい', 'never let go of the phone, wow'], ['最後まで配信するな', "don't stream to the very end"], ['スマホ丈夫すぎ', 'that phone is indestructible']],
+    self: [['ここで自撮りする？', 'a selfie, here?'], ['心霊スポットで何してんのｗ', 'what are you doing at a haunted spot lol'], ['背景が夜の学校なの斬新', 'night school backdrop, bold']],
+  },
+  /* ネットスラングの実況民 */
+  net: {
+    calm: [['夜の学校で草', 'night school lol'], ['メンタルつよつよ', 'mental strength 100'], ['度胸の塊やんけ', 'pure guts'], ['ワイなら玄関で帰る', "I'd leave at the front door"]],
+    seen: [['出たあああ', "THERE IT IS"], ['アカンやつや', "oh that's a bad one"], ['ほんまにおるやんけ', "it's actually there bro"], ['ヒェッ', 'yikes']],
+    chase: [['はよ逃げろｗｗｗ', 'run already lmao'], ['詰んだか？', 'gg?'], ['うわあああきたあああ', 'AAAA HERE IT COMES'], ['脚力たのむ', 'legs dont fail now']],
+    hide: [['気配消せ', 'zero presence mode'], ['ステルス開始', 'stealth mode on'], ['ワイも息してない', "I'm not breathing either"]],
+    got: [['ファーーーｗ', 'WHAAAT lol'], ['やばすぎて草も生えない', 'too wild to even laugh'], ['うせやろ', 'no way bro'], ['神展開きた', 'peak content']],
+    low: [['電池くん息してる？', 'battery-kun still alive?'], ['バッテリーがいちばんホラー', 'the battery is the real horror'], ['充電してくれる怪異はよ', 'need a ghost that charges phones']],
+    safe: [['生存確認', 'alive, confirmed'], ['逃げ切りセーーフ', 'SAFE'], ['ノーダメで草', 'zero damage lol'], ['勝ったな', 'we won']],
+    cap: [['オワタ', 'rip'], ['アカンかったか…', 'welp...'], ['惜しかったやで', 'so close tho']],
+    self: [['余裕で草', 'too relaxed lol'], ['メンタル鋼', 'nerves of steel'], ['背景ホラーで草', 'horror backdrop lol']],
+  },
+  /* ちょっと煽る人（本気の悪口にはしない） */
+  aori: {
+    calm: [['ビビってる？ｗ', 'scared? lol'], ['もっと奥行けるっしょ', 'you can go deeper'], ['強がってそうｗ', 'acting tough huh lol'], ['歩幅小さくなってない？ｗ', 'smaller steps now? lol']],
+    seen: [['近づけないの？ｗ', "can't get closer? lol"], ['あいさつしてきなよ', 'go say hi'], ['まだ逃げないんだ？', 'not running yet?']],
+    chase: [['追いつかれそうｗ', 'about to get caught lol'], ['さっきの余裕どこいった', 'where did that confidence go'], ['がんばえ〜', 'you can do iiit~']],
+    hide: [['くしゃみ我慢して', "don't sneeze"], ['まだ入ってるの？ｗ', 'still in there? lol'], ['そこから出られる？ｗ', 'can you come out? lol']],
+    got: [['今ビクッてした？ｗ', 'did you just flinch? lol'], ['固まってない？ｗ', 'frozen? lol'], ['これで帰るとか言わないよね？', "you're not leaving after that, right?"]],
+    low: [['まだいけるっしょ', 'still plenty left'], ['え、帰るの？ｗ', 'leaving already? lol'], ['1%まで粘ろうｗ', 'go down to 1% lol']],
+    safe: [['今のギリギリだったね？ｗ', 'cutting it close? lol'], ['足震えてるでしょｗ', 'legs shaking? lol'], ['もう一回追われてみる？ｗ', 'wanna get chased again? lol']],
+    cap: [['あーあｗ', 'welp lol'], ['言わんこっちゃない', 'told you so'], ['次は逃げ切ってよ？', 'escape next time, ok?']],
+    self: [['顔ひきつってない？ｗ', 'is that a nervous face? lol'], ['余裕ぶってる？', 'faking the calm?'], ['決め顔はいいから前見て', 'enough posing, look ahead']],
+  },
+};
+Object.assign(LIVE.L, {
+  /* 初見の人：来た時／しばらく見た後（撮れ高が出てから）と、迎える人 */
+  new0: [['初コメです！', 'first comment here!'], ['たまたま見つけた', 'stumbled on this'], ['おすすめに出てきた', 'showed up in my recommendations'], ['初見です、おじゃまします', 'first time, hello'], ['心霊好きなので来ました', 'here because I love ghost stuff'], ['通りすがりです', 'just passing by'], ['タイトル見て来た', 'the title got me'], ['初見だけどもう怖い', 'new here and already scared']],
+  new1: [['初めて見たけどおもろい', 'first time, this is fun'], ['初見ですがファンになりました！', "I'm new and already a fan!"], ['初見だけど最後まで見る', 'new here, staying till the end'], ['もっと早く知りたかった', 'wish I found this sooner'], ['この人もっと伸びてほしい', 'this person deserves more viewers'], ['すごい配信見つけてしまった', 'found an amazing stream']],
+  wel: [['初見さんいらっしゃい〜', 'welcome, newcomer~'], ['初見さんゆっくりしてって', 'make yourself at home, newcomer'], ['初見さん、音量注意ね', 'newcomer, mind your volume']],
+  wel1: [['初見なのにいい回に来たね', 'good one to start with'], ['初見さん、心の準備してね', 'brace yourself, newcomer']],
+  /* 初めての生配信（動画のファンがいる時） */
+  debut: [['初の生配信！？', 'first live ever!?'], ['ついに生配信はじめたんだ', 'finally going live'], ['生で見られる日が来るとは', 'never thought I would see this live'], ['生配信うれしい', 'so happy this is live']],
+  /* 視聴者が先に気づく：映った時だけ。場所は「奥に」だけ（6mより遠い時） */
+  nOnF: [['え、奥…', 'uh, in the back...'], ['奥になんかいる', 'something is back there'], ['奥、奥！', 'back there, back there!'], ['奥のあれ何？', "what's that in the back?"]],
+  nOn: [['なんかいる', 'something is there'], ['映ってる映ってる', "it's on camera it's on camera"], ['え、今の見えてる？', 'wait, do you see that?'], ['それ何！？', 'what is that!?']],
+  nOffF: [['奥になんかいた', 'something was back there'], ['奥に誰かいなかった？', "wasn't someone in the back?"], ['今、奥で動いた', 'something moved in the back']],
+  nOff: [['今いなかった？', 'was something there just now?'], ['え、今の見えた？', 'wait, did you see that?'], ['今なんか映ったよね？', 'something was on camera, right?'], ['いたって今', 'it was there, I swear']],
+  /* インカメラ：初めての時／たまに */
+  face0: [['顔出し！？', 'face reveal!?'], ['まさかの顔出し', "didn't expect a face reveal"]],
+  face00: [['初顔出しきた', 'first face reveal!']],
+  cute: [['かわいい', 'cute'], ['顔出しありがたい', 'thanks for showing your face'], ['その顔で心霊スポットはギャップ', "that face at a haunted spot, what a gap"], ['制服で来たんだ', 'came in uniform, huh']],
+  /* 動かない → 動いた */
+  frz: [['止まった？', 'did it stop?'], ['回線落ちた？', 'connection dropped?'], ['フリーズしてない？', 'is it frozen?'], ['こっちの回線？', 'is it my connection?']],
+  unf: [['生きてた', 'alive'], ['動いたｗ', 'it moved lol'], ['回線じゃなかった', "wasn't the connection"], ['よかった動いた', 'phew, moving again']],
+  /* 大きな撮れ高のあと */
+  stamp: [['{t} ここ', '{t} right here'], ['{t} やばい', '{t} insane'], ['{t} 忘れない', "{t}, never forgetting"]],
+  clip: [['切り抜き班、仕事だぞ', 'clippers, get to work'], ['今のクリップした', 'clipped that'], ['誰か今のクリップして', 'someone clip that']],
+  /* マイク */
+  scream: [['声うらがえってて草', 'your voice cracked lol'], ['いい悲鳴', 'quality scream'], ['今の悲鳴でこっちも叫んだ', 'your scream made me scream'], ['耳キーンってした', 'my ears are ringing']],
+  whis: [['声ちっさ', 'so quiet'], ['今なんて？', 'what was that?'], ['小声こわい', 'whispering is scary'], ['聞き取れなかった', "couldn't catch that"]],
+  dk: [['真っ暗で何も見えん', "pitch black, can't see a thing"], ['明るさ上げて', 'turn up the brightness'], ['今どこ歩いてるの', 'where are you even walking'], ['画面まっくろ', 'my screen is all black']],
+  wall: [['壁と戦うな', "don't fight the wall"], ['壁に用でもあるの', 'got business with the wall?'], ['壁の圧勝', 'the wall wins']],
+  loop: [['迷子？', 'lost?'], ['ここさっきも通ったよね', "didn't we just pass here?"], ['行ったり来たりしてるｗ', 'back and forth lol'], ['廊下の往復はじまった', 'hallway laps have begun']],
+  /* 前の配信を覚えている常連（端末に記録がある時だけ） */
+  pcap: [['前回、{m}に捕まってたよね', '{m} got you last time, right?'], ['前回のリベンジ？', 'revenge for last time?'], ['前回の終わり方、心配してた', 'was worried after how last time ended']],
+  pfin: [['前回の配信も見てた', 'I watched the last stream too'], ['前回ぶり！', 'back again since last time!']],
+  pit: [['前回ここに{i}あったよな', 'there was {i} here last time']], pitL: [['前回このロッカーに{i}あったよな', 'this locker had {i} last time']],
+  /* 名前入り（{n}＝呼び名） */
+  nm: {
+    calm: [['{n}、足元見て', '{n}, watch your step'], ['{n}、後ろだいじょうぶ？', '{n}, all clear behind you?'], ['{n}と一緒に探検してる気分', 'feels like exploring with {n}'], ['{n}の後ろついていきます', 'following right behind {n}'], ['{n}、いい度胸してる', '{n} has guts']],
+    seen: [['{n}、離れて！', '{n}, get away!'], ['{n}、動かないで', "{n}, don't move"], ['{n}見えてる！？', '{n}, do you see it!?']],
+    chase: [['{n}、うしろ！', '{n}, behind you!'], ['{n}がんばって！', 'you can do it {n}!'], ['{n}捕まらないで！', "don't get caught {n}!"]],
+    hide: [['{n}、静かに…', '{n}, quiet...'], ['{n}がんばれ、もう少し', 'hang in there {n}'], ['{n}、まだだよ', 'not yet, {n}']],
+    got: [['{n}、今の大丈夫だった？', '{n}, are you ok after that?'], ['{n}持ってるわ', '{n} has the luck'], ['{n}の配信に来てよかった', "glad I came to {n}'s stream"]],
+    low: [['{n}、電池見て！', '{n}, check your battery!'], ['{n}、そろそろ帰ろう', '{n}, time to head back']],
+    safe: [['{n}生きてる！', '{n} is alive!'], ['{n}足はやい', '{n} is fast'], ['{n}よく逃げた！', 'great escape {n}!'], ['{n}、息整えて', 'catch your breath {n}']],
+    self: [['{n}だ！', "it's {n}!"], ['{n}、手ふって', '{n}, wave!'], ['{n}やっほー', 'hiii {n}']],
+  },
+  /* 視聴者どうしの言い合い */
+  arg: {
+    chase: [[['隠れろ', 'hide'], ['いや撮れ', 'no, keep filming'], ['指示厨うるさい', 'backseaters, quiet']], [['右いけ！', 'go right!'], ['いや左！', 'no, left!'], ['好きに走らせてあげて', 'let them run how they want']]],
+    seen: [[['逃げよう', "let's run"], ['もうちょい近くで見たい', 'want a closer look'], ['じゃあお前が行け', 'then YOU go']]],
+    hide: [[['もう出ていいよ', 'you can come out now'], ['いやまだだろ', 'no, not yet'], ['チャット静かに', 'chat, hush']]],
+    low: [[['帰ろう', "let's go home"], ['あと1部屋だけ', 'just one more room'], ['その1部屋で終わるやつ', 'that one room is how it ends']]],
+    calm: [[['もっと奥行こう', "let's go deeper"], ['いや慎重に行け', 'no, be careful'], ['好きに歩かせてあげて', 'let them walk how they like']], [['明かり消してみて', 'try lights off'], ['鬼か', 'are you a demon'], ['絶対やめて', 'absolutely not']]],
+  },
+});
+Object.assign(LIVE, {
+  REG: /今日も|毎回|いつも|古参|常連|前回|前の配信|久しぶり|ひさしぶり|相変わらず|またやって|実家のような|通常運転|^待ってた！*$|待機してた|待ってました|通知|今日もまた|推し|いらっしゃい/,
+  KEY: 'yt_lv_v1', d: null,
+  load() { if (!this.d) { try { this.d = JSON.parse(localStorage.getItem(this.KEY) || 'null'); } catch (e) { } if (!this.d || this.d.v !== 1) this.d = { v: 1, n: 0, sf: 0, end: null, it: [] }; } return this.d; },
+  save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.d)); } catch (e) { } },
+  tagOf(t) { if (!this.tg) { this.tg = new Map(); for (const k in this.TY) for (const s in this.TY[k]) for (const x of this.TY[k][s]) this.tg.set(x[0], [k, s]); } return this.tg.get(t); },
+  /* 今の状況（ここだけで決める） */
+  sit() {
+    const S = this.S; if (S.chase) return 'chase'; if (player.hidden) return 'hide'; const m = S.mon, on = m && S.t - m.tl < 1.2;
+    if (world.selfie) return on || S.t - (S.sfM ?? -99) < 3 || S.thr ? '' : 'self'; if (on) return m.v > 1 ? 'seen' : ''; if (S.thr) return '';
+    if (S.t - S.saved > 1 && S.t - S.saved < 13) return 'safe'; if (S.aw && /^(fear|peril)$/.test(S.aw.m) && S.t - S.aw.t > 1.2 && S.t - S.aw.t < 9) return 'got';
+    if (world.battery < 30 && Math.random() < .5) return 'low'; return S.t > S.busy && !DIR.active ? 'calm' : '';
+  },
+  typ(s, W = 0) {
+    const S = this.S, rk = S.rk, T = []; let sum = 0; for (const k in this.TY) { const L = this.TY[k][s]; if (!L || S.tyL.includes(k) && !(S.fst && k === 'neu')) continue; let w = this.TW[k][rk]; if (S.fst) w *= k === 'old' ? 0 : k === 'neu' ? (S.hs === 'zero' ? 5 : 3) : S.hs === 'zero' ? ({ kako: .25, oji: .4 }[k] || .6) : ({ kako: .5 }[k] || .8); if (w > 0) { T.push([k, w, L]); sum += w; } }
+    while (T.length) { let r = Math.random() * sum, i = 0; while (i < T.length - 1 && (r -= T[i][1]) > 0) i++; const z = T.splice(i, 1)[0]; sum -= z[1]; const x = this.one('', z[2].filter(x => !x[2] || (x[2] === 'small' ? S.rk < 2 : S.mon && S.mon.d < 5))); if (x) { S.tyL.push(z[0]); if (S.tyL.length > 2) S.tyL.shift(); return x; } } return null;
+  },
+  /* 呼び名：初めての生配信は「さん」。その後は、さん・呼び捨て・あだ名（BANで覚えた好み NICKV を使う） */
+  call() {
+    const a = world.chatName; if (!a) return null; const R = Math.random, s = this.san(a); if (this.S.fst) return R() < .9 ? s : a; const r = R(), k = this.S.rk; if (r < .4) return s; if (r < .72) return a;
+    try { const L = NICKV.list().filter(x => x.kind !== 'n' || R() < .3); let q = 0; for (const x of L) q += x.w = NICKV.weight(x); if (q > 0) { q *= R(); for (const x of L) if ((q -= x.w) <= 0) return x.text; } } catch (e) { } return k > 1 ? a : s;
+  },
+  named(s) {
+    const S = this.S, n = this.call(); if (!n) return null; const C = { calm: ['name_idle', 'name_worry'], chase: ['name_escape', 'name_cheer'], got: S.aw && /^(S|SS|PH)$/.test(S.aw.r) ? ['name_hype'] : [], safe: [] }[s] || [], D = [].concat(...C.map(c => (CHAT_DICT.c[c] || []).map(id => CHAT_DICT.t[id]))).filter(x => x && x[0].includes('{name}') && !/\{name\}(さん|先生|殿|隊長)|撮れてる|もう帰らん|今の見た|！？$/.test(x[0]) && !this.NG.test(x[0]) && !(S.fst && this.REG.test(x[0])));
+    const L = (this.L.nm[s] || []).concat(D).filter(x => !S.lu.has('n:' + x[0])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add('n:' + x[0]); const f = z => z.replace(/\{n(ame)?\}/g, () => n), y = [f(x[0]), f(x[1]).replace(/さん/g, '')]; return this.bans.has(y[0]) ? null : y;
+  },
+  /* 順番に続けて出す（言い合い・返事） */
+  chain(L, a = .9) { const S = this.S; let t = S.t + a; for (const x of L) { S.q.push({ t, x, rep: 1, ch: 1 }); t += 1.1 + Math.random() * 1.2; } },
+  /* 状況に合わせた文。pick() の途中で1回だけ聞く。null なら、今まであった選び方へ */
+  fit() {
+    const S = this.S, R = Math.random, s = S.sitN = this.sit(); if (!s) return null; const C = this.SIT[s]; let x;
+    if (S.v >= 12 && S.t - S.argT > 40 && S.t > 15 && R() < (s === 'chase' ? .09 : .05)) { const A = (this.L.arg[s] || []).filter(a => !S.lu.has(a[0][0]) && !a.some(z => this.bans.has(z[0]))); if (A.length) { const a = A[Math.floor(R() * A.length)]; for (const z of a) S.lu.add(z[0]); S.argT = S.t; this.chain(a.slice(1).map(z => z), 1.3 + R()); S.argS = s; return a[0]; } }
+    if (s === 'self' && S.t - S.cuT > 14 && S.cuN < 3 && R() < .3 && (x = this.one('cute'))) { S.cuT = S.t; S.cuN++; return x; }
+    if (s === 'calm') {
+      if (R() < (S.t < 90 ? (S.fst ? .34 : .12) : S.fst ? .16 : .05) && (x = this.hist())) return x;
+      const nw = [.24, .15, .09, .06, .045, .035][S.rk] * (S.fst ? 1.6 : 1); if (S.t > 6 && S.t - S.nwT > 8 && R() < nw && (x = S.got && R() < .6 && this.one('new1') || this.one('new0'))) { S.nwT = S.t; if (!S.fst && S.v >= 4 && R() < .5) { const w = S.got && R() < .4 && this.one('wel1') || this.one('wel'); if (w) this.chain([w], 1.4 + R()); } return x; }
+      if (S.hs === 'vid' && S.t < 60 && R() < .2 && (x = this.one('debut'))) return x;
+      if (!S.fst && !S.pvD && S.t > 14 && S.t < 90 && S.v >= 3 && R() < .16) { S.pvD = 1; const e = this.load().end, k = e && e.cap; x = this.one(k ? 'pcap' : 'pfin'); if (x && /\{m\}/.test(x[0])) { const N = XEXT2.MON[{ womanB: 'woman', noh: 'urah', hannya: 'urah' }[k] || k]; x = N ? [x[0].replace('{m}', N[0]), x[1].replace('{m}', N[1])] : null; } if (x) return x; }
+    }
+    const pb = S.hs === 'zero' ? 1.9 : S.fst ? 1.45 : 1;   /* 初配信は、初見さんの文を多めに */
+    if (R() < C.nm * this.NK[S.rk] && (x = this.named(s))) return x; return R() < Math.min(.8, C.p * pb) ? this.typ(s) : null;
+  },
+  /* 0.25秒ごと：映っている怪異・止まっている・真っ暗・往復・前に拾った場所を調べる */
+  sense(dt) {
+    const S = this.S, R = Math.random, W = world; let b = null, bd = 99; const tr = (k, h, ig) => { try { if (!h || !filmed(h, .95, 20, ig || []) || LUM.dark(h)) return; const d = camera.position.distanceTo(h); if (d < bd) { bd = d; b = { k, h }; } } catch (e) { } };
+    const cut = W.capture || CAP.on || DIR.active || W.state !== 'play' || W.outro > 0;
+    if (!cut) {
+      if (SG.ready && (SG.opacity ?? 0) > .25 && !WD.borrowed && womanOn()) tr('w', sgHead(V())); if (SP.ready && SP.wrap.visible && !['none', 'off', 'sealed'].includes(SP.st)) tr('s', spFacePos(V()), [SP.wrap]);
+      if (W.mannRun && MANN.ready && MANN.root.visible) tr('m', MANN.head(V())); if (URAH.on && URAH.root && URAH.root.visible && !['off', 'wait', 'cap'].includes(URAH.st)) tr('u', URAH.head(URAH.face));
+    }
+    let m = S.mon; if (b) { if (!m || S.t - m.tl > 6 || m.k !== b.k) m = S.mon = { k: b.k, t0: S.t, v: 0, c: 0, d: bd }; m.v += dt; m.tl = S.t; m.d = bd; if (W.selfie) S.sfM = S.t; else if (onScreen(b.h, .34)) m.c += dt; }
+    /* 視聴者が先に気づく：0.25秒以上映って、まだ真ん中でとらえていない（合計0.6秒未満）時だけ。消えた後は1.6秒以内 */
+    if (m && !m.n && m.v >= .25 && S.t - m.t0 > .5 && S.v >= 1 && !S.chase && !W.selfie && !player.hidden && S.t - S.noT > 22 && !Object.keys(OMEN.S).some(k => OMEN.S[k].ph === 'omen')) { const on = S.t === m.tl; if (m.c >= .6) m.n = 1; else if (on ? S.t - m.t0 > .9 : S.t - m.tl < 1.6) { m.n = 1; S.noT = S.t; const f = m.d > 6, x = on ? f && R() < .75 && this.one('nOnF') || this.one('nOn') : f && R() < .6 && this.one('nOffF') || this.one('nOff'); if (x) { S.q.push({ t: S.t, x, hot: 1 }); if (S.v > 8 && R() < .6) { const y = this.one(on ? 'nOn' : 'nOff'); if (y) S.q.push({ t: S.t + .7 + R() * .8, x: y, hot: 1 }); } } } }
+    /* まったく動かない（場所も向きも）10秒 → 動き出した */
+    { const y = player.yaw, p = look.pitch || 0, a = S.fz, ok = !cut && !S.chase && !S.thr && !player.hidden && !W.selfie && !b && S.t > S.busy; if (!ok) { S.fz = null; } else if (!a || Math.hypot(player.x - a.x, player.z - a.z) > .25 || Math.abs(Math.atan2(Math.sin(y - a.y), Math.cos(y - a.y))) > .06 || Math.abs(p - a.p) > .06) { if (a && a.f && S.t - a.f < 90) { S.q = S.q.filter(o => !o.fz); const n = S.v > 8 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('unf'); if (x) S.q.push({ t: S.t + .7 + i * 1.2, x }); } S.fzA = S.t; } S.fz = { x: player.x, z: player.z, y, p, t: S.t }; } else if (!a.f && S.t - a.t > 10 && S.t - S.fzA > 45) { a.f = S.fzA = S.t; const n = S.v > 30 ? 3 : S.v > 5 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('frz'); if (x) S.q.push({ t: S.t + i * (1.1 + R()), x, fz: 1 }); } } }
+    /* 画面がほとんど真っ暗な時間が4秒 */
+    { const B = LUM.ready && LUM.buf; let k = 0; if (B && !cut && !player.hidden && !b) { let n = 0, c = 0; for (let i = 0; i < B.length; i += 12) { c++; if (B[i] < 20) n++; } k = n / c > .97; } S.dkT = k ? (S.dkT || 0) + dt : 0; if (S.dkT > 4 && S.t - S.dkA > 50) { S.dkA = S.t; const n = S.v > 8 ? 2 : 1; for (let i = 0; i < n; i++) { const x = this.one('dk'); if (x) S.q.push({ t: S.t + i * 1.5, x }); } } }
+    /* 同じ廊下を行ったり来たり：6m以上の折り返しが3回（70秒以内） */
+    { const z = CHATLOG.st.zone, ax = { A: 'z', W: 'z', '2C': 'z', B: 'x', L: 'x', '2D': 'x' }[z], l = S.lp; if (!ax || S.chase || S.thr) S.lp = null; else if (!l || l.z !== z || S.t - l.t > 70) S.lp = { z, t: S.t, e: player[ax], d: 0, n: 0 }; else { const p = player[ax]; if (!l.d) { if (Math.abs(p - l.e) > 3) { l.d = Math.sign(p - l.e); l.e = p; } } else if ((p - l.e) * l.d > 0) l.e = p; else if (Math.abs(p - l.e) > 6) { l.d = -l.d; l.e = p; l.n++; if (l.n >= 3 && !S.lpA) { S.lpA = 1; const x = this.one('loop'); if (x) S.q.push({ t: S.t + .4, x }); if (S.v > 12) { const y = this.one('loop'); if (y) S.q.push({ t: S.t + 2, x: y }); } } } } }
+    /* 前の配信で拾った場所（1回だけ） */
+    if (!S.fst && !S.itD && S.v >= 3 && !cut && !S.chase && !S.thr && !W.selfie) for (const i of this.load().it) if (i.lv === player.lv && Math.hypot(i.x - player.x, i.z - player.z) < 2.2 && onScreen(V(i.x, i.y, i.z), .8) && clearLine(V(i.x, i.y, i.z))) { const N = this.IT[i.id], x = this.L[i.lk ? 'pitL' : 'pit'][0]; if (!N) continue; S.itD = 1; S.q.push({ t: S.t + .5, x: [x[0].replace('{i}', N[0]), x[1].replace('{i}', N[1])] }); break; }
+  },
+  IT: { ofuda: ['お札', 'a talisman'], battery: ['電池', 'a battery'], battery2: ['電池', 'a battery'], sparebat: ['電池', 'a battery'], omamori: ['おまもり', 'a charm'], key: ['鍵', 'a key'] },
+  note(why) { const S = this.S, d = this.load(); if (S.saved1 || S.t < 15) return; S.saved1 = 1; d.n++; d.end = { cap: why === 'capture' ? S.cmL || (S.mon && { w: 'woman', s: 'spider', m: 'mann', u: 'noh' }[S.mon.k]) || null : null }; d.it = S.items.slice(-6); this.save(); },
+});
+{ const K0 = RESET.keys.bind(RESET); RESET.keys = function () { return K0().concat([LIVE.KEY]); }; }   /* 爆破すると消え、引き継ぎでは移る */
+/* =========================================================
+   2026-12-26 本人の希望：初配信は、初見の人ばかり。動画と配信の経験の組み合わせで、流れる文を変える
+   zero＝どちらも初めて／vid＝動画は出している・配信は初めて／livo＝配信はした・動画はまだ／both＝どちらもある
+   （文の中の「動画」は、前に出した動画のこと。この配信を「動画」とは呼ばない）
+   ========================================================= */
+LIVE.H = {
+  zero: [['初配信？', 'first stream?'], ['初配信おめでとう！', 'congrats on the first stream!'], ['はじめまして〜', 'nice to meet you~'], ['なんとなく開いた', 'opened this on a whim'], ['新しい人だ', 'oh, someone new'], ['この人はじめて見る', 'never seen this person before'], ['記念すべき初配信に来てしまった', 'I walked into a historic first stream'], ['初配信で心霊スポットは攻めすぎ', 'a haunted spot for your first stream is bold'], ['初配信の場所それでいいの？', 'sure about that place for a first stream?'], ['緊張してる？', 'nervous?'], ['肩の力ぬいていこ', 'relax those shoulders'], ['どんな人なんだろ', 'wonder what they are like'], ['スマホ一台でやってるのかな', 'doing this with just a phone?'], ['知らない人の配信開くの好き', 'I love opening random streams'], ['みんなどこから来たんだろ', 'how did everyone find this'], ['ここにいる全員初見説', 'theory: everyone here is new'], ['初めて同士なかよくしよ', "we're all new, let's get along"], ['ドキドキが伝わってくる', 'I can feel the nerves'], ['最初の1人になれたかな', 'was I one of the first?'], ['何て呼べばいい？', 'what should we call you?'], ['配信つけるの勇気いったでしょ', 'takes courage to go live'], ['とりあえず見てみる', "I'll give it a watch"], ['暇だったから入ってみた', 'was bored, came in'], ['サクッと見て寝るつもりだった', 'planned to peek and go to bed']],
+  zeroG: [['初配信でこれは持ってる', 'this on a first stream? lucky'], ['初配信のレベルじゃない', 'not first-stream level'], ['初回からこんなの出るの', 'this shows up on day one?'], ['初配信を見てたって自慢する', "I'll brag I saw the first one"], ['次もやってほしい', 'please do another one'], ['当たりの配信ひいた', 'hit the jackpot with this stream'], ['寝るのやめた', 'not going to bed anymore']],
+  vid: [['動画から来ました！', 'came from your videos!'], ['動画いつも見てます', 'I always watch your videos'], ['初配信おめでとう！', 'congrats on the first stream!'], ['動画の人が生で動いてる', 'the person from the videos is live'], ['生配信やってほしかったんだよね', 'been hoping you would go live'], ['動画のあの学校だ', "it's the school from the videos"], ['カットなしの生はこわい', 'live with no cuts is scary'], ['動画より緊張する', 'more nerve-racking than the videos'], ['動画で予習してきた', 'I studied with your videos'], ['動画勢です、生は初めて', 'video viewer, first time live'], ['お知らせに配信って出て二度見した', 'did a double take when it said LIVE'], ['動画ぜんぶ見てから来た', 'watched every video before this'], ['生でも強いのか見せてもらおう', "let's see if you're good live too"], ['動画の時もこの暗さだったよね', 'it was this dark in the videos too'], ['動画だと早送りしちゃう所も生だと見ちゃう', 'the bits I skip in videos, I watch live'], ['リアルタイムで応援できるのうれしい', 'happy I can cheer in real time'], ['ついにコメントが本人に届く', 'my comment finally reaches you live'], ['動画のコメントにいつもいます', "I'm always in your video comments"], ['生だと次に何が来るか分からん', "live, I can't tell what's coming"], ['動画の人、配信もするんだ', 'oh, the video person streams too']],
+  vidG: [['動画のあれ、本当に出るんだ', 'so that stuff in the videos is real'], ['動画で見るのと全然ちがう', 'nothing like watching the videos'], ['仕込みじゃなかったんだな', 'so it was never staged'], ['生で出たのが証拠', 'showing up live is proof'], ['動画だけの頃には戻れない', "can't go back to only videos"], ['これも動画にしてほしい', 'make this into a video too'], ['初配信でこの引きの強さ', 'this luck on a first stream']],
+  livo: [['動画は出さないの？', 'no videos?'], ['配信だけでやってく感じ？', 'streams only, huh?'], ['前の配信がおもしろくてまた来た', 'the last stream was fun so I came back'], ['前回見てハマった', 'got hooked last time'], ['動画も作ってほしい', 'wish you made videos too'], ['配信オンリーの潔さ', 'streams only, respect'], ['見逃したくないから生で来た', "didn't want to miss it live"], ['探しても動画がなかった', "looked for videos, couldn't find any"], ['この人は生で見るしかない', 'live is the only way to see this person'], ['配信の人、今日もいる', 'the streamer is back today'], ['短い動画でも見てみたい', 'even a short video would be nice'], ['前の配信、途中からだったから今日は最初から', 'missed the start last time, not today'], ['前より落ち着いてる？', 'calmer than last time?']],
+  livoG: [['これ動画でも残してほしい', 'please keep this as a video too'], ['配信のたびに何か出るな', 'something shows up every stream'], ['動画なしでこれは口コミで広がるやつ', 'no videos and still, this spreads by word']],
+  both: [['動画も配信も見てる', 'I watch both videos and streams'], ['動画と配信、どっちも好き', 'love both the videos and the streams'], ['この前の動画も見たよ', 'saw your last video too'], ['生は生で良さがある', 'live has its own charm'], ['動画勢だったけど配信にもハマった', 'video viewer turned stream viewer'], ['今日は配信の日か', 'so today is a stream day'], ['動画は一人で、配信はみんなで見る派', 'videos alone, streams together'], ['次の動画も楽しみ', 'looking forward to the next video'], ['動画で行ってた部屋も見たい', 'want to see the rooms from the videos'], ['配信のほうが長く見られてうれしい', 'streams last longer, yay'], ['動画と同じ学校だよね？', 'same school as the videos, right?']],
+  bothG: [['動画でも見たけど生の迫力すごい', 'saw it in videos but live hits hard'], ['次の動画のネタできたね', 'there is your next video idea'], ['動画より近く感じる', 'feels closer than the videos']],
+};
+/* 録画モード：初めての投稿と、配信から来た人（動画の最初のほうに数件） */
+LIVE.HV = {
+  first: [['初投稿おめでとう！', 'congrats on the first upload!'], ['初投稿？', 'first upload?'], ['新人さんだ', 'a newcomer'], ['初投稿でこれは攻めてる', 'bold for a first upload'], ['初投稿から見てたって言いたい', 'I want to say I was here from the first'], ['どこの誰だか知らないけど見る', "don't know who this is but I'm watching"]],
+  live1: [['配信から来ました', 'came from your stream'], ['ついに動画も出したんだ', 'finally a video too'], ['配信の人だ！', "it's the streamer!"], ['配信見てたから動画うれしい', 'watched the streams, happy to see a video'], ['生で見てた人の初投稿', 'first upload from someone I watched live'], ['動画だとくり返し見られる', 'I can rewatch a video'], ['配信を見逃した民、助かる', 'good for those of us who missed the streams'], ['配信と同じ人とは思えない落ち着き', 'so calm compared to the streams']],
+  liveN: [['配信も見てます', 'I watch the streams too'], ['この前の配信もよかった', 'the last stream was great too'], ['次の配信いつ？', 'when is the next stream?'], ['配信と動画どっちも追ってる', 'following both streams and videos']],
+};
+{ /* 初見さんの文を増やす：初配信ではこの人たちがほとんどなので */
+  const A = {
+    calm: [['説明文読まずに入った', 'came in without reading anything'], ['ゲームかと思ったら違った', 'thought this was a game'], ['夜の学校って入れるんだ', "didn't know you could get in at night"], ['音小さめで見てます', 'volume low, watching'], ['これ何時から何時まで？', 'how long does this run?'], ['この感じ、うちの学校に似てる', 'this looks like my school'], ['見てるだけでも参加した気になる', 'feels like I am there']],
+    seen: [['ちょっと待って人いる', 'hold on, someone is there'], ['スタッフさん？', 'is that staff?'], ['なんで落ち着いていられるの', 'how are you so calm'], ['開いて数分でこれは聞いてない', 'nobody warned me about this'], ['こういう配信なんだ…', 'so THIS is that kind of stream...']],
+    chase: [['これ止めなくて大丈夫？', 'should someone stop this?'], ['誰か助けに行って！', 'somebody go help!'], ['演技じゃないよねこれ', "that's not acting, right?"], ['はじめましてで全力疾走', 'full sprint on first meeting'], ['名前も知らないけど逃げて！', "don't even know you but run!"]],
+    hide: [['そこ入って平気なの？', 'is it ok to get in there?'], ['知らない人なのに祈ってる', 'praying for a stranger'], ['一緒に黙っとく', "I'll stay quiet too"]],
+    got: [['何この配信、すごい', 'what is this stream, wow'], ['今のほんとに起きたこと？', 'did that really happen?'], ['開いた瞬間にこれ', 'this, the moment I open it'], ['友達にも見せたい', 'want to show my friends'], ['これ無名なの信じられない', "can't believe this isn't famous", 'small']],
+    low: [['充電器もってる？', 'got a charger?'], ['電池切れたら見られなくなる？', 'can we still watch if it dies?'], ['初めて来たのにもう終わりそう', 'just got here and it might end']],
+    safe: [['初めて見る人なのに本気で応援した', 'cheered hard for a total stranger'], ['手に汗にぎった', 'my palms are sweating'], ['よくあれで逃げられたね', 'how did you get away from that']],
+    cap: [['名前覚えたから無事でいて', 'I know your name now, be safe'], ['え、つづきは！？', 'wait, what happens next!?'], ['初めて来た日にこれは忘れられない', 'unforgettable first visit']],
+    self: [['思ってた感じと違った', 'not what I pictured'], ['こんばんは、お顔はじめまして', 'evening, nice to see your face'], ['普通にいい人そう', 'seems like a nice person']],
+  }; for (const k in A) LIVE.TY.neu[k].push(...A[k]);
+  LIVE.L.new0.push(['知らない人だけど見てみる', "don't know them, but let's see"], ['暗い画面だったから気になって', 'the dark picture caught my eye'], ['学校？って思って開いた', 'saw a school and clicked'], ['はじめて来ました', 'first time here'], ['怖いの苦手だけど来ちゃった', "bad with horror but I'm here"], ['一覧で見かけて来た', 'saw it in the list']);
+}
+Object.assign(LIVE, {
+  vids() { const q = location.search.match(/[?&]vdn=(\d+)/); return q ? +q[1] : PRIORN(); },
+  histOf(fst) { const v = this.vids() > 0; return fst ? (v ? 'vid' : 'zero') : v ? 'both' : 'livo'; },
+  /* 経験に合わせた文。G は撮れ高が出てから */
+  hist() { const S = this.S, H = this.H, g = S.got && Math.random() < .45 && this.any1(H[S.hs + 'G']); return g || this.any1(H[S.hs]); },
+  any1(t) { const S = this.S, L = (t || []).filter(x => !S.lu.has(x[0]) && !S.last.includes(x[0]) && !this.bans.has(x[0]) && !this.bans.has(x[1])); if (!L.length) return null; const x = L[Math.floor(Math.random() * L.length)]; S.lu.add(x[0]); return x; },
+  /* 書き込みは打ち終わってから一度に出るので、出来事から少し遅れて届く。「あ」は早く、長い文は遅い（約0.5〜1.7秒） */
+  lag(x) { const n = Math.min(16, Array.from(LANG === 'en' ? x[1] || '' : x[0]).length * (LANG === 'en' ? .5 : 1)); return .42 + .055 * n + Math.random() * .35; },
+  /* 録画モードの動画に足す（投稿が初めて／配信をしてからの投稿） */
+  chat(d) {
+    if (!d.items) return; const v = PRIORN(), n = this.load().n; if (v > 0 && !n) return; const R = chatRng((d.seed ^ 0x3b1d) >>> 0); if (v > 0 && R() > .35) return;
+    const U = Math.max(6, (d.users || []).length || 12), mx = (d.end ? d.end.R : 60) - 1, have = new Set(d.items.map(x => x.length >= 5 ? x[3] : x[2])), ban = new Set(CBAN.load().t), P = (v > 0 ? this.HV.liveN : n ? this.HV.live1.concat(this.HV.first.slice(0, 1)) : this.HV.first).filter(x => !have.has(x[0]) && !ban.has(x[0]) && !ban.has(x[1])).sort(() => R() - .5), k = v > 0 ? 1 : Math.min(P.length, (n ? 3 : 2) + (R() < .5 ? 1 : 0)), out = []; let t = 1.6 + R() * 2;
+    for (let i = 0; i < k && i < P.length; i++) { if (t > mx) break; out.push([Math.round(t * 100) / 100, Math.floor(R() * U), 'x.hv' + i, P[i][0], P[i][1]]); t += 2 + R() * 6; } if (out.length) d.items = d.items.concat(out).sort((a, b) => a[0] - b[0]);
+  },
+});
 LIVE.init();
 </script>
 </body>
